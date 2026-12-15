@@ -1,4 +1,4 @@
-// Symulator: setki losowych partii rundy 1 z botami. Nie sprawdza strategii,
+// Symulator: setki losowych partii rund 1 i 2 z losowymi graczami. Nie sprawdza strategii,
 // tylko niezmienniki, które muszą zachodzić w każdej partii.
 
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
@@ -8,7 +8,7 @@ import { GOTOWKA_STARTOWA, DOPLATA } from "../../src/domain/dane/zasady.js";
 
 const PARTIE = 300;
 
-function rozegrajRunde1(ziarno) {
+function rozegrajRundy12(ziarno) {
   const losuj = generator(ziarno * 7919 + 1);
   let stan = rozdaj({ scenariusz: String(1 + (ziarno % 3)), ziarno, teraz: 0 });
   let teraz = 0;
@@ -17,7 +17,8 @@ function rozegrajRunde1(ziarno) {
   let premie = 0;
   let straty = 0;
 
-  while (stan.runda === 1 && kroki++ < 5_000) {
+  const wyciekiKwot = [];
+  while (stan.runda < 3 && kroki++ < 10_000) {
     // Kilka losowych akcji botów, potem skok czasu.
     for (let i = 0; i < 3; i++) {
       const gracz = Math.floor(losuj() * 4);
@@ -28,6 +29,7 @@ function rozegrajRunde1(ziarno) {
       else akcja = { typ: "pokaz-wiedze", karta: Math.floor(losuj() * 2), komu: [Math.floor(losuj() * 4)] };
       const wynik = akcjaPartii(stan, gracz, akcja, teraz);
       if (wynik.blad) odrzucone.push(wynik.blad);
+      if (stan.licytacja?.rodzaj === "ciemno" && wynik.zdarzenia.some((z) => "kwota" in z)) wyciekiKwot.push(wynik.zdarzenia);
       stan = wynik.stan;
     }
     const termin = nastepnyTermin(stan);
@@ -39,30 +41,31 @@ function rozegrajRunde1(ziarno) {
     }
     stan = wynik.stan;
   }
-  return { stan, kroki, premie, straty };
+  return { stan, kroki, premie, straty, wyciekiKwot };
 }
 
-cecha("Symulator rundy 1", () => {
-  scenariusz(`W ${PARTIE} losowych partiach żadna zasada nie zostaje złamana`, () => {
+cecha("Symulator rund 1 i 2", () => {
+  scenariusz(`W ${PARTIE} losowych partiach (rundy 1–2) żadna zasada nie zostaje złamana`, () => {
     for (let z = 0; z < PARTIE; z++) {
-      const { stan, kroki, premie, straty } = rozegrajRunde1(z);
+      const { stan, kroki, premie, straty, wyciekiKwot } = rozegrajRundy12(z);
       const opis = `partia z ziarnem ${z}`;
 
-      oczekuj.equal(stan.runda, 2, `${opis}: runda 1 się kończy (${kroki} kroków)`);
+      oczekuj.equal(stan.runda, 3, `${opis}: rundy 1 i 2 się kończą (${kroki} kroków)`);
+      oczekuj.deepEqual(wyciekiKwot, [], `${opis}: zdarzenie zdradziło kwotę oferty w ciemno`);
       for (const g of stan.gracze) {
         oczekuj.ok(g.gotowka >= 0, `${opis}: ujemna gotówka`);
         oczekuj.ok(["gotowy", "uzyty"].includes(g.bloker), `${opis}: zły stan Blokera`);
       }
 
-      // Każda z 8 kart rundy 1 jest u dokładnie jednego gracza albo wyszła z gry.
+      // Każda z 16 kart rund 1 i 2 jest u dokładnie jednego gracza albo wyszła z gry.
       const rozdane = [...stan.gracze.flatMap((g) => g.kolekcja), ...stan.wyszly].sort((a, b) => a - b);
-      oczekuj.deepEqual(rozdane, [...stan.rundy[1]].sort((a, b) => a - b), `${opis}: karty rundy 1`);
-      oczekuj.equal(stan.historia.length, 8, `${opis}: 8 licytacji`);
+      oczekuj.deepEqual(rozdane, [...stan.rundy[1], ...stan.rundy[2].flat()].sort((a, b) => a - b), `${opis}: karty rund 1–2`);
+      oczekuj.equal(stan.historia.length, 12, `${opis}: 8 licytacji i 4 pary`);
 
       // Bilans gotówki: start + dopłata − zapłacone + premie Inków − straty Orientu.
       const zaplacone = stan.historia.reduce((s, h) => s + (h.cena ?? 0), 0);
       const suma = stan.gracze.reduce((s, g) => s + g.gotowka, 0);
-      oczekuj.equal(suma, 4 * (GOTOWKA_STARTOWA + DOPLATA) - zaplacone + premie - straty, `${opis}: bilans gotówki`);
+      oczekuj.equal(suma, 4 * (GOTOWKA_STARTOWA + 2 * DOPLATA) - zaplacone + premie - straty, `${opis}: bilans gotówki`);
     }
   });
 });

@@ -6,7 +6,9 @@ export const CENA_WYWOLAWCZA = 50;
 export const MIN_PODBICIE = 50;
 export const KROK_KWOTY = 50; // oferty są wielokrotnościami 50 (jak monety)
 
-export const CZAS_LICYTACJI_MS = 10_000; // timer licytacji jawnej
+export const CZAS_PRZYGOTOWANIA_MS = 60_000; // minuta po rozdaniu: karty wiedzy, plan
+export const CZAS_LICYTACJI_MS = 10_000; // timer licytacji jawnej (także dogrywki)
+export const CZAS_OFERT_W_CIEMNO_MS = 30_000; // runda 2: zawsze pełne 30 s
 export const CZAS_WYNIKU_MS = 3_000; // ekran wyniku licytacji, potem gra idzie dalej sama
 
 export const LICZBA_ODLOZONYCH = 6;

@@ -3,7 +3,7 @@
 
 import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "../../src/domain/partia.js";
 import { lotKarty } from "../../src/domain/dane/karty.js";
-import { CZAS_WYNIKU_MS } from "../../src/domain/dane/zasady.js";
+import { CZAS_WYNIKU_MS, CZAS_PRZYGOTOWANIA_MS } from "../../src/domain/dane/zasady.js";
 
 export const G = { A: 0, B: 1, C: 2, D: 3 };
 
@@ -20,8 +20,10 @@ function naMiejsca(obiekt, f) {
 // opcje: { scenariusz, ziarno, gotowka: {A: 500}, kolekcja: {A: ["inkowie 1"]},
 //          bloker: {A: "uzyty"}, karta: "inkowie 4" (bieżąca karta rundy 1) }
 export function zakladajac(opcje = {}) {
-  let teraz = 0;
-  let stan = rozdaj({ scenariusz: opcje.scenariusz ?? "2", ziarno: opcje.ziarno ?? 1, teraz });
+  // Rozdanie w chwili 0, potem minuta przygotowania; scenariusze rundy 1 zaczynają
+  // się w chwili odkrycia pierwszej karty.
+  let teraz = CZAS_PRZYGOTOWANIA_MS;
+  let stan = uplyw(rozdaj({ scenariusz: opcje.scenariusz ?? "2", ziarno: opcje.ziarno ?? 1, teraz: 0 }), teraz).stan;
 
   naMiejsca(opcje.gotowka, (g, v) => (stan.gracze[g].gotowka = v));
   naMiejsca(opcje.bloker, (g, v) => (stan.gracze[g].bloker = v));
@@ -73,19 +75,38 @@ export function zakladajac(opcje = {}) {
     // aż do odkrycia następnej karty.
     pominLicytacje() { return stol.mija(stan.licytacja.koniec - teraz + CZAS_WYNIKU_MS); },
     ustawKarte(opis) { ustawBiezacaKarte(stan, k(opis)); return stol; },
+    // Przejdź przez rundę 1 bez ofert (karty wychodzą z gry) aż do odkrycia pierwszej pary rundy 2.
+    doRundy2() {
+      while (stan.runda === 1) stol.pominLicytacje();
+      return stol;
+    },
+    // Podstaw konkretne karty jako bieżącą parę rundy 2.
+    ustawPare([pierwsza, druga]) {
+      const para = stan.rundy[stan.runda][stan.indeks];
+      zamienKarty(stan, para[0], k(pierwsza));
+      zamienKarty(stan, stan.rundy[stan.runda][stan.indeks][1], k(druga));
+      return stol;
+    },
     widok(litera) { return widokPartii(stan, G[litera], teraz); },
   };
   return stol;
 }
 
-// Zamienia bieżącą kartę rundy 1 z kartą o danym LOT (gdziekolwiek leży).
+// Zamienia bieżącą kartę rundy 1 na kartę o danym LOT.
 function ustawBiezacaKarte(stan, lot) {
-  const r1 = stan.rundy[1];
-  const i = stan.indeks;
-  // Wszystkie listy kart, także pary rund 2 i 3.
-  const listy = [r1, stan.odlozone, ...stan.rundy[2], ...stan.rundy[3]];
-  const lista = listy.find((l) => l.includes(lot));
-  const j = lista.indexOf(lot);
-  [lista[j], r1[i]] = [r1[i], lista[j]];
-  stan.licytacja.karty = [r1[i]];
+  zamienKarty(stan, stan.rundy[1][stan.indeks], lot);
+}
+
+// Zamienia dwie karty miejscami w całym stanie (talia, rundy, licytacja, historia, kolekcje).
+// Dzięki temu scenariusz może podstawić konkretne karty bez psucia reszty partii.
+function zamienKarty(stan, a, b) {
+  if (a === b) return;
+  const zamien = (x) => (x === a ? b : x === b ? a : x);
+  const lista = (l) => l.map((x) => (Array.isArray(x) ? x.map(zamien) : zamien(x)));
+  stan.odlozone = lista(stan.odlozone);
+  for (const r of [1, 2, 3]) stan.rundy[r] = lista(stan.rundy[r]);
+  stan.wyszly = lista(stan.wyszly);
+  for (const h of stan.historia) h.karty = lista(h.karty);
+  for (const g of stan.gracze) g.kolekcja = lista(g.kolekcja);
+  if (stan.licytacja) stan.licytacja.karty = lista(stan.licytacja.karty);
 }

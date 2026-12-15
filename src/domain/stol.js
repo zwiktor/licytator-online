@@ -5,8 +5,9 @@ import { nowyStol, akcjaLobby, widokLobby, miejsceGracza } from "./lobby.js";
 import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "./partia.js";
 import { generator } from "./losowosc.js";
 
-// Bot (podstawowy, do testów): na każdą kartę jedna losowa oferta 100–300 co 50,
-// złożona 1–4 s po odkryciu karty. Nie blokuje, nie pokazuje wiedzy.
+// Bot (podstawowy, do testów): na każdą kartę (R1) i parę (R2) jedna losowa oferta
+// 100–300 co 50, złożona 1–4 s po odkryciu. W R2 przycięta do gotówki. Nie blokuje,
+// nie pokazuje wiedzy, w dogrywce nie podbija (plan jest jeden na kartę lub parę).
 const BOT_KWOTY = [100, 150, 200, 250, 300];
 const BOT_OPOZNIENIE_MS = [1_000, 4_000];
 
@@ -62,10 +63,16 @@ function zaplanujBoty(stan) {
   const plany = miejscaBotow(stan).map((gracz) => {
     const [z0, z1, z2, z3] = stan.ziarnoBotow;
     const losuj = generator([z0 ^ (stan.partia.runda * 97 + stan.partia.indeks), z1 ^ (gracz + 1), z2, z3]);
-    const kwota = BOT_KWOTY[Math.floor(losuj() * BOT_KWOTY.length)];
+    let kwota = BOT_KWOTY[Math.floor(losuj() * BOT_KWOTY.length)];
     const [od, doMs] = BOT_OPOZNIENIE_MS;
     const kiedy = l.start + od + Math.floor(losuj() * (doMs - od + 1));
-    return { gracz, kwota, kiedy, zrobiony: false };
+    // Oferta w ciemno: przycięta do gotówki (co 50); bez 50 w kieszeni bot nie oferuje.
+    let zrobiony = false;
+    if (l.rodzaj === "ciemno") {
+      kwota = Math.min(kwota, Math.floor(stan.partia.gracze[gracz].gotowka / 50) * 50);
+      if (kwota < 50) zrobiony = true;
+    }
+    return { gracz, kwota, kiedy, zrobiony };
   });
   return { ...stan, boty: { klucz, plany } };
 }
