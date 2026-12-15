@@ -1,15 +1,24 @@
 // Licytator online – klient. Cienki: wysyła akcje, rysuje stan od serwera.
 
+import { rysujGre } from "/gra.js";
+
 const $ = (id) => document.getElementById(id);
 
+// Token gracza: localStorage, a gdy przeglądarka go nie daje (tryb prywatny) –
+// sessionStorage, żeby odświeżenie karty nie zabierało miejsca przy stole.
 function getToken() {
-  let t = null;
-  try { t = localStorage.getItem("licytator-token"); } catch {}
-  if (!t) {
-    t = crypto.randomUUID();
-    try { localStorage.setItem("licytator-token", t); } catch {}
+  for (const magazyn of ["localStorage", "sessionStorage"]) {
+    try {
+      const m = window[magazyn];
+      let t = m.getItem("licytator-token");
+      if (!t) {
+        t = crypto.randomUUID();
+        m.setItem("licytator-token", t);
+      }
+      if (m.getItem("licytator-token") === t) return t;
+    } catch {}
   }
-  return t;
+  return crypto.randomUUID();
 }
 
 function getName() {
@@ -83,7 +92,10 @@ function connect() {
 }
 
 function render() {
-  if (state.faza === "partia") return show("game");
+  if (state.faza === "partia") {
+    show("game");
+    return rysujGre(state, send, toast);
+  }
   show("lobby");
 
   const list = $("seats");

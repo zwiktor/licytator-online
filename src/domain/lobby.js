@@ -21,6 +21,11 @@ export function czyGospodarz(stan, token) {
   return miejsceGracza(stan, token) === 0;
 }
 
+// Bez znaków sterujących i formatujących (np. odwracanie kierunku tekstu).
+function oczyscPseudonim(tekst) {
+  return String(tekst ?? "").replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, MAKS_PSEUDONIM);
+}
+
 function blad(stan, komunikat) {
   return { stan, blad: komunikat, zdarzenia: [] };
 }
@@ -36,10 +41,14 @@ export function akcjaLobby(stan, token, akcja) {
   switch (akcja.typ) {
     case "usiadz": {
       if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
-      const nr = Number(akcja.miejsce);
-      const pseudonim = String(akcja.pseudonim ?? "").trim().slice(0, MAKS_PSEUDONIM);
+      const nr = akcja.miejsce;
+      const pseudonim = oczyscPseudonim(akcja.pseudonim);
       if (!Number.isInteger(nr) || nr < 0 || nr >= MIEJSCA) return blad(stan, "Złe miejsce");
       if (!pseudonim) return blad(stan, "Wpisz pseudonim");
+      const powtorzony = stan.miejsca.some(
+        (m) => m && m.token !== token && m.pseudonim.toLocaleLowerCase("pl") === pseudonim.toLocaleLowerCase("pl")
+      );
+      if (powtorzony) return blad(stan, "Ten pseudonim jest już przy stole");
       const zajete = stan.miejsca[nr];
       if (zajete && zajete.token !== token) return blad(stan, "Miejsce zajęte");
       const miejsca = stan.miejsca.slice();
