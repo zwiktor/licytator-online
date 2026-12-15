@@ -1,0 +1,14 @@
+{
+  "name": "licytator-online",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Licytator – aukcyjna gra karciana dla 4 graczy, wersja online do testów",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,100 @@
+:root {
+  --bg: #f6efe2;
+  --paper: #fffaf0;
+  --ink: #2b2118;
+  --muted: #7a6a58;
+  --accent: #b5452a;
+  --accent-ink: #fff;
+  --line: #2b2118;
+  --ok: #3d8b4f;
+  --off: #b9ab98;
+  font-family: "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  min-height: 100dvh;
+}
+
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+header h1 {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 2.2rem;
+  margin: 0;
+}
+.sub { margin: 4px 0 0; color: var(--muted); }
+
+section { display: flex; flex-direction: column; gap: 12px; }
+section[hidden] { display: none; }
+
+.card {
+  background: var(--paper);
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.label { font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+.code { font-family: "Fraunces", Georgia, serif; font-size: 2rem; letter-spacing: 0.2em; }
+.code-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.conn { font-size: 0.85rem; color: var(--muted); }
+
+input, select, button {
+  font: inherit;
+  min-height: 48px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  padding: 0 14px;
+  background: var(--paper);
+  color: var(--ink);
+}
+button { font-weight: 700; cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--line); }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; min-width: 0; text-transform: uppercase; }
+
+.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.seat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 8px 8px 14px;
+}
+.seat.mine { border-width: 3px; box-shadow: 4px 4px 0 var(--line); }
+.seat-name { flex: 1; font-weight: 700; }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot.on { background: var(--ok); }
+.dot.off { background: var(--off); }
+
+.note { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 18px;
+  border-radius: 10px;
+  max-width: calc(100% - 32px);
+}

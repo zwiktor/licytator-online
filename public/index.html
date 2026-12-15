@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Licytator</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="app">
+    <header>
+      <h1>Licytator</h1>
+      <p class="sub">Aukcja artefaktów dla 4 graczy</p>
+    </header>
+
+    <!-- Ekran startowy -->
+    <section id="home" hidden>
+      <button id="btn-new" class="primary">Nowy stół</button>
+      <form id="form-join" class="row">
+        <input id="join-code" maxlength="4" placeholder="Kod stołu" autocomplete="off" autocapitalize="characters">
+        <button type="submit">Dołącz</button>
+      </form>
+    </section>
+
+    <!-- Lobby stołu -->
+    <section id="lobby" hidden>
+      <div class="card">
+        <div class="code-row">
+          <div>
+            <div class="label">Kod stołu</div>
+            <div id="table-code" class="code"></div>
+          </div>
+          <button id="btn-copy">Kopiuj link</button>
+        </div>
+        <div id="conn" class="conn">Łączenie…</div>
+      </div>
+
+      <label class="label" for="name">Twój pseudonim</label>
+      <input id="name" maxlength="20" placeholder="np. Ania" autocomplete="nickname">
+
+      <ol id="seats" class="seats"></ol>
+
+      <div class="card">
+        <label class="label" for="scenario">Scenariusz</label>
+        <select id="scenario">
+          <option value="1">1 · Biedna aukcja</option>
+          <option value="2">2 · Klasyczna</option>
+          <option value="3">3 · Bogata</option>
+          <option value="random">Losowy</option>
+        </select>
+        <button id="btn-start" class="primary">Start partii</button>
+        <p id="host-note" class="note"></p>
+      </div>
+    </section>
+
+    <!-- Gra (kolejny krok) -->
+    <section id="game" hidden>
+      <div class="card">
+        <h2>Partia wystartowała</h2>
+        <p>Ekran stołu i licytacji powstanie w kolejnym kroku.</p>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" hidden></div>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
