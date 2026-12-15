@@ -20,3 +20,18 @@ cecha("Losowość z ziarnem", () => {
     oczekuj.deepEqual([...wyniki].sort(), [1, 2, 3, 4, 5, 6]);
   });
 });
+
+cecha("Losowość odporna na odgadnięcie ziarna", () => {
+  scenariusz("Ziarno ma 128 bitów: cztery liczby 32-bitowe", () => {
+    const talia = Array.from({ length: 30 }, (_, i) => i);
+    const a = potasuj(talia, generator([1, 2, 3, 4]));
+    oczekuj.deepEqual(a, potasuj(talia, generator([1, 2, 3, 4])));
+    oczekuj.notDeepEqual(a, potasuj(talia, generator([1, 2, 3, 5])), "zmiana ostatniego słowa zmienia tasowanie");
+    oczekuj.notDeepEqual(a, potasuj(talia, generator([2, 2, 3, 4])), "zmiana pierwszego słowa zmienia tasowanie");
+  });
+
+  scenariusz("Pojedyncza liczba jako ziarno nadal działa w testach", () => {
+    const talia = Array.from({ length: 30 }, (_, i) => i);
+    oczekuj.deepEqual(potasuj(talia, generator(42)), potasuj(talia, generator(42)));
+  });
+});

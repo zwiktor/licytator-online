@@ -1,7 +1,7 @@
 // Stół testowy do scenariuszy partii. Gracze A–D = miejsca 1–4 (indeksy 0–3).
 // Czas płynie tylko przez mija(ms), więc timery są w pełni powtarzalne.
 
-import { rozdaj, akcjaPartii, uplyw, widokPartii } from "../../src/domain/partia.js";
+import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "../../src/domain/partia.js";
 import { lotKarty } from "../../src/domain/dane/karty.js";
 import { CZAS_WYNIKU_MS } from "../../src/domain/dane/zasady.js";
 
@@ -45,8 +45,24 @@ export function zakladajac(opcje = {}) {
     oferta(litera, kwota) { return stol.gdy(litera, { typ: "oferta", kwota }); },
     blokuje(litera, cel) { return stol.gdy(litera, { typ: "blokuj", cel: G[cel] }); },
 
-    // Upływ czasu: serwer wywołuje uplyw przy każdym terminie.
+    // Upływ czasu tak jak na serwerze: alarm budzi stół w każdym terminie po kolei.
     mija(ms) {
+      const cel = teraz + ms;
+      const zdarzenia = [];
+      for (;;) {
+        const termin = nastepnyTermin(stan);
+        if (termin === null || termin > cel) break;
+        teraz = termin;
+        const wynik = uplyw(stan, teraz);
+        stan = wynik.stan;
+        zdarzenia.push(...wynik.zdarzenia);
+      }
+      teraz = cel;
+      ostatni = { blad: null, zdarzenia };
+      return stol;
+    },
+    // Serwer spał i budzi się raz, dopiero po ms (spóźniony alarm).
+    spoznionyAlarm(ms) {
       teraz += ms;
       const wynik = uplyw(stan, teraz);
       stan = wynik.stan;

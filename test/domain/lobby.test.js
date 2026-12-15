@@ -44,6 +44,25 @@ cecha("Lobby stołu", () => {
     oczekuj.equal(s.blad, "Wpisz pseudonim");
   });
 
+  scenariusz("Brak numeru miejsca nie sadza gracza na miejscu gospodarza", () => {
+    for (const miejsce of [null, "", "0", 1.5, undefined]) {
+      const s = stol().gdy("a", { typ: "usiadz", miejsce, pseudonim: "Ania" });
+      oczekuj.ok(s.blad, `miejsce ${JSON.stringify(miejsce)}`);
+      oczekuj.equal(s.stan.miejsca[0], null);
+    }
+  });
+
+  scenariusz("Pseudonim nie może powtarzać cudzego ani zawierać znaków sterujących", () => {
+    const s = stol()
+      .gdy("a", { typ: "usiadz", miejsce: 0, pseudonim: "Ania" })
+      .gdy("b", { typ: "usiadz", miejsce: 1, pseudonim: "ania" });
+    oczekuj.equal(s.blad, "Ten pseudonim jest już przy stole");
+    s.gdy("b", { typ: "usiadz", miejsce: 1, pseudonim: "Bar\u202Etek\u0007" });
+    oczekuj.equal(s.stan.miejsca[1].pseudonim, "Bartek");
+    s.gdy("a", { typ: "usiadz", miejsce: 2, pseudonim: "Ania" });
+    oczekuj.equal(s.blad, null, "ten sam gracz może się przesiąść z tym samym pseudonimem");
+  });
+
   scenariusz("Przesiadka zwalnia poprzednie miejsce", () => {
     const s = stol()
       .gdy("a", { typ: "usiadz", miejsce: 0, pseudonim: "Ania" })

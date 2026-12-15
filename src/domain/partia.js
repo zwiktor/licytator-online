@@ -162,8 +162,11 @@ export function uplyw(stan, teraz) {
     const termin = nastepnyTermin(s);
     if (termin === null || teraz < termin) break;
     if (s === stan) s = structuredClone(stan);
-    if (s.licytacja) zakonczLicytacje(s, termin, zdarzenia);
-    else zakonczWynik(s, termin, zdarzenia);
+    // Po przerwie serwera rozliczamy zaległy termin, ale kolejny etap
+    // (ekran wyniku, nowa licytacja) dostaje pełny czas liczony od „teraz”.
+    const start = Math.max(termin, teraz);
+    if (s.licytacja) zakonczLicytacje(s, start, zdarzenia);
+    else zakonczWynik(s, start, zdarzenia);
   }
   return { stan: s, zdarzenia };
 }

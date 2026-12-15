@@ -292,7 +292,7 @@ cecha("Runda 1: Bloker", () => {
   // Zakładając: oferty 100 (A), 150 (C), 250 (B), timer 3 s  Gdy: D blokuje B
   // Wtedy: najwyższą znów 150 (C), timer od 10 s
   scenariusz("Blokada gracza z najwyższą ofertą przywraca najwyższą ofertę pozostałych graczy", () => {
-    const s = zakladajac().oferta("A", 100).oferta("C", 150).oferta("B", 250).mija(7_000).blokuje("D", "B");
+    const s = zakladajac({ karta: "egipt 1" }).oferta("A", 100).oferta("C", 150).oferta("B", 250).mija(7_000).blokuje("D", "B");
     oczekuj.deepEqual(s.widok("A").licytacja.najwyzsza, { gracz: G.C, kwota: 150 });
     oczekuj.equal(s.widok("A").licytacja.pozostaloMs, 10_000);
     s.mija(10_000);
@@ -322,6 +322,21 @@ cecha("Runda 1: Bloker", () => {
     s.blokuje("A", "D");
     oczekuj.equal(s.blad, null);
     oczekuj.equal(s.gracz("A").bloker, "uzyty");
+  });
+});
+
+cecha("Runda 1: spóźniony serwer", () => {
+  // Zakładając: A licytuje 100, a serwer budzi się dopiero po 60 s (np. ponowiony alarm)
+  // Gdy: serwer rozlicza zaległy czas
+  // Wtedy: rozliczona jest tylko zaległa licytacja; następna karta dostaje pełne 10 s
+  scenariusz("Spóźniony alarm nie skraca ani nie pomija następnych licytacji", () => {
+    const s = zakladajac().oferta("A", 100).spoznionyAlarm(60_000);
+    oczekuj.equal(s.stan.historia.length, 1, "tylko jedna licytacja rozliczona");
+    oczekuj.equal(s.gracz("A").kolekcja.length, 1);
+    oczekuj.ok(s.stan.wynik, "trwa ekran wyniku");
+    s.mija(3_000);
+    oczekuj.equal(s.stan.indeks, 1);
+    oczekuj.equal(s.widok("B").licytacja.pozostaloMs, 10_000);
   });
 });
 

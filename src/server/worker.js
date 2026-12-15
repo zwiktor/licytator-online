@@ -6,6 +6,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { nowyStanStolu, akcjaStolu, uplywStolu, terminStolu, widokStolu } from "../domain/stol.js";
 
+const MAKS_POLACZEN = 16; // 4 graczy, kilka kart i urządzeń na zapas
 const LITERY_KODU = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // bez I i O, żeby nie myliły się z 1 i 0
 
 function nowyKod() {
@@ -67,6 +68,9 @@ export class Table extends DurableObject {
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("Oczekiwano połączenia WebSocket", { status: 426 });
     }
+    if (this.ctx.getWebSockets().length >= MAKS_POLACZEN) {
+      return new Response("Przy tym stole jest za dużo połączeń", { status: 429 });
+    }
     const para = new WebSocketPair();
     const [klient, serwer] = Object.values(para);
     this.ctx.acceptWebSocket(serwer); // Hibernation API
@@ -78,6 +82,9 @@ export class Table extends DurableObject {
     try {
       wiadomosc = JSON.parse(surowa);
     } catch {
+      wiadomosc = null;
+    }
+    if (typeof wiadomosc !== "object" || wiadomosc === null || Array.isArray(wiadomosc)) {
       return this.wyslijBlad(ws, "Niepoprawna wiadomość");
     }
     const token = typeof wiadomosc.token === "string" ? wiadomosc.token.slice(0, 64) : null;
@@ -85,7 +92,8 @@ export class Table extends DurableObject {
     ws.serializeAttachment({ token });
 
     const stan = await this.wczytaj();
-    const ziarno = crypto.getRandomValues(new Uint32Array(1))[0];
+    // 128 bitów: ziarna nie da się odgadnąć z odkrytych kart.
+    const ziarno = Array.from(crypto.getRandomValues(new Uint32Array(4)));
     const wynik = akcjaStolu(stan, token, wiadomosc, { teraz: Date.now(), ziarno });
     await this.zapisz(wynik.stan);
     if (wynik.blad) this.wyslijBlad(ws, wynik.blad);
@@ -138,6 +146,10 @@ export class Table extends DurableObject {
   }
 
   wyslijBlad(ws, komunikat) {
-    ws.send(JSON.stringify({ typ: "blad", komunikat }));
+    try {
+      ws.send(JSON.stringify({ typ: "blad", komunikat }));
+    } catch {
+      // nadawca już się rozłączył
+    }
   }
 }
