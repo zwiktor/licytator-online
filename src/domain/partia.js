@@ -65,7 +65,7 @@ export function rozdaj({ scenariusz, ziarno, teraz }) {
 }
 
 function nowaLicytacja(karty, teraz) {
-  return { karty, oferty: [], blokady: [], koniec: teraz + CZAS_LICYTACJI_MS };
+  return { karty, oferty: [], blokady: [], start: teraz, koniec: teraz + CZAS_LICYTACJI_MS };
 }
 
 // ---------- Pomocnicy licytacji ----------

@@ -36,6 +36,7 @@ function ok(stan, zdarzenia = []) {
 
 // akcja: { typ: "usiadz" | "wstan" | "scenariusz" | "start", ... }
 export function akcjaLobby(stan, token, akcja) {
+  if (String(token).startsWith("bot:")) return blad(stan, "Niepoprawny token");
   const moje = miejsceGracza(stan, token);
 
   switch (akcja.typ) {
@@ -65,6 +66,27 @@ export function akcjaLobby(stan, token, akcja) {
       return ok({ ...stan, miejsca }, [{ typ: "wstal", miejsce: moje }]);
     }
 
+    case "dodaj-bota": {
+      if (moje !== 0) return blad(stan, "Boty dosadza gospodarz (miejsce 1)");
+      if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
+      const nr = akcja.miejsce;
+      if (!Number.isInteger(nr) || nr < 1 || nr >= MIEJSCA) return blad(stan, "Bot może usiąść na miejscach 2–4");
+      if (stan.miejsca[nr]) return blad(stan, "Miejsce zajęte");
+      const miejsca = stan.miejsca.slice();
+      miejsca[nr] = { pseudonim: `Bot ${nr + 1}`, token: `bot:${nr}`, bot: true };
+      return ok({ ...stan, miejsca }, [{ typ: "dodano-bota", miejsce: nr }]);
+    }
+
+    case "usun-bota": {
+      if (moje !== 0) return blad(stan, "Boty usuwa gospodarz (miejsce 1)");
+      if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
+      const nr = akcja.miejsce;
+      if (!Number.isInteger(nr) || !stan.miejsca[nr]?.bot) return blad(stan, "Na tym miejscu nie ma bota");
+      const miejsca = stan.miejsca.slice();
+      miejsca[nr] = null;
+      return ok({ ...stan, miejsca }, [{ typ: "usunieto-bota", miejsce: nr }]);
+    }
+
     case "scenariusz": {
       if (moje !== 0) return blad(stan, "Scenariusz wybiera gospodarz (miejsce 1)");
       if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
@@ -92,6 +114,10 @@ export function widokLobby(stan, token, online = new Set()) {
     faza: stan.faza,
     scenariusz: stan.scenariusz,
     ty: miejsceGracza(stan, token),
-    miejsca: stan.miejsca.map((m) => (m ? { pseudonim: m.pseudonim, online: online.has(m.token) } : null)),
+    miejsca: stan.miejsca.map((m) => {
+      if (!m) return null;
+      if (m.bot) return { pseudonim: m.pseudonim, online: true, bot: true };
+      return { pseudonim: m.pseudonim, online: online.has(m.token) };
+    }),
   };
 }

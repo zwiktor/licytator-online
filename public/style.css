@@ -149,9 +149,3 @@ button.blokuj { background: #D9622B; color: #fff; }
 .historia-wiersz { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; }
 .historia-wiersz .kat { flex: none; }
 .znacznik.ty { background: var(--accent); }
-
-/* ---------- Tryb testowy ---------- */
-.pasek-testu { display: flex; align-items: center; gap: 10px; background: #f9eeda; border: 2px dashed var(--line); border-radius: 12px; padding: 8px 10px; font-size: 0.85rem; font-weight: 700; }
-.pasek-testu span { flex: 1; }
-.pasek-testu button { min-height: 40px; font-size: 0.85rem; }
-.link-testu { color: var(--muted); font-size: 0.9rem; text-align: center; }
