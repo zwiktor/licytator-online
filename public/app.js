@@ -1,5 +1,7 @@
 // Licytator online – klient. Cienki: wysyła akcje, rysuje stan od serwera.
 
+import { rysujGre } from "/gra.js";
+
 const $ = (id) => document.getElementById(id);
 
 function getToken() {
@@ -83,7 +85,10 @@ function connect() {
 }
 
 function render() {
-  if (state.faza === "partia") return show("game");
+  if (state.faza === "partia") {
+    show("game");
+    return rysujGre(state, send, toast);
+  }
   show("lobby");
 
   const list = $("seats");

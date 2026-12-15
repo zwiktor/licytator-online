@@ -4,7 +4,7 @@
 // stan w domenie i odsyła każdemu graczowi jego widok.
 
 import { DurableObject } from "cloudflare:workers";
-import { nowyStol, akcjaLobby, widokLobby } from "../domain/lobby.js";
+import { nowyStanStolu, akcjaStolu, uplywStolu, terminStolu, widokStolu } from "../domain/stol.js";
 
 const LITERY_KODU = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // bez I i O, żeby nie myliły się z 1 i 0
 
@@ -46,8 +46,21 @@ export class Table extends DurableObject {
   }
 
   async wczytaj() {
-    if (!this.stan) this.stan = (await this.ctx.storage.get("stan")) ?? nowyStol();
+    if (!this.stan) {
+      const zapisany = await this.ctx.storage.get("stol");
+      this.stan = zapisany ?? nowyStanStolu();
+    }
     return this.stan;
+  }
+
+  // Zapis stanu i ustawienie alarmu na najbliższy termin (koniec licytacji, koniec ekranu wyniku).
+  async zapisz(nowy) {
+    if (nowy === this.stan) return;
+    this.stan = nowy;
+    await this.ctx.storage.put("stol", nowy);
+    const termin = terminStolu(nowy);
+    if (termin === null) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(termin);
   }
 
   async fetch(request) {
@@ -72,14 +85,25 @@ export class Table extends DurableObject {
     ws.serializeAttachment({ token });
 
     const stan = await this.wczytaj();
-    if (wiadomosc.typ !== "witaj") {
-      const wynik = akcjaLobby(stan, token, wiadomosc);
-      if (wynik.blad) return this.wyslijBlad(ws, wynik.blad);
-      this.stan = wynik.stan;
-      await this.ctx.storage.put("stan", this.stan);
-      // TODO (dane z testów): zapisać wynik.zdarzenia w historii partii.
+    const ziarno = crypto.getRandomValues(new Uint32Array(1))[0];
+    const wynik = akcjaStolu(stan, token, wiadomosc, { teraz: Date.now(), ziarno });
+    await this.zapisz(wynik.stan);
+    if (wynik.blad) this.wyslijBlad(ws, wynik.blad);
+    // TODO (dane z testów): zapisać wynik.zdarzenia w historii partii.
+    this.rozeslij(wynik.zdarzenia);
+  }
+
+  // Timer licytacji: Cloudflare budzi obiekt w chwili najbliższego terminu.
+  async alarm() {
+    const stan = await this.wczytaj();
+    const wynik = uplywStolu(stan, Date.now());
+    await this.zapisz(wynik.stan);
+    if (wynik.stan === stan) {
+      // Alarm przyszedł za wcześnie: ustaw go ponownie.
+      const termin = terminStolu(stan);
+      if (termin !== null) await this.ctx.storage.setAlarm(termin);
     }
-    this.rozeslij();
+    this.rozeslij(wynik.zdarzenia);
   }
 
   async webSocketClose() {
@@ -92,18 +116,21 @@ export class Table extends DurableObject {
     this.rozeslij();
   }
 
-  rozeslij() {
+  rozeslij(zdarzenia = []) {
     const polaczenia = this.ctx.getWebSockets();
     const online = new Set(
       polaczenia
         .filter((w) => w.readyState === WebSocket.OPEN)
         .map((w) => w.deserializeAttachment()?.token)
     );
+    const teraz = Date.now();
+    // Zdarzenia publiczne: bez pokazanych kart wiedzy (te widać tylko w widoku odbiorcy).
+    const publiczne = zdarzenia.filter((z) => z.typ !== "pokazano-wiedze");
     for (const ws of polaczenia) {
       const token = ws.deserializeAttachment()?.token;
       if (!token) continue;
       try {
-        ws.send(JSON.stringify({ typ: "stan", ...widokLobby(this.stan, token, online) }));
+        ws.send(JSON.stringify({ typ: "stan", ...widokStolu(this.stan, token, online, teraz), zdarzenia: publiczne }));
       } catch {
         // połączenie już zamknięte
       }
