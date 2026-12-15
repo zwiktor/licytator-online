@@ -438,3 +438,10 @@ function lotyWWidoku(widok) {
   });
   return loty;
 }
+
+cecha("Runda 2: szczegóły ekranu wyniku", () => {
+  scenariusz("Ekran remisu ma jawnie ustawione pole losowania", () => {
+    const s = oferty(runda2(), { B: 450, D: 450 }).mija(30_000);
+    oczekuj.equal(s.widok("A").wynik.losowanie, false);
+  });
+});

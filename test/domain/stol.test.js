@@ -1,5 +1,5 @@
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
-import { nowyStanStolu, akcjaStolu, widokStolu, terminStolu, uplywStolu } from "../../src/domain/stol.js";
+import { nowyStanStolu, akcjaStolu, widokStolu, terminStolu, uplywStolu, wczytajStanStolu, WERSJA_STANU } from "../../src/domain/stol.js";
 import { CZAS_PRZYGOTOWANIA_MS as P } from "../../src/domain/dane/zasady.js";
 
 // Start w chwili 0 i minuta przygotowania: w chwili P odkrywa się pierwsza karta.
@@ -58,5 +58,30 @@ cecha("Stół: lobby i partia razem", () => {
     oczekuj.equal(widok.partia.ty, 1);
     oczekuj.equal(widok.partia.licytacja.pozostaloMs, 8_000);
     oczekuj.ok(!JSON.stringify(widok).includes('"token"'));
+  });
+});
+
+cecha("Stół: zapisany stan ze starszej wersji", () => {
+  scenariusz("Stół ze starszej wersji wraca do lobby z tymi samymi graczami", () => {
+    const stary = { lobby: { faza: "partia", scenariusz: "2", miejsca: [{ pseudonim: "Ania", token: "a" }, null, null, null] }, partia: { runda: 1 } };
+    const stan = wczytajStanStolu(stary);
+    oczekuj.equal(stan.wersja, WERSJA_STANU);
+    oczekuj.equal(stan.partia, null);
+    oczekuj.equal(stan.lobby.faza, "lobby");
+    oczekuj.equal(stan.lobby.miejsca[0].pseudonim, "Ania");
+  });
+
+  scenariusz("Stół z bieżącej wersji wczytuje się bez zmian", () => {
+    const stan = akcjaStolu(stolZGraczami(), "a", { typ: "start" }, { teraz: 0, ziarno: 1 }).stan;
+    oczekuj.equal(wczytajStanStolu(stan), stan);
+  });
+
+  scenariusz("Brak zapisanego stanu daje nowy stół", () => {
+    oczekuj.deepEqual(wczytajStanStolu(undefined), nowyStanStolu());
+  });
+
+  scenariusz("Boty losują z osobnego ziarna, gdy serwer je poda", () => {
+    const a = akcjaStolu(stolZGraczami(), "a", { typ: "start" }, { teraz: 0, ziarno: 1, ziarnoBotow: [9, 9, 9, 9] }).stan;
+    oczekuj.deepEqual(a.ziarnoBotow, [9, 9, 9, 9]);
   });
 });

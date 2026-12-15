@@ -13,8 +13,24 @@ const BOT_OPOZNIENIE_MS = [1_000, 4_000];
 
 const AKCJE_LOBBY = new Set(["usiadz", "wstan", "scenariusz", "start", "dodaj-bota", "usun-bota"]);
 
+// Podbijamy przy każdej zmianie kształtu zapisanego stanu.
+export const WERSJA_STANU = 2;
+
 export function nowyStanStolu() {
-  return { lobby: nowyStol(), partia: null };
+  return { wersja: WERSJA_STANU, lobby: nowyStol(), partia: null };
+}
+
+// Stan zapisany przez starszą wersję gry: trwająca partia przepada (nie da się jej
+// bezpiecznie dokończyć), ale gracze zostają na swoich miejscach w lobby.
+export function wczytajStanStolu(zapisany) {
+  if (!zapisany) return nowyStanStolu();
+  if (zapisany.wersja === WERSJA_STANU) return zapisany;
+  const nowy = nowyStanStolu();
+  const miejsca = zapisany.lobby?.miejsca;
+  if (Array.isArray(miejsca) && miejsca.length === nowy.lobby.miejsca.length) {
+    nowy.lobby = { ...nowy.lobby, scenariusz: zapisany.lobby.scenariusz ?? nowy.lobby.scenariusz, miejsca };
+  }
+  return nowy;
 }
 
 // Rozlicza timery partii i zaplanowane oferty botów do chwili „teraz”, po kolei.
@@ -94,7 +110,8 @@ function wykonajBota(stan, zdarzenia) {
 }
 
 // srodowisko: { teraz, ziarno } – ziarno potrzebne tylko przy starcie partii.
-export function akcjaStolu(stan, token, akcja, { teraz, ziarno }) {
+// srodowisko.ziarnoBotow (opcjonalnie): osobne 128 bitów dla botów, niezależne od talii.
+export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: ziarnoDlaBotow }) {
   const czas = uplywStolu(stan, teraz);
   let s = czas.stan;
   const zdarzenia = [...czas.zdarzenia];
@@ -110,7 +127,7 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno }) {
     zdarzenia.push(...wynik.zdarzenia);
     if (akcja.typ === "start") {
       s.partia = rozdaj({ scenariusz: s.lobby.scenariusz, ziarno, teraz });
-      s.ziarnoBotow = ziarnoBotow(ziarno);
+      s.ziarnoBotow = ziarnoDlaBotow ?? ziarnoBotow(ziarno);
       s = zaplanujBoty(s);
       zdarzenia.push({ typ: "rozdanie", scenariusz: s.partia.scenariusz });
     }

@@ -249,7 +249,7 @@ function zakonczLicytacje(s, chwila, zdarzenia) {
       zdarzenia.push({ typ: "remis", gracze: remis, kwota: maks });
       s.wynik = {
         karty: l.karty, zwyciezca: null, cena: null, efekty: [], oferty: wazne,
-        remis, dogrywka: { uczestnicy: remis, prog: maks }, koniec: chwila + CZAS_WYNIKU_MS,
+        remis, losowanie: false, dogrywka: { uczestnicy: remis, prog: maks }, koniec: chwila + CZAS_WYNIKU_MS,
       };
       return;
     }
