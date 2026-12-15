@@ -14,13 +14,24 @@ Specyfikacja: https://claude.ai/artifact/6P2ATyHmaPezt88BgDn3Sg
 
 ## Architektura
 
-- `src/worker.js`: Cloudflare Worker. Każdy stół to jeden Durable Object (`Table`), który trzyma stan partii i połączenia WebSocket. Serwer jest źródłem prawdy i wysyła każdemu graczowi tylko jego widok.
+- `src/domain/`: reguły gry jako czyste funkcje, pokryte scenariuszami w `test/`.
+- `src/server/worker.js`: Cloudflare Worker. Każdy stół to jeden Durable Object (`Table`), który trzyma stan i połączenia WebSocket. Serwer jest źródłem prawdy i wysyła każdemu graczowi tylko jego widok.
 - `public/`: klient (HTML, CSS, JS bez kroku budowania).
+
+Zasady pracy (BDD, TDD, bramki zatwierdzania, agenci): `CLAUDE.md`. Słownik pojęć: `docs/slownik.md`.
+
+## Testy
+
+```bash
+npm test
+```
+
+Scenariusze są po polsku i czyta się je jak zasady gry. Nie wymagają instalowania pakietów (Node 22+).
 - `wrangler.jsonc`: konfiguracja wdrożenia.
 
 ## Uruchomienie lokalnie
 
-Potrzebny Node.js 20 lub nowszy.
+Potrzebny Node.js 22 lub nowszy.
 
 ```bash
 npm install
@@ -41,7 +52,7 @@ Automatycznie z GitHuba (bez ręcznego wdrażania):
 
 1. W Cloudflare utwórz API token z szablonu „Edit Cloudflare Workers”.
 2. W repozytorium na GitHubie dodaj sekrety `CLOUDFLARE_API_TOKEN` i `CLOUDFLARE_ACCOUNT_ID` (Settings → Secrets and variables → Actions).
-3. Każdy push na `main` wdraża grę (`.github/workflows/deploy.yml`).
+3. Każdy PR uruchamia testy, a scalenie do `main` wdraża grę po zielonych testach (`.github/workflows/deploy.yml`).
 
 ## Limity darmowego planu
 

@@ -1,13 +1,25 @@
-name: Deploy
+name: Testy i wdrożenie
 
-# Każdy push na gałąź main wdraża grę na Cloudflare Workers.
+# Testy przy każdym PR i pushu. Wdrożenie tylko z main i tylko po zielonych testach.
 on:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
 
 jobs:
-  deploy:
+  testy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  wdrozenie:
+    needs: testy
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
