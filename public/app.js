@@ -131,6 +131,17 @@ function render() {
         send({ typ: "usiadz", miejsce: i, pseudonim: name });
       };
       li.append(b);
+      if (state.ty === 0 && i > 0) {
+        const bot = document.createElement("button");
+        bot.textContent = "Dosiądź bota";
+        bot.onclick = () => send({ typ: "dodaj-bota", miejsce: i });
+        li.append(bot);
+      }
+    } else if (s.bot && state.ty === 0) {
+      const b = document.createElement("button");
+      b.textContent = "Usuń bota";
+      b.onclick = () => send({ typ: "usun-bota", miejsce: i });
+      li.append(b);
     }
     list.append(li);
   });

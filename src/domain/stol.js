@@ -3,23 +3,87 @@
 
 import { nowyStol, akcjaLobby, widokLobby, miejsceGracza } from "./lobby.js";
 import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "./partia.js";
+import { generator } from "./losowosc.js";
 
-const AKCJE_LOBBY = new Set(["usiadz", "wstan", "scenariusz", "start"]);
+// Bot (podstawowy, do testów): na każdą kartę jedna losowa oferta 100–300 co 50,
+// złożona 1–4 s po odkryciu karty. Nie blokuje, nie pokazuje wiedzy.
+const BOT_KWOTY = [100, 150, 200, 250, 300];
+const BOT_OPOZNIENIE_MS = [1_000, 4_000];
+
+const AKCJE_LOBBY = new Set(["usiadz", "wstan", "scenariusz", "start", "dodaj-bota", "usun-bota"]);
 
 export function nowyStanStolu() {
   return { lobby: nowyStol(), partia: null };
 }
 
-// Rozlicza timery partii do chwili „teraz”.
+// Rozlicza timery partii i zaplanowane oferty botów do chwili „teraz”, po kolei.
 export function uplywStolu(stan, teraz) {
-  if (!stan.partia) return { stan, zdarzenia: [] };
-  const wynik = uplyw(stan.partia, teraz);
-  if (wynik.stan === stan.partia) return { stan, zdarzenia: [] };
-  return { stan: { ...stan, partia: wynik.stan }, zdarzenia: wynik.zdarzenia };
+  let s = zaplanujBoty(stan);
+  const zdarzenia = [];
+  for (;;) {
+    if (!s.partia) break;
+    const tGry = nastepnyTermin(s.partia);
+    const tBota = terminBotow(s);
+    const t = Math.min(tGry ?? Infinity, tBota ?? Infinity);
+    if (t === Infinity || t > teraz) break;
+    if (tBota !== null && tBota <= (tGry ?? Infinity)) {
+      s = wykonajBota(s, zdarzenia);
+    } else {
+      const wynik = uplyw(s.partia, teraz);
+      s = { ...s, partia: wynik.stan };
+      zdarzenia.push(...wynik.zdarzenia);
+    }
+    s = zaplanujBoty(s);
+  }
+  return { stan: s, zdarzenia };
 }
 
 export function terminStolu(stan) {
-  return stan.partia ? nastepnyTermin(stan.partia) : null;
+  if (!stan.partia) return null;
+  const tGry = nastepnyTermin(stan.partia);
+  const tBota = terminBotow(stan);
+  if (tGry === null) return tBota;
+  if (tBota === null) return tGry;
+  return Math.min(tGry, tBota);
+}
+
+// ---------- Boty ----------
+
+function miejscaBotow(stan) {
+  return stan.lobby.miejsca.flatMap((m, i) => (m?.bot ? [i] : []));
+}
+
+// Na każdą nową licytację każdy bot dostaje jeden plan: kwotę i chwilę oferty.
+function zaplanujBoty(stan) {
+  const l = stan.partia?.licytacja;
+  if (!l || !stan.ziarnoBotow) return stan;
+  const klucz = `${stan.partia.runda}:${stan.partia.indeks}`;
+  if (stan.boty?.klucz === klucz) return stan;
+  const plany = miejscaBotow(stan).map((gracz) => {
+    const [z0, z1, z2, z3] = stan.ziarnoBotow;
+    const losuj = generator([z0 ^ (stan.partia.runda * 97 + stan.partia.indeks), z1 ^ (gracz + 1), z2, z3]);
+    const kwota = BOT_KWOTY[Math.floor(losuj() * BOT_KWOTY.length)];
+    const [od, doMs] = BOT_OPOZNIENIE_MS;
+    const kiedy = l.start + od + Math.floor(losuj() * (doMs - od + 1));
+    return { gracz, kwota, kiedy, zrobiony: false };
+  });
+  return { ...stan, boty: { klucz, plany } };
+}
+
+function terminBotow(stan) {
+  if (!stan.partia?.licytacja || !stan.boty) return null;
+  const czekajace = stan.boty.plany.filter((p) => !p.zrobiony).map((p) => p.kiedy);
+  return czekajace.length ? Math.min(...czekajace) : null;
+}
+
+function wykonajBota(stan, zdarzenia) {
+  const plany = stan.boty.plany.map((p) => ({ ...p }));
+  const plan = plany.filter((p) => !p.zrobiony).sort((a, b) => a.kiedy - b.kiedy)[0];
+  plan.zrobiony = true;
+  // Zasady sprawdza domena partii: za mało gotówki, blokada albo za niska kwota = brak oferty.
+  const wynik = akcjaPartii(stan.partia, plan.gracz, { typ: "oferta", kwota: plan.kwota }, plan.kiedy);
+  if (!wynik.blad) zdarzenia.push(...wynik.zdarzenia);
+  return { ...stan, partia: wynik.stan, boty: { ...stan.boty, plany } };
 }
 
 // srodowisko: { teraz, ziarno } – ziarno potrzebne tylko przy starcie partii.
@@ -29,6 +93,7 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno }) {
   const zdarzenia = [...czas.zdarzenia];
   const blad = (komunikat) => ({ stan: s, blad: komunikat, zdarzenia });
 
+  if (String(token).startsWith("bot:")) return blad("Niepoprawny token");
   if (akcja?.typ === "witaj") return { stan: s, blad: null, zdarzenia };
 
   if (AKCJE_LOBBY.has(akcja?.typ)) {
@@ -38,6 +103,8 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno }) {
     zdarzenia.push(...wynik.zdarzenia);
     if (akcja.typ === "start") {
       s.partia = rozdaj({ scenariusz: s.lobby.scenariusz, ziarno, teraz });
+      s.ziarnoBotow = ziarnoBotow(ziarno);
+      s = zaplanujBoty(s);
       zdarzenia.push({ typ: "rozdanie", scenariusz: s.partia.scenariusz });
     }
     return { stan: s, blad: null, zdarzenia };
@@ -57,4 +124,10 @@ export function widokStolu(stan, token, online, teraz) {
     ...lobby,
     partia: stan.partia ? widokPartii(stan.partia, lobby.ty, teraz) : null,
   };
+}
+
+// Osobny strumień losowości dla botów, wyprowadzony z ziarna partii.
+function ziarnoBotow(ziarno) {
+  const losuj = generator(ziarno);
+  return [0, 1, 2, 3].map(() => Math.floor(losuj() * 4294967296) >>> 0);
 }
