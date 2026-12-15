@@ -1,25 +1,9 @@
 // Licytator online – klient. Cienki: wysyła akcje, rysuje stan od serwera.
 
 import { rysujGre } from "/gra.js";
+import { wybierzToken } from "/token.js";
 
 const $ = (id) => document.getElementById(id);
-
-// Token gracza: localStorage, a gdy przeglądarka go nie daje (tryb prywatny) –
-// sessionStorage, żeby odświeżenie karty nie zabierało miejsca przy stole.
-function getToken() {
-  for (const magazyn of ["localStorage", "sessionStorage"]) {
-    try {
-      const m = window[magazyn];
-      let t = m.getItem("licytator-token");
-      if (!t) {
-        t = crypto.randomUUID();
-        m.setItem("licytator-token", t);
-      }
-      if (m.getItem("licytator-token") === t) return t;
-    } catch {}
-  }
-  return crypto.randomUUID();
-}
 
 function getName() {
   try { return localStorage.getItem("licytator-name") || ""; } catch { return ""; }
@@ -28,8 +12,17 @@ function setName(n) {
   try { localStorage.setItem("licytator-name", n); } catch {}
 }
 
-const token = getToken();
-const code = new URLSearchParams(location.search).get("t")?.toUpperCase() || null;
+const params = new URLSearchParams(location.search);
+// Tryb testowy (?test=1): każda karta przeglądarki to osobny gracz.
+const test = params.get("test") === "1";
+const sufiksTestu = test ? "&test=1" : "";
+const token = wybierzToken({
+  test,
+  lokalny: (() => { try { return localStorage; } catch { return null; } })(),
+  sesyjny: (() => { try { return sessionStorage; } catch { return null; } })(),
+  nowyId: () => crypto.randomUUID(),
+});
+const code = params.get("t")?.toUpperCase() || null;
 let ws = null;
 let state = null;
 let retry = 0;
@@ -57,12 +50,12 @@ function initHome() {
   $("btn-new").onclick = async () => {
     const res = await fetch("/api/new", { method: "POST" });
     const { kod } = await res.json();
-    location.search = "?t=" + kod;
+    location.search = "?t=" + kod + sufiksTestu;
   };
   $("form-join").onsubmit = (e) => {
     e.preventDefault();
     const c = $("join-code").value.trim().toUpperCase();
-    if (/^[A-Z]{4}$/.test(c)) location.search = "?t=" + c;
+    if (/^[A-Z]{4}$/.test(c)) location.search = "?t=" + c + sufiksTestu;
     else toast("Kod ma 4 litery");
   };
 }
@@ -125,9 +118,9 @@ function render() {
       const b = document.createElement("button");
       b.textContent = "Usiądź";
       b.onclick = () => {
-        const name = $("name").value.trim();
+        const name = $("name").value.trim() || (test ? `Gracz ${i + 1}` : "");
         if (!name) return toast("Wpisz pseudonim");
-        setName(name);
+        if (!test) setName(name);
         send({ typ: "usiadz", miejsce: i, pseudonim: name });
       };
       li.append(b);
@@ -147,7 +140,7 @@ function render() {
 
 function initLobby() {
   $("table-code").textContent = code;
-  $("name").value = getName();
+  $("name").value = test ? "" : getName();
   $("btn-copy").onclick = async () => {
     try {
       await navigator.clipboard.writeText(location.href);
@@ -162,5 +155,22 @@ function initLobby() {
   connect();
 }
 
+if (test) pokazPasekTestu();
 if (code && /^[A-Z]{4}$/.test(code)) initLobby();
 else initHome();
+
+// ---------- Tryb testowy ----------
+function pokazPasekTestu() {
+  const pasek = document.createElement("div");
+  pasek.className = "pasek-testu";
+  const opis = document.createElement("span");
+  opis.textContent = "Tryb testowy: każda karta przeglądarki to osobny gracz.";
+  pasek.append(opis);
+  if (code) {
+    const b = document.createElement("button");
+    b.textContent = "Nowa karta gracza";
+    b.onclick = () => window.open(location.href, "_blank");
+    pasek.append(b);
+  }
+  document.querySelector("main").prepend(pasek);
+}
