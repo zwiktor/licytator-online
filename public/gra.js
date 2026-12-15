@@ -39,8 +39,9 @@ export function rysujGre(stan, wyslij, komunikat) {
 
   // Nagłówek
   const naglowek = el("div", "gra-naglowek");
-  const etap = p.runda === 1
-    ? `Runda 1 · karta ${Math.min(p.indeks + 1, 8)}/8`
+  const etap = p.przygotowanie ? "Przygotowanie"
+    : p.runda === 1 ? `Runda 1 · karta ${p.indeks + 1}/8`
+    : p.runda === 2 ? `Runda 2 · para ${p.indeks + 1}/4`
     : `Runda ${p.runda}`;
   naglowek.append(el("div", "etap", etap), el("div", "scen", `Scenariusz ${p.scenariusz.nr}: ${p.scenariusz.nazwa}`));
   kontener.append(naglowek);
@@ -74,11 +75,13 @@ export function rysujGre(stan, wyslij, komunikat) {
   kontener.append(lista);
 
   // Licytacja albo wynik
-  if (p.licytacja) kontener.append(rysujLicytacje(p, ja, imie, wyslij, komunikat));
+  if (p.przygotowanie) kontener.append(rysujPrzygotowanie(p));
+  else if (p.licytacja?.rodzaj === "ciemno") kontener.append(rysujOfertyWCiemno(p, ja, imie, wyslij, komunikat));
+  else if (p.licytacja) kontener.append(rysujLicytacje(p, ja, imie, wyslij, komunikat));
   else if (p.wynik) kontener.append(rysujWynik(p, imie));
-  else if (p.runda > 1) {
+  else if (p.runda > 2) {
     const karta = el("div", "card");
-    karta.append(el("h2", null, "Runda 1 zakończona"), el("p", null, "Każdy dostał dopłatę 500 zł. Runda 2 (oferty w ciemno) powstaje w kolejnym kroku."));
+    karta.append(el("h2", null, "Runda 2 zakończona"), el("p", null, "Każdy dostał dopłatę 500 zł. Runda 3 (pary z zakrytą kartą) powstaje w kolejnym kroku."));
     kontener.append(karta);
   }
 
@@ -90,12 +93,14 @@ export function rysujGre(stan, wyslij, komunikat) {
     const h = el("div", "card historia");
     h.append(el("div", "label", "Wyniki licytacji"));
     for (const x of p.historia) {
-      const k = x.karty[0];
       const opis = x.zwyciezca === null ? "bez ofert, wychodzi z gry" : `${imie(x.zwyciezca)} za ${zl(x.cena)}`;
       const w = el("div", "historia-wiersz");
-      const pasek = el("span", "kat", `${NAZWY[k.kategoria]} ${k.nr}`);
-      pasek.style.background = KOLORY[k.kategoria];
-      w.append(pasek, el("span", null, `${k.nazwa}: ${opis}`));
+      for (const k of x.karty) {
+        const pasek = el("span", "kat", `${NAZWY[k.kategoria]} ${k.nr}`);
+        pasek.style.background = KOLORY[k.kategoria];
+        w.append(pasek);
+      }
+      w.append(el("span", null, `${x.karty.map((k) => k.nazwa).join(" + ")}: ${opis}`));
       h.append(w);
     }
     kontener.append(h);
@@ -117,22 +122,35 @@ function kartaPrzedmiotu(k) {
   return karta;
 }
 
+// Jedna karta (runda 1) albo para obok siebie (runda 2).
+function kartyLicytacji(karty) {
+  if (karty.length === 1) return kartaPrzedmiotu(karty[0]);
+  const para = el("div", "para");
+  for (const k of karty) para.append(kartaPrzedmiotu(k));
+  return para;
+}
+
 function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   const l = p.licytacja;
   const blok = el("div", "licytacja");
-  for (const k of l.karty) blok.append(kartaPrzedmiotu(k));
+  blok.append(kartyLicytacji(l.karty));
 
   const oferta = el("div", "oferta");
   oferta.append(l.najwyzsza
     ? el("div", "oferta-kwota", `${zl(l.najwyzsza.kwota)} · ${imie(l.najwyzsza.gracz)}`)
-    : el("div", "oferta-kwota brak", "Brak ofert · od 50 zł"));
+    : l.rodzaj === "dogrywka"
+      ? el("div", "oferta-kwota", `Remis ${zl(l.prog)} · podbij od ${zl(l.prog + 50)}`)
+      : el("div", "oferta-kwota brak", "Brak ofert · od 50 zł"));
   const timer = el("div", "timer");
   const pasek = el("div", "timer-pasek");
   timer.append(pasek);
   const sekundy = el("div", "timer-s");
   oferta.append(timer, sekundy);
   blok.append(oferta);
-  odliczaj(pasek, sekundy, l.pozostaloMs);
+  odliczaj(pasek, sekundy, l.pozostaloMs, 10_000);
+  if (l.rodzaj === "dogrywka") {
+    blok.append(el("div", "note", `Dogrywka: ${l.uczestnicy.map(imie).join(", ")} od ${zl(l.prog)}. Pozostali czekają.`));
+  }
 
   if (l.blokady.length) {
     blok.append(el("div", "note", l.blokady.map((b) => `Zablokowany: ${imie(b.kogo)} (Bloker gracza ${imie(b.kto)})`).join(" · ")));
@@ -142,10 +160,14 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   const moja = p.gracze[ja];
   const zablokowany = l.blokady.some((b) => b.kogo === ja);
   const prowadze = l.najwyzsza?.gracz === ja;
-  const minimum = l.najwyzsza ? l.najwyzsza.kwota + 50 : 50;
+  const pulap = l.najwyzsza ? l.najwyzsza.kwota : l.rodzaj === "dogrywka" ? l.prog : null;
+  const minimum = pulap === null ? 50 : pulap + 50;
+  const poza = l.rodzaj === "dogrywka" && !l.uczestnicy.includes(ja);
 
   const akcje = el("div", "akcje");
-  if (zablokowany) {
+  if (poza) {
+    akcje.append(el("div", "note", "Nie bierzesz udziału w tej dogrywce."));
+  } else if (zablokowany) {
     akcje.append(el("div", "note", "Jesteś zablokowany w tej licytacji."));
   } else if (prowadze) {
     akcje.append(el("div", "note", "Twoja oferta prowadzi."));
@@ -179,6 +201,17 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
     akcje.append(wlasna);
   }
 
+  if (l.rodzaj === "jawna") akcje.append(przyciskBlokera(p, ja, imie, wyslij));
+  blok.append(akcje);
+  return blok;
+}
+
+// Bloker: wybór gracza do zablokowania w bieżącej licytacji.
+function przyciskBlokera(p, ja, imie, wyslij) {
+  const l = p.licytacja;
+  const moja = p.gracze[ja];
+  const zablokowany = l.blokady.some((b) => b.kogo === ja);
+  const akcje = el("div", "akcje");
   if (moja.bloker === "gotowy" && !zablokowany) {
     if (panel === "blokuj") {
       const wybor = el("div", "row wrap");
@@ -198,26 +231,109 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
       akcje.append(b);
     }
   }
-  blok.append(akcje);
-  return blok;
+  return akcje;
 }
 
 function rysujWynik(p, imie) {
   const w = p.wynik;
   const blok = el("div", "licytacja");
-  for (const k of w.karty) blok.append(kartaPrzedmiotu(k));
-  const tekst = w.zwyciezca === null
-    ? "Nikt nie licytował: karta wychodzi z gry."
-    : `${imie(w.zwyciezca)} wygrywa za ${zl(w.cena)}.`;
+  blok.append(kartyLicytacji(w.karty));
   const karta = el("div", "card wynik");
+  let tekst;
+  if (w.remis) tekst = `Remis: ${w.remis.map(imie).join(", ")}. Za chwilę dogrywka.`;
+  else if (w.zwyciezca === null) tekst = w.karty.length > 1 ? "Brak ważnych ofert: para wychodzi z gry." : "Nikt nie licytował: karta wychodzi z gry.";
+  else if (w.losowanie) tekst = `Nikt nie podbił. Losowanie: ${imie(w.zwyciezca)} wygrywa za ${zl(w.cena)}.`;
+  else tekst = `${imie(w.zwyciezca)} wygrywa za ${zl(w.cena)}.`;
   karta.append(el("h2", null, tekst));
+  if (w.oferty) {
+    const lista = el("div", "ujawnione");
+    const posortowane = [...w.oferty].sort((a, b) => b.kwota - a.kwota);
+    for (const o of posortowane) lista.append(el("div", "ujawniona", `${imie(o.gracz)}: ${zl(o.kwota)}`));
+    if (!posortowane.length) lista.append(el("div", "note", "Nikt nie złożył ważnej oferty."));
+    karta.append(lista);
+  }
   for (const e of w.efekty) {
     if (e.typ === "premia-inkow") karta.append(el("p", null, `Inkowie: ${imie(e.gracz)} dostaje ${zl(e.kwota)}.`));
     if (e.typ === "strata-orientu") karta.append(el("p", null, `Orient: pozostali tracą po ${zl(e.kwota)} (nie poniżej zera).`));
     if (e.typ === "odswiezenie-blokera") karta.append(el("p", null, `Słowianie: Bloker ${imie(e.gracz)} znów gotowy.`));
   }
-  karta.append(el("div", "note", "Następna karta za chwilę…"));
+  if (!w.remis) karta.append(el("div", "note", "Gra toczy się dalej za chwilę…"));
   blok.append(karta);
+  return blok;
+}
+
+function timerZOpisem(pozostaloMs, calosc) {
+  const timer = el("div", "timer");
+  const pasek = el("div", "timer-pasek");
+  timer.append(pasek);
+  const sekundy = el("div", "timer-s");
+  odliczaj(pasek, sekundy, pozostaloMs, calosc);
+  return [timer, sekundy];
+}
+
+function rysujPrzygotowanie(p) {
+  const karta = el("div", "card");
+  karta.append(el("h2", null, "Przygotowanie do gry"));
+  karta.append(el("p", null, `${p.scenariusz.opis} Sprawdź swoje karty wiedzy poniżej i zaplanuj strategię. Licytacja ruszy sama.`));
+  const wiersz = el("div", "oferta");
+  wiersz.append(el("div", "oferta-kwota brak", "Pierwsza karta za"), ...timerZOpisem(p.przygotowanie.pozostaloMs, 60_000));
+  karta.append(wiersz);
+  return karta;
+}
+
+function rysujOfertyWCiemno(p, ja, imie, wyslij, komunikat) {
+  const l = p.licytacja;
+  const blok = el("div", "licytacja");
+  blok.append(kartyLicytacji(l.karty));
+
+  const info = el("div", "oferta");
+  info.append(el("div", "oferta-kwota", "Oferty w ciemno · ujawnienie za"), ...timerZOpisem(l.pozostaloMs, 30_000));
+  blok.append(info);
+
+  const zlozyli = el("div", "row wrap");
+  p.gracze.forEach((_, i) => {
+    const zablokowany = l.blokady.some((b) => b.kogo === i);
+    const stan = zablokowany ? "zablokowany" : l.zlozyli.includes(i) ? "złożył ✓" : "myśli…";
+    zlozyli.append(el("span", "znacznik" + (l.zlozyli.includes(i) && !zablokowany ? " zlozyl" : ""), `${imie(i)}: ${stan}`));
+  });
+  blok.append(zlozyli);
+  if (l.blokady.length) {
+    blok.append(el("div", "note", l.blokady.map((b) => `Zablokowany: ${imie(b.kogo)} (Bloker gracza ${imie(b.kto)})`).join(" · ")));
+  }
+
+  if (ja < 0) return blok;
+  const moja = p.gracze[ja];
+  const akcje = el("div", "akcje");
+  if (l.blokady.some((b) => b.kogo === ja)) {
+    akcje.append(el("div", "note", "Jesteś zablokowany przy tej parze."));
+  } else if (l.mojaOferta !== null) {
+    akcje.append(el("div", "note", `Twoja oferta: ${zl(l.mojaOferta)} (ostateczna).`));
+  } else if (moja.gotowka < 50) {
+    akcje.append(el("div", "note", "Nie masz gotówki na ofertę."));
+  } else {
+    const form = el("form", "row");
+    const pole = el("input");
+    pole.id = "kwota";
+    pole.type = "number";
+    pole.inputMode = "numeric";
+    pole.step = "50";
+    pole.min = "50";
+    pole.max = String(moja.gotowka);
+    pole.placeholder = `Kwota (max ${moja.gotowka})`;
+    const ok = el("button", "primary", "Zatwierdź ofertę");
+    ok.type = "submit";
+    form.append(pole, ok);
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const kwota = Number(pole.value);
+      if (!kwota) return komunikat("Wpisz kwotę");
+      if (!confirm(`Złożyć ofertę ${zl(kwota)}? Nie można jej zmienić.`)) return;
+      wyslij({ typ: "oferta", kwota });
+    };
+    akcje.append(form, el("div", "note", "Jedna oferta na parę, co 50 zł. Remis najwyższych ofert = dogrywka."));
+  }
+  akcje.append(przyciskBlokera(p, ja, imie, wyslij));
+  blok.append(akcje);
   return blok;
 }
 
@@ -269,11 +385,11 @@ function rysujWiedze(p, ja, imie, wyslij) {
 }
 
 let odliczanie = null;
-function odliczaj(pasek, sekundy, pozostaloMs) {
+function odliczaj(pasek, sekundy, pozostaloMs, calosc) {
   cancelAnimationFrame(odliczanie);
   const krok = () => {
     const zostalo = Math.max(0, pozostaloMs - (performance.now() - otrzymano));
-    pasek.style.width = `${(zostalo / 10_000) * 100}%`;
+    pasek.style.width = `${Math.min(100, (zostalo / calosc) * 100)}%`;
     pasek.classList.toggle("malo", zostalo < 3_000);
     sekundy.textContent = `${Math.ceil(zostalo / 1000)} s`;
     if (zostalo > 0) odliczanie = requestAnimationFrame(krok);
@@ -285,7 +401,9 @@ function przerysuj() {
   if (!ostatni) return;
   const { stan, wyslij, komunikat } = ostatni;
   const zachowane = otrzymano;
-  const pozostalo = stan.partia?.licytacja ? stan.partia.licytacja.pozostaloMs - (performance.now() - zachowane) : 0;
-  if (stan.partia?.licytacja) stan.partia.licytacja.pozostaloMs = Math.max(0, pozostalo);
+  const uplynelo = performance.now() - zachowane;
+  for (const etap of [stan.partia?.licytacja, stan.partia?.przygotowanie, stan.partia?.wynik]) {
+    if (etap) etap.pozostaloMs = Math.max(0, etap.pozostaloMs - uplynelo);
+  }
   rysujGre(stan, wyslij, komunikat);
 }

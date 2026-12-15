@@ -6,6 +6,7 @@
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
 import { nowyStol, akcjaLobby, widokLobby } from "../../src/domain/lobby.js";
 import { nowyStanStolu, akcjaStolu, uplywStolu, terminStolu, widokStolu } from "../../src/domain/stol.js";
+import { CZAS_PRZYGOTOWANIA_MS as P } from "../../src/domain/dane/zasady.js";
 
 // ---------- Lobby ----------
 
@@ -83,7 +84,7 @@ cecha("Bot w licytacji jawnej", () => {
   scenariusz("Na każdą kartę bot rzuca jedną ofertę od 100 do 300, co 50", () => {
     const kwoty = new Set();
     for (let z = 0; z < 30; z++) {
-      const { zdarzenia } = czekaj(stolZBotami(z), 0, 13_000); // pierwsza karta
+      const { zdarzenia } = czekaj(stolZBotami(z), 0, P + 13_000); // pierwsza karta
       const oferty = ofertyBotow(zdarzenia);
       for (const o of oferty) {
         oczekuj.ok(o.kwota >= 100 && o.kwota <= 300 && o.kwota % 50 === 0, `kwota ${o.kwota}`);
@@ -97,35 +98,35 @@ cecha("Bot w licytacji jawnej", () => {
 
   scenariusz("Bot składa ofertę po 1–4 s od odkrycia karty", () => {
     for (let z = 0; z < 30; z++) {
-      for (const o of ofertyBotow(czekaj(stolZBotami(z), 0, 13_000).zdarzenia)) {
-        oczekuj.ok(o.chwila >= 1_000 && o.chwila <= 4_000, `oferta w chwili ${o.chwila}`);
+      for (const o of ofertyBotow(czekaj(stolZBotami(z), 0, P + 13_000).zdarzenia)) {
+        oczekuj.ok(o.chwila >= P + 1_000 && o.chwila <= P + 4_000, `oferta w chwili ${o.chwila}`);
       }
     }
   });
 
   scenariusz("Bot nie licytuje, gdy jego kwota nie przebija najwyższej oferty o 50", () => {
-    let stan = stolZBotami(3);
-    stan = akcjaStolu(stan, "a", { typ: "oferta", kwota: 300 }, { teraz: 500 }).stan;
-    const { stan: po } = czekaj(stan, 500, 10_500);
-    oczekuj.equal(ofertyBotow(czekaj(stan, 500, 10_000).zdarzenia).length, 0);
+    let stan = czekaj(stolZBotami(3), 0, P).stan;
+    stan = akcjaStolu(stan, "a", { typ: "oferta", kwota: 300 }, { teraz: P + 500 }).stan;
+    const { stan: po } = czekaj(stan, P + 500, P + 10_500);
+    oczekuj.equal(ofertyBotow(czekaj(stan, P + 500, P + 10_000).zdarzenia).length, 0);
     oczekuj.equal(po.partia.gracze[0].kolekcja.length, 1, "karta przypadła Ani");
   });
 
   scenariusz("Bot bez gotówki albo zablokowany nie licytuje", () => {
     for (let z = 0; z < 20; z++) {
-      let stan = stolZBotami(z);
+      let stan = czekaj(stolZBotami(z), 0, P).stan;
       stan.partia.gracze[1].gotowka = 80;
-      stan = akcjaStolu(stan, "a", { typ: "blokuj", cel: 2 }, { teraz: 100 }).stan;
-      const gracze = ofertyBotow(czekaj(stan, 100, 5_000).zdarzenia).map((o) => o.gracz);
+      stan = akcjaStolu(stan, "a", { typ: "blokuj", cel: 2 }, { teraz: P + 100 }).stan;
+      const gracze = ofertyBotow(czekaj(stan, P + 100, P + 5_000).zdarzenia).map((o) => o.gracz);
       oczekuj.ok(!gracze.includes(1), "bot z 80 nie licytuje");
       oczekuj.ok(!gracze.includes(2), "zablokowany bot nie licytuje");
     }
   });
 
   scenariusz("Runda 1 z trzema botami dochodzi do końca bez udziału człowieka", () => {
-    const { stan, zdarzenia } = czekaj(stolZBotami(9), 0, 10 * 60_000);
-    oczekuj.equal(stan.partia.runda, 2);
-    const wygraneBotow = stan.partia.historia.filter((h) => h.zwyciezca !== null && h.zwyciezca !== 0).length;
+    const { stan, zdarzenia } = czekaj(stolZBotami(9), 0, P + 8 * 20_000);
+    oczekuj.ok(stan.partia.runda >= 2, "runda 1 się skończyła");
+    const wygraneBotow = stan.partia.historia.filter((h) => h.runda === 1 && h.zwyciezca !== null && h.zwyciezca !== 0).length;
     oczekuj.ok(wygraneBotow >= 4, `boty wygrały ${wygraneBotow} kart`);
     // Bot nie używa Blokera ani kart wiedzy.
     oczekuj.ok(!zdarzenia.some((z) => z.typ === "blokada" || z.typ === "pokazano-wiedze"));
@@ -142,8 +143,64 @@ cecha("Bot w licytacji jawnej", () => {
 cecha("Bezpieczeństwo botów", () => {
   scenariusz("Człowiek nie może podszyć się pod bota", () => {
     const stan = stolZBotami(2);
-    const wynik = akcjaStolu(stan, "bot:1", { typ: "oferta", kwota: 100 }, { teraz: 100 });
+    const wynik = akcjaStolu(czekaj(stan, 0, P).stan, "bot:1", { typ: "oferta", kwota: 100 }, { teraz: P + 100 });
     oczekuj.ok(wynik.blad);
     oczekuj.deepEqual(wynik.stan.partia.licytacja.oferty, []);
+  });
+});
+
+// Stół z botami doprowadzony do pierwszej pary rundy 2 (Ania nic nie robi w rundzie 1).
+function doRundy2(ziarno) {
+  let stan = stolZBotami(ziarno);
+  let teraz = 0;
+  while (stan.partia.runda === 1) {
+    teraz = terminStolu(stan);
+    stan = uplywStolu(stan, teraz).stan;
+  }
+  return { stan, teraz };
+}
+
+cecha("Bot w rundzie 2", () => {
+  scenariusz("Bot składa jedną ofertę w ciemno 100–300, nie wyższą niż jego gotówka", () => {
+    for (let z = 0; z < 15; z++) {
+      const { stan, teraz } = doRundy2(z);
+      const { zdarzenia, stan: po } = czekaj(stan, teraz, teraz + 29_000);
+      const zlozyli = zdarzenia.filter((x) => x.typ === "oferta-w-ciemno").map((x) => x.gracz);
+      oczekuj.deepEqual([...new Set(zlozyli)].sort(), zlozyli.slice().sort(), "najwyżej jedna oferta na bota");
+      for (const o of po.partia.licytacja.oferty) {
+        oczekuj.ok(o.kwota >= 50 && o.kwota <= 300 && o.kwota % 50 === 0, `kwota ${o.kwota}`);
+        oczekuj.ok(o.kwota <= stan.partia.gracze[o.gracz].gotowka);
+      }
+    }
+  });
+
+  scenariusz("Bot z 50–99 gotówki oferuje 50, a bez gotówki nie oferuje", () => {
+    for (let z = 0; z < 15; z++) {
+      let { stan, teraz } = doRundy2(z);
+      stan.partia.gracze[1].gotowka = 80;
+      stan.partia.gracze[2].gotowka = 0;
+      stan.boty = null;
+      stan = uplywStolu(stan, teraz).stan; // nowe plany botów przy obecnej gotówce
+      const { stan: po } = czekaj(stan, teraz, teraz + 29_000);
+      const oferta = (g) => po.partia.licytacja.oferty.find((o) => o.gracz === g);
+      oczekuj.equal(oferta(1)?.kwota, 50);
+      oczekuj.equal(oferta(2), undefined);
+    }
+  });
+
+  scenariusz("Bot nie licytuje w dogrywce", () => {
+    for (let z = 0; z < 15; z++) {
+      let { stan, teraz } = doRundy2(z);
+      // Ania i bot z miejsca 2 remisują po 300: ustaw bota na 300, Ania składa 300.
+      stan = akcjaStolu(stan, "a", { typ: "oferta", kwota: 300 }, { teraz: teraz + 10 }).stan;
+      const plan = stan.boty.plany.find((p) => p.gracz === 1);
+      plan.kwota = 300;
+      for (const p of stan.boty.plany) if (p.gracz !== 1) p.zrobiony = true;
+      const poUjawnieniu = czekaj(stan, teraz + 10, teraz + 33_000);
+      const l = poUjawnieniu.stan.partia.licytacja;
+      oczekuj.equal(l.rodzaj, "dogrywka");
+      const { zdarzenia } = czekaj(poUjawnieniu.stan, teraz + 33_000, teraz + 43_000);
+      oczekuj.ok(!zdarzenia.some((x) => x.typ === "oferta" && x.gracz !== 0), "bot nie podbija w dogrywce");
+    }
   });
 });

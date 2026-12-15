@@ -4,7 +4,7 @@
 // stan w domenie i odsyła każdemu graczowi jego widok.
 
 import { DurableObject } from "cloudflare:workers";
-import { nowyStanStolu, akcjaStolu, uplywStolu, terminStolu, widokStolu } from "../domain/stol.js";
+import { wczytajStanStolu, akcjaStolu, uplywStolu, terminStolu, widokStolu } from "../domain/stol.js";
 
 const MAKS_POLACZEN = 16; // 4 graczy, kilka kart i urządzeń na zapas
 const LITERY_KODU = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // bez I i O, żeby nie myliły się z 1 i 0
@@ -48,8 +48,8 @@ export class Table extends DurableObject {
 
   async wczytaj() {
     if (!this.stan) {
-      const zapisany = await this.ctx.storage.get("stol");
-      this.stan = zapisany ?? nowyStanStolu();
+      // Stan ze starszej wersji gry wraca do lobby (patrz wczytajStanStolu).
+      this.stan = wczytajStanStolu(await this.ctx.storage.get("stol"));
     }
     return this.stan;
   }
@@ -94,7 +94,8 @@ export class Table extends DurableObject {
     const stan = await this.wczytaj();
     // 128 bitów: ziarna nie da się odgadnąć z odkrytych kart.
     const ziarno = Array.from(crypto.getRandomValues(new Uint32Array(4)));
-    const wynik = akcjaStolu(stan, token, wiadomosc, { teraz: Date.now(), ziarno });
+    const ziarnoBotow = Array.from(crypto.getRandomValues(new Uint32Array(4)));
+    const wynik = akcjaStolu(stan, token, wiadomosc, { teraz: Date.now(), ziarno, ziarnoBotow });
     await this.zapisz(wynik.stan);
     if (wynik.blad) this.wyslijBlad(ws, wynik.blad);
     // TODO (dane z testów): zapisać wynik.zdarzenia w historii partii.

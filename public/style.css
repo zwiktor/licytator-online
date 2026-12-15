@@ -149,3 +149,12 @@ button.blokuj { background: #D9622B; color: #fff; }
 .historia-wiersz { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; }
 .historia-wiersz .kat { flex: none; }
 .znacznik.ty { background: var(--accent); }
+
+/* ---------- Runda 2 ---------- */
+.para { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.para .przedmiot-nazwa { font-size: 1.15rem; padding: 12px 10px 14px; }
+.para .przedmiot-pas { font-size: 0.72rem; padding: 5px 8px; }
+.znacznik.zlozyl { background: var(--ok); }
+.ujawnione { display: flex; flex-direction: column; gap: 4px; }
+.ujawniona { font-weight: 700; font-variant-numeric: tabular-nums; }
+.card h2 { margin: 0; }
