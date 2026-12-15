@@ -47,8 +47,8 @@ function initHome() {
   show("home");
   $("btn-new").onclick = async () => {
     const res = await fetch("/api/new", { method: "POST" });
-    const { code } = await res.json();
-    location.search = "?t=" + code;
+    const { kod } = await res.json();
+    location.search = "?t=" + kod;
   };
   $("form-join").onsubmit = (e) => {
     e.preventDefault();
@@ -66,12 +66,12 @@ function connect() {
   ws.onopen = () => {
     retry = 0;
     $("conn").textContent = "Połączono";
-    send({ type: "hello" });
+    send({ typ: "witaj" });
   };
   ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
-    if (msg.type === "error") return toast(msg.message);
-    if (msg.type === "state") {
+    if (msg.typ === "blad") return toast(msg.komunikat);
+    if (msg.typ === "stan") {
       state = msg;
       render();
     }
@@ -83,18 +83,18 @@ function connect() {
 }
 
 function render() {
-  if (state.phase === "game") return show("game");
+  if (state.faza === "partia") return show("game");
   show("lobby");
 
   const list = $("seats");
   list.innerHTML = "";
-  state.seats.forEach((s, i) => {
+  state.miejsca.forEach((s, i) => {
     const li = document.createElement("li");
-    li.className = "seat" + (i === state.you ? " mine" : "");
+    li.className = "seat" + (i === state.ty ? " mine" : "");
     const label = document.createElement("span");
     label.className = "seat-name";
     if (s) {
-      label.textContent = s.name + (i === 0 ? " · gospodarz" : "");
+      label.textContent = s.pseudonim + (i === 0 ? " · gospodarz" : "");
       const dot = document.createElement("span");
       dot.className = "dot " + (s.online ? "on" : "off");
       dot.title = s.online ? "online" : "offline";
@@ -104,10 +104,10 @@ function render() {
     }
     li.append(label);
 
-    if (i === state.you) {
+    if (i === state.ty) {
       const b = document.createElement("button");
       b.textContent = "Wstań";
-      b.onclick = () => send({ type: "leave" });
+      b.onclick = () => send({ typ: "wstan" });
       li.append(b);
     } else if (!s) {
       const b = document.createElement("button");
@@ -116,16 +116,16 @@ function render() {
         const name = $("name").value.trim();
         if (!name) return toast("Wpisz pseudonim");
         setName(name);
-        send({ type: "sit", seat: i, name });
+        send({ typ: "usiadz", miejsce: i, pseudonim: name });
       };
       li.append(b);
     }
     list.append(li);
   });
 
-  const isHost = state.you === 0;
-  const full = state.seats.every(Boolean);
-  $("scenario").value = state.scenario;
+  const isHost = state.ty === 0;
+  const full = state.miejsca.every(Boolean);
+  $("scenario").value = state.scenariusz;
   $("scenario").disabled = !isHost;
   $("btn-start").disabled = !isHost || !full;
   $("host-note").textContent = isHost
@@ -144,8 +144,8 @@ function initLobby() {
       toast(location.href);
     }
   };
-  $("scenario").onchange = (e) => send({ type: "scenario", scenario: e.target.value });
-  $("btn-start").onclick = () => send({ type: "start" });
+  $("scenario").onchange = (e) => send({ typ: "scenariusz", scenariusz: e.target.value });
+  $("btn-start").onclick = () => send({ typ: "start" });
   show("lobby");
   connect();
 }
