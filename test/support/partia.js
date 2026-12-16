@@ -80,7 +80,12 @@ export function zakladajac(opcje = {}) {
       while (stan.runda === 1) stol.pominLicytacje();
       return stol;
     },
-    // Podstaw konkretne karty jako bieżącą parę rundy 2.
+    // Przejdź przez rundy 1 i 2 bez ofert aż do odkrycia pierwszej pary rundy 3.
+    doRundy3() {
+      while (stan.runda < 3) stol.pominLicytacje();
+      return stol;
+    },
+    // Podstaw konkretne karty jako bieżącą parę rundy 2 lub 3.
     ustawPare([pierwsza, druga]) {
       const para = stan.rundy[stan.runda][stan.indeks];
       zamienKarty(stan, para[0], k(pierwsza));

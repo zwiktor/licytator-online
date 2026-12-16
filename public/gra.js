@@ -40,9 +40,9 @@ export function rysujGre(stan, wyslij, komunikat) {
   // Nagłówek
   const naglowek = el("div", "gra-naglowek");
   const etap = p.przygotowanie ? "Przygotowanie"
+    : p.koniecPartii ? "Koniec partii"
     : p.runda === 1 ? `Runda 1 · karta ${p.indeks + 1}/8`
-    : p.runda === 2 ? `Runda 2 · para ${p.indeks + 1}/4`
-    : `Runda ${p.runda}`;
+    : `Runda ${p.runda} · para ${p.indeks + 1}/4`;
   naglowek.append(el("div", "etap", etap), el("div", "scen", `Scenariusz ${p.scenariusz.nr}: ${p.scenariusz.nazwa}`));
   kontener.append(naglowek);
 
@@ -76,14 +76,11 @@ export function rysujGre(stan, wyslij, komunikat) {
 
   // Licytacja albo wynik
   if (p.przygotowanie) kontener.append(rysujPrzygotowanie(p));
+  else if (p.koniecPartii && !p.wynik) kontener.append(rysujKoniec(p, imie));
   else if (p.licytacja?.rodzaj === "ciemno") kontener.append(rysujOfertyWCiemno(p, ja, imie, wyslij, komunikat));
   else if (p.licytacja) kontener.append(rysujLicytacje(p, ja, imie, wyslij, komunikat));
   else if (p.wynik) kontener.append(rysujWynik(p, imie));
-  else if (p.runda > 2) {
-    const karta = el("div", "card");
-    karta.append(el("h2", null, "Runda 2 zakończona"), el("p", null, "Każdy dostał dopłatę 500 zł. Runda 3 (pary z zakrytą kartą) powstaje w kolejnym kroku."));
-    kontener.append(karta);
-  }
+
 
   // Moja wiedza i wiedza pokazana przez innych
   kontener.append(rysujWiedze(p, ja, imie, wyslij));
@@ -114,6 +111,12 @@ export function rysujGre(stan, wyslij, komunikat) {
 }
 
 function kartaPrzedmiotu(k) {
+  if (k.zakryta) {
+    // Runda 3: rewers – nic nie zdradza, karta odkryje się po licytacji.
+    const rewers = el("div", "przedmiot rewers");
+    rewers.append(el("div", "rewers-znak", "?"), el("div", "rewers-opis", "Karta zakryta"));
+    return rewers;
+  }
   const karta = el("div", "przedmiot");
   karta.style.setProperty("--kolor", KOLORY[k.kategoria]);
   const pas = el("div", "przedmiot-pas");
@@ -269,6 +272,28 @@ function timerZOpisem(pozostaloMs, calosc) {
   const sekundy = el("div", "timer-s");
   odliczaj(pasek, sekundy, pozostaloMs, calosc);
   return [timer, sekundy];
+}
+
+function rysujKoniec(p, imie) {
+  const karta = el("div", "card");
+  karta.append(el("h2", null, "Koniec licytacji"));
+  karta.append(el("p", null, "Wartości kart są już odkryte. Premie końcowe (Egipt, Polinezja, Unikaty z rzutem kostką) i zwycięzca: w kolejnej wersji."));
+  const wartosc = new Map((p.tabelaWartosci ?? []).map((x) => [x.lot, x.wartosc]));
+  p.gracze.forEach((g, i) => {
+    const sumaKart = g.kolekcja.reduce((s, k) => s + (wartosc.get(k.lot) ?? 0), 0);
+    const wiersz = el("div", "koniec-gracz");
+    wiersz.append(el("div", "koniec-naglowek", `${imie(i)}: gotówka ${zl(g.gotowka)} + karty ${zl(sumaKart)} = ${zl(g.gotowka + sumaKart)}`));
+    const lista = el("div", "row wrap");
+    for (const k of g.kolekcja) {
+      const z = el("span", "kat", `${NAZWY[k.kategoria]} ${k.nr}: ${wartosc.get(k.lot)}`);
+      z.style.background = KOLORY[k.kategoria];
+      lista.append(z);
+    }
+    if (!g.kolekcja.length) lista.append(el("span", "note", "brak kart"));
+    wiersz.append(lista);
+    karta.append(wiersz);
+  });
+  return karta;
 }
 
 function rysujPrzygotowanie(p) {

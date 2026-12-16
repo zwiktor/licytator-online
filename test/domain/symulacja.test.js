@@ -1,14 +1,14 @@
-// Symulator: setki losowych partii rund 1 i 2 z losowymi graczami. Nie sprawdza strategii,
+// Symulator: setki losowych pełnych partii (rundy 1–3) z losowymi graczami. Nie sprawdza strategii,
 // tylko niezmienniki, które muszą zachodzić w każdej partii.
 
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
-import { rozdaj, akcjaPartii, uplyw, nastepnyTermin } from "../../src/domain/partia.js";
+import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "../../src/domain/partia.js";
 import { generator } from "../../src/domain/losowosc.js";
 import { GOTOWKA_STARTOWA, DOPLATA } from "../../src/domain/dane/zasady.js";
 
 const PARTIE = 300;
 
-function rozegrajRundy12(ziarno) {
+function rozegrajPartie(ziarno) {
   const losuj = generator(ziarno * 7919 + 1);
   let stan = rozdaj({ scenariusz: String(1 + (ziarno % 3)), ziarno, teraz: 0 });
   let teraz = 0;
@@ -18,7 +18,8 @@ function rozegrajRundy12(ziarno) {
   let straty = 0;
 
   const wyciekiKwot = [];
-  while (stan.runda < 3 && kroki++ < 10_000) {
+  const wyciekiZakrytej = [];
+  while (!stan.koniecPartii && kroki++ < 20_000) {
     // Kilka losowych akcji botów, potem skok czasu.
     for (let i = 0; i < 3; i++) {
       const gracz = Math.floor(losuj() * 4);
@@ -34,33 +35,45 @@ function rozegrajRundy12(ziarno) {
     }
     const termin = nastepnyTermin(stan);
     teraz = losuj() < 0.5 ? termin : teraz + Math.floor(losuj() * 6_000);
+    // Zakryta karta R3: nie może być w żadnym widoku ani zdarzeniu przed końcem licytacji.
+    const l = stan.licytacja;
+    if (l?.zakryta !== undefined) {
+      const lot = l.karty[l.zakryta];
+      const widok = widokPartii(stan, Math.floor(losuj() * 4), teraz);
+      const tekst = JSON.stringify({ ...widok, mojaWiedza: [], pokazanaWiedza: [] });
+      if (tekst.includes(`"lot":${lot},`) || tekst.includes(`"lot":${lot}}`)) wyciekiZakrytej.push({ lot, gdzie: "widok" });
+    }
     const wynik = uplyw(stan, teraz);
+    for (const z of wynik.zdarzenia) {
+      if (z.typ === "odkryta" && z.runda === 3 && z.karty.includes(stan.rundy[3][z.indeks][1])) wyciekiZakrytej.push({ gdzie: "zdarzenie" });
+    }
     for (const z of wynik.zdarzenia) {
       if (z.typ === "premia-inkow") premie += z.kwota;
       if (z.typ === "strata-orientu") straty += z.straty.reduce((s, x) => s + x.kwota, 0);
     }
     stan = wynik.stan;
   }
-  return { stan, kroki, premie, straty, wyciekiKwot };
+  return { stan, kroki, premie, straty, wyciekiKwot, wyciekiZakrytej };
 }
 
-cecha("Symulator rund 1 i 2", () => {
-  scenariusz(`W ${PARTIE} losowych partiach (rundy 1–2) żadna zasada nie zostaje złamana`, () => {
+cecha("Symulator pełnej partii", () => {
+  scenariusz(`W ${PARTIE} losowych pełnych partiach żadna zasada nie zostaje złamana`, () => {
     for (let z = 0; z < PARTIE; z++) {
-      const { stan, kroki, premie, straty, wyciekiKwot } = rozegrajRundy12(z);
+      const { stan, kroki, premie, straty, wyciekiKwot, wyciekiZakrytej } = rozegrajPartie(z);
       const opis = `partia z ziarnem ${z}`;
 
-      oczekuj.equal(stan.runda, 3, `${opis}: rundy 1 i 2 się kończą (${kroki} kroków)`);
+      oczekuj.equal(stan.koniecPartii, true, `${opis}: partia się kończy (${kroki} kroków)`);
+      oczekuj.deepEqual(wyciekiZakrytej, [], `${opis}: zakryta karta wyciekła przed końcem licytacji`);
       oczekuj.deepEqual(wyciekiKwot, [], `${opis}: zdarzenie zdradziło kwotę oferty w ciemno`);
       for (const g of stan.gracze) {
         oczekuj.ok(g.gotowka >= 0, `${opis}: ujemna gotówka`);
         oczekuj.ok(["gotowy", "uzyty"].includes(g.bloker), `${opis}: zły stan Blokera`);
       }
 
-      // Każda z 16 kart rund 1 i 2 jest u dokładnie jednego gracza albo wyszła z gry.
+      // Każda z 24 kart rund jest u dokładnie jednego gracza albo wyszła z gry.
       const rozdane = [...stan.gracze.flatMap((g) => g.kolekcja), ...stan.wyszly].sort((a, b) => a - b);
-      oczekuj.deepEqual(rozdane, [...stan.rundy[1], ...stan.rundy[2].flat()].sort((a, b) => a - b), `${opis}: karty rund 1–2`);
-      oczekuj.equal(stan.historia.length, 12, `${opis}: 8 licytacji i 4 pary`);
+      oczekuj.deepEqual(rozdane, [...stan.rundy[1], ...stan.rundy[2].flat(), ...stan.rundy[3].flat()].sort((a, b) => a - b), `${opis}: karty rund 1–3`);
+      oczekuj.equal(stan.historia.length, 16, `${opis}: 8 licytacji i 8 par`);
 
       // Bilans gotówki: start + dopłata − zapłacone + premie Inków − straty Orientu.
       const zaplacone = stan.historia.reduce((s, h) => s + (h.cena ?? 0), 0);

@@ -8,7 +8,8 @@
 //   widokPartii(stan, gracz, teraz)              → co widzi gracz
 //
 // Etapy partii: przygotowanie (60 s) → runda 1 (8 licytacji jawnych) → runda 2 (4 pary,
-// oferty w ciemno 30 s, przy remisie dogrywka) → runda 3 (kolejny krok).
+// oferty w ciemno 30 s, przy remisie dogrywka) → runda 3 (4 pary licytowane jawnie,
+// druga karta pary zakryta do końca licytacji) → koniec partii (punktacja: kolejny krok).
 // Rodzaje licytacji: "jawna" (R1), "ciemno" (R2), "dogrywka" (remis w R2).
 // Stan jest kopiowany (structuredClone) przy każdej zmianie, wejście zostaje nietknięte.
 
@@ -122,6 +123,7 @@ function trwa(stan, teraz) {
 
 export function akcjaPartii(stan, gracz, akcja, teraz) {
   if (!Number.isInteger(gracz) || gracz < 0 || gracz >= LICZBA_GRACZY) return blad(stan, "Nie siedzisz przy stole");
+  if (stan.koniecPartii) return blad(stan, "Partia się skończyła");
   switch (akcja?.typ) {
     case "oferta": return oferta(stan, gracz, akcja.kwota, teraz);
     case "blokuj": return blokuj(stan, gracz, akcja.cel, teraz);
@@ -231,8 +233,16 @@ export function uplyw(stan, teraz) {
 function odkryj(s, chwila, zdarzenia) {
   if (s.runda === 1) s.licytacja = licytacjaJawna([s.rundy[1][s.indeks]], chwila);
   else if (s.runda === 2) s.licytacja = licytacjaWCiemno([...s.rundy[2][s.indeks]], chwila);
-  else return; // runda 3 – kolejny krok
-  zdarzenia.push({ typ: "odkryta", runda: s.runda, indeks: s.indeks, karty: s.licytacja.karty });
+  else {
+    // Runda 3: para licytowana jawnie, druga karta zakryta do końca licytacji.
+    s.licytacja = { ...licytacjaJawna([...s.rundy[3][s.indeks]], chwila), zakryta: 1 };
+  }
+  // Zdarzenie trafia do wszystkich: bez zakrytej karty.
+  const widoczne = s.licytacja.karty.filter((_, i) => i !== s.licytacja.zakryta);
+  zdarzenia.push({
+    typ: "odkryta", runda: s.runda, indeks: s.indeks, karty: widoczne,
+    ...(s.licytacja.zakryta !== undefined ? { zakryta: true } : {}),
+  });
 }
 
 function zakonczLicytacje(s, chwila, zdarzenia) {
@@ -272,6 +282,10 @@ function zakonczLicytacje(s, chwila, zdarzenia) {
     return;
   }
 
+  if (l.zakryta !== undefined) {
+    // Runda 3: zakrytą kartę odkrywa się wszystkim zaraz po licytacji, przed rozliczeniem.
+    zdarzenia.push({ typ: "odkryta-zakryta", karta: publicznaKarta(l.karty[l.zakryta]) });
+  }
   rozlicz(s, l.karty, najwyzsza(l), chwila, zdarzenia, {});
 }
 
@@ -356,8 +370,13 @@ function zakonczWynik(s, chwila, zdarzenia) {
     s.indeks = 0;
     for (const g of s.gracze) g.gotowka += DOPLATA;
     zdarzenia.push({ typ: "doplata", kwota: DOPLATA });
-    odkryj(s, chwila, zdarzenia); // runda 3 – kolejny krok: na razie nic się nie odkrywa
+    odkryj(s, chwila, zdarzenia);
+    return;
   }
+  // Koniec rundy 3: koniec licytacji w partii, bez dopłaty. Punktacja: kolejny krok.
+  zdarzenia.push({ typ: "koniec-rundy", runda: 3 });
+  s.koniecPartii = true;
+  zdarzenia.push({ typ: "koniec-partii" });
 }
 
 // ---------- Widok gracza ----------
@@ -379,7 +398,8 @@ function kartaWiedzy(stan, w) {
 function widokLicytacji(l, gracz, teraz) {
   const wspolne = {
     rodzaj: l.rodzaj,
-    karty: l.karty.map(publicznaKarta),
+    // Zakryta karta rundy 3: tylko znacznik, bez LOT, nazwy i kategorii.
+    karty: l.karty.map((lot, i) => (i === l.zakryta ? { zakryta: true } : publicznaKarta(lot))),
     blokady: l.blokady.map((b) => ({ kto: b.kto, kogo: b.kogo })),
     pozostaloMs: Math.max(0, l.koniec - teraz),
   };
@@ -416,6 +436,11 @@ export function widokPartii(stan, gracz, teraz) {
     ty: gracz,
     liczbaOdlozonych: stan.odlozone.length,
     przygotowanie: stan.przygotowanie && { pozostaloMs: Math.max(0, stan.przygotowanie.koniec - teraz) },
+    koniecPartii: Boolean(stan.koniecPartii),
+    // Po rundzie 3: wartości wszystkich 30 kart (bez informacji, które były odłożone).
+    tabelaWartosci: stan.koniecPartii
+      ? KARTY.map((x) => ({ ...publicznaKarta(x.lot), wartosc: dane.wartosci[x.kategoria][x.nr - 1] }))
+      : null,
     gracze: stan.gracze.map((g) => ({
       gotowka: g.gotowka,
       bloker: g.bloker,
