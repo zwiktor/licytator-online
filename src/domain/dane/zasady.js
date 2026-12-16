@@ -17,3 +17,12 @@ export const KART_W_RUNDZIE = 8;
 // Efekty natychmiastowe: kwota zależy od liczby kart kategorii w kolekcji (1.–5.).
 export const PREMIA_INKOW = [50, 100, 200, 400, 800];
 export const STRATA_ORIENTU = [50, 100, 150, 200, 250];
+
+// Premie końcowe (koniec partii), według liczby kart kategorii w kolekcji (1.–5.).
+export const PREMIA_EGIPTU = [0, 200, 400, 800, 1600];
+export const STAWKA_POLINEZJI = [50, 100, 150, 200, 250]; // × liczba WSZYSTKICH kart w kolekcji
+export const MNOZNIK_UNIKATOW = [100, 200, 300, 400, 500]; // × wspólny rzut k6
+
+// Mecz: do 2 wygranych partii, najwyżej 5 partii.
+export const WYGRANE_DO_MECZU = 2;
+export const MAKS_PARTII = 5;
