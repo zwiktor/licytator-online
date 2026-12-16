@@ -39,8 +39,9 @@ export function rysujGre(stan, wyslij, komunikat) {
 
   // Nagłówek
   const naglowek = el("div", "gra-naglowek");
-  const etap = p.przygotowanie ? "Przygotowanie"
-    : p.koniecPartii ? "Koniec partii"
+  const nrPartii = stan.mecz ? `Partia ${stan.mecz.numerPartii} · ` : "";
+  const etap = p.przygotowanie ? `${nrPartii}Przygotowanie`
+    : p.koniecPartii ? `${nrPartii}Koniec partii`
     : p.runda === 1 ? `Runda 1 · karta ${p.indeks + 1}/8`
     : `Runda ${p.runda} · para ${p.indeks + 1}/4`;
   naglowek.append(el("div", "etap", etap), el("div", "scen", `Scenariusz ${p.scenariusz.nr}: ${p.scenariusz.nazwa}`));
@@ -76,7 +77,7 @@ export function rysujGre(stan, wyslij, komunikat) {
 
   // Licytacja albo wynik
   if (p.przygotowanie) kontener.append(rysujPrzygotowanie(p));
-  else if (p.koniecPartii && !p.wynik) kontener.append(rysujKoniec(p, imie));
+  else if (p.koniecPartii && !p.wynik) kontener.append(rysujPodsumowanie(p, stan.mecz, imie, wyslij));
   else if (p.licytacja?.rodzaj === "ciemno") kontener.append(rysujOfertyWCiemno(p, ja, imie, wyslij, komunikat));
   else if (p.licytacja) kontener.append(rysujLicytacje(p, ja, imie, wyslij, komunikat));
   else if (p.wynik) kontener.append(rysujWynik(p, imie));
@@ -274,15 +275,81 @@ function timerZOpisem(pozostaloMs, calosc) {
   return [timer, sekundy];
 }
 
-function rysujKoniec(p, imie) {
-  const karta = el("div", "card");
-  karta.append(el("h2", null, "Koniec licytacji"));
-  karta.append(el("p", null, "Wartości kart są już odkryte. Premie końcowe (Egipt, Polinezja, Unikaty z rzutem kostką) i zwycięzca: w kolejnej wersji."));
+// ---------- Podsumowanie partii i mecz ----------
+
+const KOSTKA = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+let animowanyRzut = null; // partia, dla której animacja już się odbyła
+
+function rysujPodsumowanie(p, mecz, imie, wyslij) {
+  const w = p.wynikKoncowy;
+  const blok = el("div", "podsumowanie");
+
+  // Rzut kostką: jeden wspólny dla wszystkich, animowany raz na partię.
+  const kostka = el("div", "card kostka");
+  const twarz = el("div", "kostka-twarz", KOSTKA[w.rzut - 1]);
+  const opis = el("div", "kostka-opis", `Rzut kostką za Unikaty: ${w.rzut}`);
+  kostka.append(twarz, opis);
+  const klucz = `${mecz?.numerPartii ?? 1}:${p.scenariusz.nr}`;
+  if (animowanyRzut !== klucz) {
+    animowanyRzut = klucz;
+    opis.textContent = "Rzut kostką za Unikaty…";
+    const start = performance.now();
+    const krok = () => {
+      const t = performance.now() - start;
+      if (t < 1600) {
+        twarz.textContent = KOSTKA[Math.floor(t / 90) % 6];
+        twarz.classList.add("toczy");
+        requestAnimationFrame(krok);
+      } else {
+        twarz.textContent = KOSTKA[w.rzut - 1];
+        twarz.classList.remove("toczy");
+        opis.textContent = `Rzut kostką za Unikaty: ${w.rzut}`;
+      }
+    };
+    requestAnimationFrame(krok);
+  }
+  blok.append(kostka);
+
+  // Arkusz wyników: gracze w kolumnach, jak na papierowym arkuszu.
+  const arkusz = el("div", "card");
+  const tekst = w.zwyciezcy.length > 1
+    ? `Remis: wygrywają ${w.zwyciezcy.map(imie).join(", ")}`
+    : `Partię wygrywa ${imie(w.zwyciezcy[0])}`;
+  arkusz.append(el("h2", null, tekst));
+  const tabela = el("table", "arkusz");
+  const naglowek = el("tr");
+  naglowek.append(el("th"));
+  w.gracze.forEach((_, i) => naglowek.append(el("th", w.zwyciezcy.includes(i) ? "zwyciezca" : null, imie(i))));
+  tabela.append(naglowek);
+  const wiersze = [
+    ["Gotówka", (g) => g.gotowka],
+    ["Karty", (g) => g.karty],
+    ["Egipt", (g) => g.egipt],
+    ["Polinezja", (g) => g.polinezja],
+    ["Unikaty", (g) => g.unikaty],
+  ];
+  for (const [nazwa, f] of wiersze) {
+    const tr = el("tr");
+    tr.append(el("th", null, nazwa));
+    w.gracze.forEach((g) => tr.append(el("td", null, f(g).toLocaleString("pl-PL"))));
+    tabela.append(tr);
+  }
+  const suma = el("tr", "suma");
+  suma.append(el("th", null, "Suma"));
+  w.gracze.forEach((g, i) => suma.append(el("td", w.zwyciezcy.includes(i) ? "zwyciezca" : null, g.suma.toLocaleString("pl-PL"))));
+  tabela.append(suma);
+  arkusz.append(tabela);
+  arkusz.append(el("div", "note", "Przy równym wyniku wygrywa więcej gotówki; pełny remis to punkt dla każdego."));
+  blok.append(arkusz);
+  if (mecz) blok.append(rysujMecz(mecz, p.ty, imie, wyslij));
+
+  // Zdobyte karty z wartościami.
   const wartosc = new Map((p.tabelaWartosci ?? []).map((x) => [x.lot, x.wartosc]));
+  const karty = el("div", "card");
+  karty.append(el("div", "label", "Zdobyte karty i ich wartości"));
   p.gracze.forEach((g, i) => {
-    const sumaKart = g.kolekcja.reduce((s, k) => s + (wartosc.get(k.lot) ?? 0), 0);
     const wiersz = el("div", "koniec-gracz");
-    wiersz.append(el("div", "koniec-naglowek", `${imie(i)}: gotówka ${zl(g.gotowka)} + karty ${zl(sumaKart)} = ${zl(g.gotowka + sumaKart)}`));
+    wiersz.append(el("div", "koniec-naglowek", imie(i)));
     const lista = el("div", "row wrap");
     for (const k of g.kolekcja) {
       const z = el("span", "kat", `${NAZWY[k.kategoria]} ${k.nr}: ${wartosc.get(k.lot)}`);
@@ -291,8 +358,35 @@ function rysujKoniec(p, imie) {
     }
     if (!g.kolekcja.length) lista.append(el("span", "note", "brak kart"));
     wiersz.append(lista);
-    karta.append(wiersz);
+    karty.append(wiersz);
   });
+  blok.append(karty);
+  return blok;
+}
+
+function rysujMecz(mecz, ja, imie, wyslij) {
+  const karta = el("div", "card mecz");
+  karta.append(el("h2", null, mecz.koniec
+    ? (mecz.zwyciezcy.length > 1 ? `Mecz wygrywają wspólnie: ${mecz.zwyciezcy.map(imie).join(", ")}` : `Mecz wygrywa ${imie(mecz.zwyciezcy[0])}`)
+    : `Mecz do ${mecz.doWygranej} wygranych`));
+  const lista = el("div", "mecz-lista");
+  mecz.wygrane.forEach((n, i) => {
+    const wiersz = el("div", "mecz-gracz" + (mecz.zwyciezcy?.includes(i) ? " zwyciezca" : ""));
+    wiersz.append(el("span", null, imie(i)), el("span", "gwiazdki", "★".repeat(n) + "☆".repeat(Math.max(0, mecz.doWygranej - n))));
+    lista.append(wiersz);
+  });
+  karta.append(lista);
+  for (const [nr, x] of mecz.partie.entries()) {
+    karta.append(el("div", "note", `Partia ${nr + 1} · ${x.nazwa}: ${x.zwyciezcy.map(imie).join(", ")}`));
+  }
+  if (ja === 0) {
+    const b = el("button", "primary", mecz.koniec ? "Nowy mecz" : "Kolejna partia");
+    b.onclick = () => wyslij({ typ: mecz.koniec ? "nowy-mecz" : "kolejna-partia" });
+    karta.append(b);
+    if (!mecz.koniec) karta.append(el("div", "note", "Kolejny scenariusz zostanie wylosowany spośród niezagranych."));
+  } else {
+    karta.append(el("div", "note", mecz.koniec ? "Gospodarz może zacząć nowy mecz." : "Czekamy, aż gospodarz zacznie kolejną partię."));
+  }
   return karta;
 }
 
