@@ -47,8 +47,19 @@ function send(msg) {
   else toast("Brak połączenia z serwerem");
 }
 
+let zasadyPokazane = false;
 function show(section) {
   for (const id of ["home", "lobby", "game"]) $(id).hidden = id !== section;
+  // Instrukcja: otwarta przy pierwszym wejściu do lobby, potem gracz sam ją zwija i rozwija.
+  $("zasady").hidden = section === "home";
+  if (section === "lobby" && !zasadyPokazane) {
+    $("zasady").open = true;
+    zasadyPokazane = true;
+  }
+  if (section === "game" && $("zasady").dataset.gra !== "1") {
+    $("zasady").open = false;
+    $("zasady").dataset.gra = "1";
+  }
 }
 
 // ---------- Ekran startowy ----------

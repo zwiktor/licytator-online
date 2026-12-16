@@ -107,6 +107,12 @@ function najwyzsza(licytacja) {
   return null;
 }
 
+// Cena licytacji jawnej i dogrywki: najwyższa złożona kwota, także zablokowanego gracza.
+// Blokada nie cofa licytacji – kolejna oferta musi przebić cenę (decyzja 2026-12-16).
+function cena(licytacja) {
+  return licytacja.oferty.length ? licytacja.oferty[licytacja.oferty.length - 1].kwota : null;
+}
+
 // Oferty w ciemno, które się liczą (bez zablokowanych).
 function wazneOfertyWCiemno(licytacja) {
   const wykluczeni = zablokowani(licytacja);
@@ -160,9 +166,9 @@ function oferta(stan, gracz, kwota, teraz) {
   }
 
   if (l.rodzaj === "dogrywka" && !l.uczestnicy.includes(gracz)) return blad(stan, "W dogrywce licytują tylko remisujący");
-  const prowadzi = najwyzsza(l);
-  if (prowadzi && prowadzi.gracz === gracz) return blad(stan, "Twoja oferta już prowadzi");
-  const pulap = prowadzi ? prowadzi.kwota : l.rodzaj === "dogrywka" ? l.prog : null;
+  const ostatnia = l.oferty[l.oferty.length - 1];
+  if (ostatnia && ostatnia.gracz === gracz) return blad(stan, "Twoja oferta już prowadzi");
+  const pulap = cena(l) ?? (l.rodzaj === "dogrywka" ? l.prog : null);
   if (pulap !== null && kwota < pulap + MIN_PODBICIE) return blad(stan, `Podbij co najmniej do ${pulap + MIN_PODBICIE}`);
 
   const nowy = structuredClone(stan);
@@ -178,10 +184,9 @@ function przebij(stan, gracz, nad, teraz) {
   const l = stan.licytacja;
   if (!trwa(stan, teraz)) return blad(stan, "Teraz nie trwa licytacja");
   if (l.rodzaj === "ciemno") return blad(stan, "W ofertach w ciemno wpisz kwotę");
-  const n = najwyzsza(l);
-  const aktualna = n ? n.kwota : null;
+  const aktualna = cena(l);
   if (nad !== aktualna) return blad(stan, "Ktoś Cię uprzedził");
-  const kwota = n ? n.kwota + MIN_PODBICIE : l.rodzaj === "dogrywka" ? l.prog + MIN_PODBICIE : CENA_WYWOLAWCZA;
+  const kwota = aktualna !== null ? aktualna + MIN_PODBICIE : l.rodzaj === "dogrywka" ? l.prog + MIN_PODBICIE : CENA_WYWOLAWCZA;
   return oferta(stan, gracz, kwota, teraz);
 }
 
@@ -215,7 +220,7 @@ function blokuj(stan, gracz, cel, teraz) {
   if (cel === gracz) return blad(stan, "Nie możesz zablokować siebie");
   const wykluczeni = zablokowani(l);
   if (wykluczeni.has(gracz)) return blad(stan, "Jesteś zablokowany w tej licytacji");
-  if (wykluczeni.has(cel)) return blad(stan, "Ten gracz jest już zablokowany");
+  if (wykluczeni.has(cel)) return blad(stan, "Ten gracz jest już zablokowany przez innego gracza");
 
   const nowy = structuredClone(stan);
   nowy.gracze[gracz].bloker = "uzyty";
@@ -466,6 +471,7 @@ function widokLicytacji(l, gracz, teraz) {
   return {
     ...wspolne,
     najwyzsza: n && { gracz: n.gracz, kwota: n.kwota },
+    cena: cena(l), // może być wyższa niż najwyzsza, gdy prowadzący został zablokowany
     ...(l.rodzaj === "dogrywka" ? { uczestnicy: l.uczestnicy, prog: l.prog } : {}),
   };
 }

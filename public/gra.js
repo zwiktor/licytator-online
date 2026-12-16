@@ -142,11 +142,20 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   blok.append(kartyLicytacji(l.karty));
 
   const oferta = el("div", "oferta");
-  oferta.append(l.najwyzsza
-    ? el("div", "oferta-kwota", `${zl(l.najwyzsza.kwota)} · ${imie(l.najwyzsza.gracz)}`)
-    : l.rodzaj === "dogrywka"
-      ? el("div", "oferta-kwota", `Remis ${zl(l.prog)} · brak przebicia`)
-      : el("div", "oferta-kwota brak", "Brak ofert"));
+  const cenaWyzsza = l.cena !== null && (!l.najwyzsza || l.cena > l.najwyzsza.kwota);
+  if (cenaWyzsza) {
+    // Prowadzący został zablokowany: cena zostaje, prowadzi najlepsza oferta pozostałych.
+    oferta.append(el("div", "oferta-kwota", `Cena ${zl(l.cena)} · przebij, żeby prowadzić`));
+    oferta.append(el("div", "note pelna", l.najwyzsza
+      ? `Bez przebicia kartę bierze ${imie(l.najwyzsza.gracz)} za ${zl(l.najwyzsza.kwota)}.`
+      : "Bez przebicia karta wyjdzie z gry."));
+  } else {
+    oferta.append(l.najwyzsza
+      ? el("div", "oferta-kwota", `${zl(l.najwyzsza.kwota)} · ${imie(l.najwyzsza.gracz)}`)
+      : l.rodzaj === "dogrywka"
+        ? el("div", "oferta-kwota", `Remis ${zl(l.prog)} · brak przebicia`)
+        : el("div", "oferta-kwota brak", "Brak ofert"));
+  }
   const timer = el("div", "timer");
   const pasek = el("div", "timer-pasek");
   timer.append(pasek);
@@ -165,8 +174,8 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   if (ja < 0) return blok;
   const moja = p.gracze[ja];
   const zablokowany = l.blokady.some((b) => b.kogo === ja);
-  const prowadze = l.najwyzsza?.gracz === ja;
-  const pulap = l.najwyzsza ? l.najwyzsza.kwota : l.rodzaj === "dogrywka" ? l.prog : null;
+  const prowadze = l.najwyzsza?.gracz === ja && !cenaWyzsza;
+  const pulap = l.cena ?? (l.rodzaj === "dogrywka" ? l.prog : null);
   const minimum = pulap === null ? 50 : pulap + 50;
   const poza = l.rodzaj === "dogrywka" && !l.uczestnicy.includes(ja);
 
@@ -181,7 +190,7 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
     // Jeden przycisk: +50 od najwyższej oferty. Serwer odrzuci, gdy ktoś był szybszy.
     const b = el("button", "primary przebij", "Przebij");
     b.disabled = minimum > moja.gotowka;
-    b.onclick = () => wyslij({ typ: "przebij", nad: l.najwyzsza ? l.najwyzsza.kwota : null });
+    b.onclick = () => wyslij({ typ: "przebij", nad: l.cena });
     akcje.append(b);
     if (b.disabled) akcje.append(el("div", "note", "Nie masz gotówki na przebicie."));
   }
@@ -201,8 +210,10 @@ function przyciskBlokera(p, ja, imie, wyslij) {
     if (panel === "blokuj") {
       const wybor = el("div", "row wrap");
       p.gracze.forEach((_, i) => {
-        if (i === ja || l.blokady.some((b) => b.kogo === i)) return;
-        const b = el("button", "blokuj", `Zablokuj ${imie(i)}`);
+        if (i === ja) return;
+        const blokada = l.blokady.find((x) => x.kogo === i);
+        const b = el("button", "blokuj", blokada ? `${imie(i)}: już zablokowany (${imie(blokada.kto)})` : `Zablokuj ${imie(i)}`);
+        b.disabled = Boolean(blokada);
         b.onclick = () => { panel = null; wyslij({ typ: "blokuj", cel: i }); };
         wybor.append(b);
       });
