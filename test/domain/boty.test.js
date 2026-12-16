@@ -6,7 +6,10 @@
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
 import { nowyStol, akcjaLobby, widokLobby } from "../../src/domain/lobby.js";
 import { nowyStanStolu, akcjaStolu, uplywStolu, terminStolu, widokStolu } from "../../src/domain/stol.js";
-import { CZAS_PRZYGOTOWANIA_MS as P } from "../../src/domain/dane/zasady.js";
+import { CZAS_PRZYGOTOWANIA_MS, CZAS_PRZERWY_MS } from "../../src/domain/dane/zasady.js";
+
+// Pierwsza karta odkrywa się po minucie przygotowania i komunikacie przed rundą 1.
+const P = CZAS_PRZYGOTOWANIA_MS + CZAS_PRZERWY_MS;
 
 // ---------- Lobby ----------
 
@@ -153,7 +156,7 @@ cecha("Bezpieczeństwo botów", () => {
 function doRundy2(ziarno) {
   let stan = stolZBotami(ziarno);
   let teraz = 0;
-  while (stan.partia.runda === 1) {
+  while (stan.partia.runda === 1 || !stan.partia.licytacja) {
     teraz = terminStolu(stan);
     stan = uplywStolu(stan, teraz).stan;
   }

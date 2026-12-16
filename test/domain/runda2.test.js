@@ -44,13 +44,15 @@ cecha("Przygotowanie do partii", () => {
     oczekuj.equal(akcjaPartii(stan, G.A, { typ: "pokaz-wiedze", karta: 0, komu: [G.B] }, 1_000).blad, null);
   });
 
-  scenariusz("Po 60 s odkrywa się pierwsza karta rundy 1 z timerem 10 s", () => {
+  scenariusz("Po 60 s i komunikacie rundy odkrywa się pierwsza karta rundy 1 z timerem 10 s", () => {
     const stan = rozdaj({ scenariusz: "2", ziarno: 1, teraz: 0 });
     oczekuj.equal(uplyw(stan, 59_999).stan.licytacja, null);
-    const { stan: po, zdarzenia } = uplyw(stan, 60_000);
+    const przerwa = uplyw(stan, 60_000).stan;
+    oczekuj.equal(przerwa.licytacja, null);
+    const { stan: po, zdarzenia } = uplyw(przerwa, 66_000);
     oczekuj.deepEqual(typy(zdarzenia), ["odkryta"]);
     oczekuj.deepEqual(po.licytacja.karty, [po.rundy[1][0]]);
-    oczekuj.equal(widokPartii(po, G.A, 60_000).licytacja.pozostaloMs, 10_000);
+    oczekuj.equal(widokPartii(po, G.A, 66_000).licytacja.pozostaloMs, 10_000);
   });
 });
 
@@ -114,26 +116,23 @@ cecha("Runda 2: oferty w ciemno", () => {
   });
 
   scenariusz("Po 30 s zbieranie ofert kończy się bez względu na to, kto złożył", () => {
-    const s = oferty(runda2({ para: ["egipt 1", "egipt 3"] }), { A: 100, B: 200, C: 300 }).mija(30_000);
+    const s = oferty(runda2({ para: ["egipt 1", "egipt 3"] }), { A: 100, B: 200, C: 300 }).ujawnij();
     oczekuj.equal(s.stan.licytacja, null);
     oczekuj.equal(s.widok("A").wynik.zwyciezca, G.C);
   });
 
-  scenariusz("Ujawnienie następuje zawsze po pełnych 30 s, nawet gdy wszyscy złożyli wcześniej", () => {
-    const s = oferty(runda2(), { A: 100, B: 200, C: 300, D: 150 }).mija(12_000);
-    oczekuj.ok(s.stan.licytacja, "zbieranie trwa");
-    oczekuj.equal(s.widok("A").licytacja.pozostaloMs, 18_000);
-  });
+  // Zmiana 2026-12-16 (uwagi z testów): gdy oferty złożyli wszyscy, ujawnienie jest od razu –
+  // scenariusze w test/domain/uwagi-z-testow.test.js („Runda 2: komplet ofert”).
 
   scenariusz("Oferty złożonej po końcu zbierania nie przyjmuje się", () => {
-    const s = runda2().mija(30_000).oferta("A", 300);
+    const s = runda2().ujawnij().oferta("A", 300);
     oczekuj.ok(s.blad);
   });
 });
 
 cecha("Runda 2: ujawnienie i wynik", () => {
   scenariusz("Wszystkie oferty są ujawniane naraz po końcu zbierania", () => {
-    const s = oferty(runda2({ para: ["egipt 2", "egipt 4"] }), { A: 300, B: 450, C: 200, D: 100 }).mija(30_000);
+    const s = oferty(runda2({ para: ["egipt 2", "egipt 4"] }), { A: 300, B: 450, C: 200, D: 100 }).ujawnij();
     oczekuj.deepEqual(
       s.widok("D").wynik.oferty.map((o) => [o.gracz, o.kwota]).sort(),
       [[G.A, 300], [G.B, 450], [G.C, 200], [G.D, 100]].sort()
@@ -142,26 +141,26 @@ cecha("Runda 2: ujawnienie i wynik", () => {
 
   scenariusz("Najwyższa oferta wygrywa obie karty pary i płaci swoją ofertę raz", () => {
     const s = oferty(runda2({ para: ["egipt 2", "egipt 4"], gotowkaR2: { A: 1500, B: 1500, C: 1500, D: 1500 } }),
-      { A: 300, B: 450, C: 200, D: 100 }).mija(30_000);
+      { A: 300, B: 450, C: 200, D: 100 }).ujawnij();
     oczekuj.deepEqual(s.gracz("B").kolekcja, [k("egipt 2"), k("egipt 4")]);
     oczekuj.deepEqual(s.stan.gracze.map((g) => g.gotowka), [1500, 1050, 1500, 1500]);
   });
 
   scenariusz("Jedyna oferta wygrywa parę", () => {
-    const s = runda2({ para: ["egipt 2", "egipt 4"] }).oferta("C", 50).mija(30_000);
+    const s = runda2({ para: ["egipt 2", "egipt 4"] }).oferta("C", 50).ujawnij();
     oczekuj.equal(s.gracz("C").kolekcja.length, 2);
   });
 
   scenariusz("Para bez ofert wychodzi z gry w całości", () => {
     const s = runda2({ para: ["polinezja 1", "unikaty 3"] });
     const przed = s.stan.gracze.map((g) => g.gotowka);
-    s.mija(30_000);
+    s.ujawnij();
     oczekuj.ok(s.stan.wyszly.includes(k("polinezja 1")) && s.stan.wyszly.includes(k("unikaty 3")));
     oczekuj.deepEqual(s.stan.gracze.map((g) => g.gotowka), przed);
   });
 
   scenariusz("Po ekranie wyniku pary odkrywa się następna para", () => {
-    const s = runda2().oferta("B", 100).mija(30_000).mija(3_000);
+    const s = runda2().oferta("B", 100).ujawnij().mija(3_000);
     oczekuj.equal(s.stan.indeks, 1);
     oczekuj.deepEqual(s.stan.licytacja.karty, s.stan.rundy[2][1]);
     oczekuj.equal(s.widok("A").licytacja.pozostaloMs, 30_000);
@@ -170,7 +169,7 @@ cecha("Runda 2: ujawnienie i wynik", () => {
 
 cecha("Runda 2: efekty pary", () => {
   scenariusz("Dwie karty Inków w parze dają dwie kolejne premie Inków", () => {
-    const s = runda2({ para: ["inkowie 1", "inkowie 3"], gotowkaR2: { A: 1500 } }).oferta("A", 600).mija(30_000);
+    const s = runda2({ para: ["inkowie 1", "inkowie 3"], gotowkaR2: { A: 1500 } }).oferta("A", 600).ujawnij();
     oczekuj.equal(s.gracz("A").gotowka, 1050);
   });
 
@@ -179,7 +178,7 @@ cecha("Runda 2: efekty pary", () => {
       para: ["orient 2", "orient 5"],
       kolekcjaR2: { A: ["orient 1"] },
       gotowkaR2: { A: 1000, B: 1000, C: 120, D: 0 },
-    }).oferta("A", 100).mija(30_000);
+    }).oferta("A", 100).ujawnij();
     oczekuj.deepEqual([s.gracz("B").gotowka, s.gracz("C").gotowka, s.gracz("D").gotowka], [750, 0, 0]);
   });
 
@@ -188,31 +187,31 @@ cecha("Runda 2: efekty pary", () => {
       para: ["inkowie 4", "orient 1"],
       kolekcjaR2: { A: ["inkowie 1", "orient 2", "orient 3"] },
       gotowkaR2: { A: 1000, B: 500, C: 500, D: 500 },
-    }).oferta("A", 400).mija(30_000);
+    }).oferta("A", 400).ujawnij();
     oczekuj.deepEqual(s.stan.gracze.map((g) => g.gotowka), [700, 350, 350, 350]);
   });
 
   scenariusz("Najpierw płatność za parę, potem efekty jej kart w kolejności kart w parze", () => {
-    const s = runda2({ para: ["egipt 3", "inkowie 2"], gotowkaR2: { A: 500 } }).oferta("A", 500).mija(30_000);
+    const s = runda2({ para: ["egipt 3", "inkowie 2"], gotowkaR2: { A: 500 } }).oferta("A", 500).ujawnij();
     oczekuj.equal(s.gracz("A").gotowka, 50);
     oczekuj.deepEqual(typy(s.zdarzenia).slice(0, 3), ["ujawnienie", "wygrana", "premia-inkow"]);
   });
 
   scenariusz("Dwie karty Słowian w parze odświeżają Blokera tylko raz", () => {
-    const s = runda2({ para: ["slowianie 2", "slowianie 5"], blokerR2: { C: "uzyty" } }).oferta("C", 100).mija(30_000);
+    const s = runda2({ para: ["slowianie 2", "slowianie 5"], blokerR2: { C: "uzyty" } }).oferta("C", 100).ujawnij();
     oczekuj.equal(s.gracz("C").bloker, "gotowy");
     oczekuj.equal(typy(s.zdarzenia).filter((t) => t === "odswiezenie-blokera").length, 1);
   });
 
   scenariusz("Karty bez efektu natychmiastowego trafiają tylko do kolekcji", () => {
-    const s = runda2({ para: ["egipt 1", "polinezja 4"] }).oferta("D", 100).mija(30_000);
+    const s = runda2({ para: ["egipt 1", "polinezja 4"] }).oferta("D", 100).ujawnij();
     oczekuj.deepEqual(s.gracz("D").kolekcja, [k("egipt 1"), k("polinezja 4")]);
     oczekuj.deepEqual(typy(s.zdarzenia), ["ujawnienie", "wygrana"]);
   });
 });
 
 cecha("Runda 2: dogrywka", () => {
-  const remisBD = () => oferty(runda2({ para: ["inkowie 2", "inkowie 4"] }), { A: 300, B: 450, C: 200, D: 450 }).mija(30_000);
+  const remisBD = () => oferty(runda2({ para: ["inkowie 2", "inkowie 4"] }), { A: 300, B: 450, C: 200, D: 450 }).ujawnij();
 
   scenariusz("Remis najwyższych ofert uruchamia dogrywkę tylko dla remisujących", () => {
     const s = remisBD();
@@ -248,7 +247,7 @@ cecha("Runda 2: dogrywka", () => {
   });
 
   scenariusz("Remisujący bez gotówki na podbicie może tylko czekać", () => {
-    const s = oferty(runda2({ para: ["egipt 1", "egipt 2"], gotowkaR2: { D: 450 } }), { B: 450, D: 450 }).mija(33_000);
+    const s = oferty(runda2({ para: ["egipt 1", "egipt 2"], gotowkaR2: { D: 450 } }), { B: 450, D: 450 }).ujawnij().mija(3_000);
     oczekuj.ok(s.oferta("D", 500).blad);
     s.oferta("B", 500).mija(10_000);
     oczekuj.equal(s.gracz("B").kolekcja.length, 2);
@@ -258,7 +257,7 @@ cecha("Runda 2: dogrywka", () => {
     const zwyciezcy = new Set();
     for (let z = 1; z <= 20; z++) {
       const s = oferty(runda2({ ziarno: z, para: ["egipt 1", "egipt 2"], gotowkaR2: { B: 1000, D: 1000 } }), { B: 450, D: 450 })
-        .mija(33_000).mija(10_000);
+        .ujawnij().mija(3_000).mija(10_000);
       const w = s.widok("A").wynik;
       oczekuj.ok([G.B, G.D].includes(w.zwyciezca));
       oczekuj.equal(w.cena, 450);
@@ -270,12 +269,12 @@ cecha("Runda 2: dogrywka", () => {
   });
 
   scenariusz("Remis trzech graczy daje dogrywkę we trzech", () => {
-    const s = oferty(runda2(), { A: 500, B: 500, C: 500, D: 300 }).mija(33_000);
+    const s = oferty(runda2(), { A: 500, B: 500, C: 500, D: 300 }).ujawnij().mija(3_000);
     oczekuj.deepEqual(s.widok("D").licytacja.uczestnicy, [G.A, G.B, G.C]);
   });
 
   scenariusz("Remis niższych ofert nie ma znaczenia", () => {
-    const s = oferty(runda2({ para: ["egipt 1", "egipt 2"] }), { A: 300, B: 300, C: 200, D: 600 }).mija(30_000);
+    const s = oferty(runda2({ para: ["egipt 1", "egipt 2"] }), { A: 300, B: 300, C: 200, D: 600 }).ujawnij();
     oczekuj.equal(s.widok("A").wynik.zwyciezca, G.D);
     oczekuj.equal(s.widok("A").wynik.remis, null);
   });
@@ -299,7 +298,7 @@ cecha("Runda 2: Bloker", () => {
   });
 
   scenariusz("Oferta zablokowanego gracza się nie liczy i nie jest ujawniana", () => {
-    const s = runda2({ para: ["egipt 1", "egipt 2"] }).oferta("C", 600).oferta("B", 400).blokuje("A", "C").mija(30_000);
+    const s = runda2({ para: ["egipt 1", "egipt 2"] }).oferta("C", 600).oferta("B", 400).blokuje("A", "C").ujawnij();
     const w = s.widok("D").wynik;
     oczekuj.equal(w.zwyciezca, G.B);
     oczekuj.equal(w.cena, 400);
@@ -316,7 +315,7 @@ cecha("Runda 2: Bloker", () => {
   });
 
   scenariusz("Po ujawnieniu ofert, także w dogrywce, blokada jest niedozwolona", () => {
-    const s = oferty(runda2(), { A: 300, B: 450, D: 450 }).mija(30_000);
+    const s = oferty(runda2(), { A: 300, B: 450, D: 450 }).ujawnij();
     oczekuj.ok(s.blokuje("A", "D").blad, "na ekranie wyniku");
     s.mija(3_000);
     oczekuj.ok(s.blokuje("A", "D").blad, "w dogrywce");
@@ -324,25 +323,25 @@ cecha("Runda 2: Bloker", () => {
   });
 
   scenariusz("Blokada jedynego oferującego sprawia, że para wychodzi z gry", () => {
-    const s = runda2().oferta("B", 300).blokuje("A", "B").mija(30_000);
+    const s = runda2().oferta("B", 300).blokuje("A", "B").ujawnij();
     oczekuj.equal(s.widok("A").wynik.zwyciezca, null);
     oczekuj.equal(s.stan.wyszly.length, 2 + s.stan.historia.filter((h) => h.runda === 1 && h.zwyciezca === null).length);
   });
 
   scenariusz("Blokada w rundzie 2 obowiązuje tylko do końca bieżącej pary", () => {
-    const s = runda2().blokuje("A", "D").mija(33_000).oferta("D", 100);
+    const s = runda2().blokuje("A", "D").ujawnij().mija(3_000).oferta("D", 100);
     oczekuj.equal(s.blad, null);
   });
 });
 
 cecha("Runda 2: gracz offline", () => {
   scenariusz("Gracz offline nie składa oferty, a gra nie czeka na niego dłużej niż 30 s", () => {
-    const s = oferty(runda2({ para: ["egipt 1", "egipt 2"] }), { A: 300, B: 200 }).mija(30_000);
+    const s = oferty(runda2({ para: ["egipt 1", "egipt 2"] }), { A: 300, B: 200 }).ujawnij();
     oczekuj.equal(s.widok("A").wynik.zwyciezca, G.A);
   });
 
   scenariusz("Oferta złożona przed rozłączeniem zostaje ważna", () => {
-    const s = runda2({ para: ["egipt 1", "egipt 2"] }).oferta("D", 500).mija(30_000);
+    const s = runda2({ para: ["egipt 1", "egipt 2"] }).oferta("D", 500).ujawnij();
     oczekuj.equal(s.gracz("D").kolekcja.length, 2);
   });
 
@@ -421,7 +420,7 @@ cecha("Widok gracza w rundzie 2", () => {
   });
 
   scenariusz("Po ujawnieniu widać wszystkie oferty, ale nie wartości kart", () => {
-    const s = oferty(runda2({ para: ["egipt 1", "egipt 2"] }), { A: 300, B: 450, C: 200 }).mija(30_000);
+    const s = oferty(runda2({ para: ["egipt 1", "egipt 2"] }), { A: 300, B: 450, C: 200 }).ujawnij();
     const w = s.widok("A");
     oczekuj.deepEqual(w.wynik.oferty.map((o) => o.gracz).sort(), [G.A, G.B, G.C]);
     let wartosci = 0;
@@ -441,7 +440,7 @@ function lotyWWidoku(widok) {
 
 cecha("Runda 2: szczegóły ekranu wyniku", () => {
   scenariusz("Ekran remisu ma jawnie ustawione pole losowania", () => {
-    const s = oferty(runda2(), { B: 450, D: 450 }).mija(30_000);
+    const s = oferty(runda2(), { B: 450, D: 450 }).ujawnij();
     oczekuj.equal(s.widok("A").wynik.losowanie, false);
   });
 });

@@ -19,7 +19,7 @@ import { KARTY, karta } from "./dane/karty.js";
 import { SCENARIUSZE } from "./dane/scenariusze.js";
 import {
   GOTOWKA_STARTOWA, DOPLATA, CENA_WYWOLAWCZA, MIN_PODBICIE, KROK_KWOTY,
-  CZAS_PRZYGOTOWANIA_MS, CZAS_LICYTACJI_MS, CZAS_OFERT_W_CIEMNO_MS, CZAS_WYNIKU_MS,
+  CZAS_PRZYGOTOWANIA_MS, CZAS_PRZERWY_MS, CZAS_LICYTACJI_MS, CZAS_OFERT_W_CIEMNO_MS, CZAS_WYNIKU_MS,
   LICZBA_ODLOZONYCH, KART_W_RUNDZIE, PREMIA_INKOW, STRATA_ORIENTU,
 } from "./dane/zasady.js";
 
@@ -63,7 +63,8 @@ export function rozdaj({ scenariusz, ziarno, teraz }) {
     rundy: { 1: runda1, 2: runda2, 3: runda3 },
     runda: 1,
     indeks: 0,
-    przygotowanie: { koniec: teraz + CZAS_PRZYGOTOWANIA_MS },
+    przygotowanie: { koniec: teraz + CZAS_PRZYGOTOWANIA_MS, gotowi: [] },
+    przerwa: null, // komunikat przed rundą: { runda, poprzednia, doplata, koniec }
     licytacja: null,
     wynik: null, // ekran wyniku po licytacji
     wyszly: [],
@@ -127,6 +128,8 @@ export function akcjaPartii(stan, gracz, akcja, teraz) {
   if (stan.koniecPartii) return blad(stan, "Partia się skończyła");
   switch (akcja?.typ) {
     case "oferta": return oferta(stan, gracz, akcja.kwota, teraz);
+    case "przebij": return przebij(stan, gracz, akcja.nad ?? null, teraz);
+    case "gotowy": return gotowy(stan, gracz, teraz);
     case "blokuj": return blokuj(stan, gracz, akcja.cel, teraz);
     case "pokaz-wiedze": return pokazWiedze(stan, gracz, akcja.karta, akcja.komu);
     default: return blad(stan, "Nieznana akcja");
@@ -151,6 +154,7 @@ function oferta(stan, gracz, kwota, teraz) {
     if (l.oferty.some((o) => o.gracz === gracz)) return blad(stan, "Oferta w ciemno jest już złożona");
     const nowy = structuredClone(stan);
     nowy.licytacja.oferty.push({ gracz, kwota });
+    kompletOfert(nowy, teraz);
     // Zdarzenie trafia do wszystkich: bez kwoty.
     return { stan: nowy, blad: null, zdarzenia: [{ typ: "oferta-w-ciemno", gracz }] };
   }
@@ -165,6 +169,41 @@ function oferta(stan, gracz, kwota, teraz) {
   nowy.licytacja.oferty.push({ gracz, kwota });
   nowy.licytacja.koniec = teraz + CZAS_LICYTACJI_MS;
   return { stan: nowy, blad: null, zdarzenia: [{ typ: "oferta", gracz, kwota }] };
+}
+
+// Przycisk „Przebij”: +50 od najwyższej oferty (pierwsza oferta 50, w dogrywce kwota
+// remisowa + 50). „nad” to najwyższa oferta, którą widział gracz: gdy ktoś był szybszy,
+// oferta jest odrzucana, żeby nikt nie przebił niechcący o 100.
+function przebij(stan, gracz, nad, teraz) {
+  const l = stan.licytacja;
+  if (!trwa(stan, teraz)) return blad(stan, "Teraz nie trwa licytacja");
+  if (l.rodzaj === "ciemno") return blad(stan, "W ofertach w ciemno wpisz kwotę");
+  const n = najwyzsza(l);
+  const aktualna = n ? n.kwota : null;
+  if (nad !== aktualna) return blad(stan, "Ktoś Cię uprzedził");
+  const kwota = n ? n.kwota + MIN_PODBICIE : l.rodzaj === "dogrywka" ? l.prog + MIN_PODBICIE : CENA_WYWOLAWCZA;
+  return oferta(stan, gracz, kwota, teraz);
+}
+
+// Przygotowanie: gracz zgłasza gotowość; gdy gotowi są wszyscy, gra rusza od razu.
+function gotowy(stan, gracz, teraz) {
+  if (!stan.przygotowanie) return blad(stan, "Przygotowanie już się skończyło");
+  if (stan.przygotowanie.gotowi.includes(gracz)) return blad(stan, "Już jesteś gotowy");
+  const nowy = structuredClone(stan);
+  nowy.przygotowanie.gotowi = [...nowy.przygotowanie.gotowi, gracz].sort((a, b) => a - b);
+  if (nowy.przygotowanie.gotowi.length === LICZBA_GRACZY) nowy.przygotowanie.koniec = teraz;
+  return { stan: nowy, blad: null, zdarzenia: [{ typ: "gotowy", gracz }] };
+}
+
+// Runda 2: gdy ofertę złożyli wszyscy, którzy mogą (niezablokowani, z co najmniej 50),
+// zbieranie kończy się od razu.
+function kompletOfert(s, teraz) {
+  const l = s.licytacja;
+  if (l?.rodzaj !== "ciemno") return;
+  const wykluczeni = zablokowani(l);
+  const zlozyli = new Set(l.oferty.map((o) => o.gracz));
+  const czekamy = s.gracze.some((g, i) => !wykluczeni.has(i) && g.gotowka >= CENA_WYWOLAWCZA && !zlozyli.has(i));
+  if (!czekamy) l.koniec = Math.min(l.koniec, teraz);
 }
 
 function blokuj(stan, gracz, cel, teraz) {
@@ -183,6 +222,7 @@ function blokuj(stan, gracz, cel, teraz) {
   nowy.licytacja.blokady.push({ kto: gracz, kogo: cel });
   // Licytacja jawna: blokada restartuje timer. Oferty w ciemno: timer 30 s bez zmian.
   if (l.rodzaj === "jawna") nowy.licytacja.koniec = teraz + CZAS_LICYTACJI_MS;
+  kompletOfert(nowy, teraz); // R2: blokada ostatniego, na którego czekamy, kończy zbieranie
   return { stan: nowy, blad: null, zdarzenia: [{ typ: "blokada", kto: gracz, kogo: cel }] };
 }
 
@@ -202,6 +242,7 @@ function pokazWiedze(stan, gracz, nrKarty, komu) {
 
 export function nastepnyTermin(stan) {
   if (stan.przygotowanie) return stan.przygotowanie.koniec;
+  if (stan.przerwa) return stan.przerwa.koniec;
   if (stan.licytacja) return stan.licytacja.koniec;
   if (stan.wynik) return stan.wynik.koniec;
   return null;
@@ -220,6 +261,10 @@ export function uplyw(stan, teraz) {
     const start = Math.max(termin, teraz);
     if (s.przygotowanie) {
       s.przygotowanie = null;
+      s.przerwa = { runda: 1, poprzednia: null, doplata: 0, koniec: start + CZAS_PRZERWY_MS };
+      zdarzenia.push({ typ: "przerwa", runda: 1 });
+    } else if (s.przerwa) {
+      s.przerwa = null;
       odkryj(s, start, zdarzenia);
     } else if (s.licytacja) {
       zakonczLicytacje(s, start, zdarzenia);
@@ -240,6 +285,7 @@ function odkryj(s, chwila, zdarzenia) {
   }
   // Zdarzenie trafia do wszystkich: bez zakrytej karty.
   const widoczne = s.licytacja.karty.filter((_, i) => i !== s.licytacja.zakryta);
+  if (s.runda === 2) kompletOfert(s, chwila); // nikt nie może licytować → od razu ujawnienie
   zdarzenia.push({
     typ: "odkryta", runda: s.runda, indeks: s.indeks, karty: widoczne,
     ...(s.licytacja.zakryta !== undefined ? { zakryta: true } : {}),
@@ -371,7 +417,9 @@ function zakonczWynik(s, chwila, zdarzenia) {
     s.indeks = 0;
     for (const g of s.gracze) g.gotowka += DOPLATA;
     zdarzenia.push({ typ: "doplata", kwota: DOPLATA });
-    odkryj(s, chwila, zdarzenia);
+    // Komunikat przed rundą: koniec poprzedniej, dopłata, opis następnej (klient).
+    s.przerwa = { runda: s.runda, poprzednia: s.runda - 1, doplata: DOPLATA, koniec: chwila + CZAS_PRZERWY_MS };
+    zdarzenia.push({ typ: "przerwa", runda: s.runda });
     return;
   }
   // Koniec rundy 3: koniec licytacji w partii, bez dopłaty. Jeden wspólny rzut k6
@@ -441,7 +489,16 @@ export function widokPartii(stan, gracz, teraz) {
     indeks: stan.indeks,
     ty: gracz,
     liczbaOdlozonych: stan.odlozone.length,
-    przygotowanie: stan.przygotowanie && { pozostaloMs: Math.max(0, stan.przygotowanie.koniec - teraz) },
+    przygotowanie: stan.przygotowanie && {
+      pozostaloMs: Math.max(0, stan.przygotowanie.koniec - teraz),
+      gotowi: stan.przygotowanie.gotowi,
+    },
+    przerwa: stan.przerwa && {
+      runda: stan.przerwa.runda,
+      poprzednia: stan.przerwa.poprzednia,
+      doplata: stan.przerwa.doplata,
+      pozostaloMs: Math.max(0, stan.przerwa.koniec - teraz),
+    },
     koniecPartii: Boolean(stan.koniecPartii),
     wynikKoncowy: stan.koniecPartii ? stan.wynikKoncowy : null,
     // Po rundzie 3: wartości wszystkich 30 kart (bez informacji, które były odłożone).

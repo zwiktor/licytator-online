@@ -229,7 +229,7 @@ cecha("Runda 3: boty", () => {
     for (const m of [1, 2, 3]) stan = akcjaStolu(stan, "a", { typ: "dodaj-bota", miejsce: m }, env).stan;
     stan = akcjaStolu(stan, "a", { typ: "start" }, env).stan;
     let teraz = 0;
-    while (stan.partia.runda < 3) {
+    while (stan.partia.runda < 3 || !stan.partia.licytacja) {
       teraz = terminStolu(stan);
       stan = uplywStolu(stan, teraz).stan;
     }

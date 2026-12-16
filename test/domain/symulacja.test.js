@@ -25,8 +25,12 @@ function rozegrajPartie(ziarno) {
       const gracz = Math.floor(losuj() * 4);
       const r = losuj();
       let akcja;
-      if (r < 0.7) akcja = { typ: "oferta", kwota: 50 * Math.floor(losuj() * 12) };
-      else if (r < 0.8) akcja = { typ: "blokuj", cel: Math.floor(losuj() * 4) };
+      const widziana = widokPartii(stan, gracz, teraz).licytacja?.najwyzsza?.kwota ?? null;
+      if (r < 0.4) akcja = { typ: "oferta", kwota: 50 * Math.floor(losuj() * 12) };
+      // „Przebij”: zwykle z aktualną kwotą, czasem z nieaktualną (ktoś był szybszy).
+      else if (r < 0.65) akcja = { typ: "przebij", nad: losuj() < 0.8 ? widziana : (widziana ?? 0) - 50 };
+      else if (r < 0.75) akcja = { typ: "blokuj", cel: Math.floor(losuj() * 4) };
+      else if (r < 0.8) akcja = { typ: "gotowy" };
       else akcja = { typ: "pokaz-wiedze", karta: Math.floor(losuj() * 2), komu: [Math.floor(losuj() * 4)] };
       const wynik = akcjaPartii(stan, gracz, akcja, teraz);
       if (wynik.blad) odrzucone.push(wynik.blad);
