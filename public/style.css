@@ -158,3 +158,10 @@ button.blokuj { background: #D9622B; color: #fff; }
 .ujawnione { display: flex; flex-direction: column; gap: 4px; }
 .ujawniona { font-weight: 700; font-variant-numeric: tabular-nums; }
 .card h2 { margin: 0; }
+
+/* ---------- Runda 3 i koniec partii ---------- */
+.przedmiot.rewers { background: repeating-linear-gradient(45deg, #2b2118 0 10px, #3a2d22 10px 20px); color: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100%; padding: 12px 8px; }
+.rewers-znak { font-family: "Fraunces", Georgia, serif; font-size: 2.2rem; font-weight: 700; line-height: 1; }
+.rewers-opis { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; }
+.koniec-gracz { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1.5px solid var(--line); }
+.koniec-naglowek { font-weight: 800; font-variant-numeric: tabular-nums; }
