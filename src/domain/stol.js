@@ -14,7 +14,7 @@ const BOT_OPOZNIENIE_MS = [1_000, 4_000];
 const AKCJE_LOBBY = new Set(["usiadz", "wstan", "scenariusz", "start", "dodaj-bota", "usun-bota"]);
 
 // Podbijamy przy każdej zmianie kształtu zapisanego stanu.
-export const WERSJA_STANU = 2;
+export const WERSJA_STANU = 3; // 3: runda 3 i koniec partii
 
 export function nowyStanStolu() {
   return { wersja: WERSJA_STANU, lobby: nowyStol(), partia: null };

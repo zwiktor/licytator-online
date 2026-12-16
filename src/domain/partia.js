@@ -123,6 +123,7 @@ function trwa(stan, teraz) {
 
 export function akcjaPartii(stan, gracz, akcja, teraz) {
   if (!Number.isInteger(gracz) || gracz < 0 || gracz >= LICZBA_GRACZY) return blad(stan, "Nie siedzisz przy stole");
+  if (stan.koniecPartii) return blad(stan, "Partia się skończyła");
   switch (akcja?.typ) {
     case "oferta": return oferta(stan, gracz, akcja.kwota, teraz);
     case "blokuj": return blokuj(stan, gracz, akcja.cel, teraz);

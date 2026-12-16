@@ -349,3 +349,11 @@ cecha("Widok gracza w rundzie 3", () => {
     oczekuj.equal(w.tabelaWartosci, null);
   });
 });
+
+cecha("Koniec partii: akcje", () => {
+  scenariusz("Po końcu partii nie można też pokazywać kart wiedzy", () => {
+    const s = runda3();
+    for (let i = 0; i < 4; i++) s.pominLicytacje();
+    oczekuj.ok(s.gdy("A", { typ: "pokaz-wiedze", karta: 0, komu: [G.B] }).blad);
+  });
+});

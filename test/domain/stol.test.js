@@ -85,3 +85,13 @@ cecha("Stół: zapisany stan ze starszej wersji", () => {
     oczekuj.deepEqual(a.ziarnoBotow, [9, 9, 9, 9]);
   });
 });
+
+cecha("Stół: wersja 3 (runda 3)", () => {
+  scenariusz("Stół zapisany przez wersję 2 (np. zatrzymany na starcie rundy 3) wraca do lobby", () => {
+    const stary = { wersja: 2, lobby: { faza: "partia", scenariusz: "1", miejsca: [{ pseudonim: "Ania", token: "a" }, null, null, null] }, partia: { runda: 3, licytacja: null, wynik: null } };
+    const stan = wczytajStanStolu(stary);
+    oczekuj.equal(stan.wersja, 3);
+    oczekuj.equal(stan.partia, null);
+    oczekuj.equal(stan.lobby.faza, "lobby");
+  });
+});
