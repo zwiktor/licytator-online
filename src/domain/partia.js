@@ -13,7 +13,8 @@
 // Rodzaje licytacji: "jawna" (R1), "ciemno" (R2), "dogrywka" (remis w R2).
 // Stan jest kopiowany (structuredClone) przy każdej zmianie, wejście zostaje nietknięte.
 
-import { generator, potasuj } from "./losowosc.js";
+import { generator, potasuj, rzutK6 } from "./losowosc.js";
+import { wynikPartii } from "./punktacja.js";
 import { KARTY, karta } from "./dane/karty.js";
 import { SCENARIUSZE } from "./dane/scenariusze.js";
 import {
@@ -373,10 +374,15 @@ function zakonczWynik(s, chwila, zdarzenia) {
     odkryj(s, chwila, zdarzenia);
     return;
   }
-  // Koniec rundy 3: koniec licytacji w partii, bez dopłaty. Punktacja: kolejny krok.
+  // Koniec rundy 3: koniec licytacji w partii, bez dopłaty. Jeden wspólny rzut k6
+  // (z ziarna partii, nieznany graczom do tej chwili) i wynik końcowy.
   zdarzenia.push({ typ: "koniec-rundy", runda: 3 });
   s.koniecPartii = true;
-  zdarzenia.push({ typ: "koniec-partii" });
+  const [z0, z1, z2, z3] = s.ziarnoLosowan;
+  const rzut = rzutK6(generator([z0 ^ 0x6b36, z1 ^ 0x9e37, z2, z3]));
+  s.wynikKoncowy = wynikPartii(s, rzut);
+  zdarzenia.push({ typ: "rzut-k6", wynik: rzut });
+  zdarzenia.push({ typ: "koniec-partii", zwyciezcy: s.wynikKoncowy.zwyciezcy });
 }
 
 // ---------- Widok gracza ----------
@@ -437,6 +443,7 @@ export function widokPartii(stan, gracz, teraz) {
     liczbaOdlozonych: stan.odlozone.length,
     przygotowanie: stan.przygotowanie && { pozostaloMs: Math.max(0, stan.przygotowanie.koniec - teraz) },
     koniecPartii: Boolean(stan.koniecPartii),
+    wynikKoncowy: stan.koniecPartii ? stan.wynikKoncowy : null,
     // Po rundzie 3: wartości wszystkich 30 kart (bez informacji, które były odłożone).
     tabelaWartosci: stan.koniecPartii
       ? KARTY.map((x) => ({ ...publicznaKarta(x.lot), wartosc: dane.wartosci[x.kategoria][x.nr - 1] }))

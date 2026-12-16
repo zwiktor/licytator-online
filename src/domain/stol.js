@@ -4,6 +4,8 @@
 import { nowyStol, akcjaLobby, widokLobby, miejsceGracza } from "./lobby.js";
 import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "./partia.js";
 import { generator } from "./losowosc.js";
+import { SCENARIUSZE } from "./dane/scenariusze.js";
+import { WYGRANE_DO_MECZU, MAKS_PARTII } from "./dane/zasady.js";
 
 // Bot (podstawowy, do testów): na każdą kartę (R1) i parę (R2) jedna losowa oferta
 // 100–300 co 50, złożona 1–4 s po odkryciu. W R2 przycięta do gotówki. Nie blokuje,
@@ -14,10 +16,10 @@ const BOT_OPOZNIENIE_MS = [1_000, 4_000];
 const AKCJE_LOBBY = new Set(["usiadz", "wstan", "scenariusz", "start", "dodaj-bota", "usun-bota"]);
 
 // Podbijamy przy każdej zmianie kształtu zapisanego stanu.
-export const WERSJA_STANU = 3; // 3: runda 3 i koniec partii
+export const WERSJA_STANU = 4; // 3: runda 3 i koniec partii; 4: mecz
 
 export function nowyStanStolu() {
-  return { wersja: WERSJA_STANU, lobby: nowyStol(), partia: null };
+  return { wersja: WERSJA_STANU, lobby: nowyStol(), partia: null, mecz: null };
 }
 
 // Stan zapisany przez starszą wersję gry: trwająca partia przepada (nie da się jej
@@ -52,6 +54,7 @@ export function uplywStolu(stan, teraz) {
     }
     s = zaplanujBoty(s);
   }
+  s = rozliczMecz(s, zdarzenia);
   return { stan: s, zdarzenia };
 }
 
@@ -120,6 +123,33 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
   if (String(token).startsWith("bot:")) return blad("Niepoprawny token");
   if (akcja?.typ === "witaj") return { stan: s, blad: null, zdarzenia };
 
+  if (akcja?.typ === "kolejna-partia" || akcja?.typ === "nowy-mecz") {
+    if (miejsceGracza(s.lobby, token) !== 0) return blad("Decyduje gospodarz (miejsce 1)");
+    if (!s.mecz || !s.partia?.koniecPartii) return blad("Partia jeszcze trwa");
+    if (akcja.typ === "nowy-mecz") {
+      if (!s.mecz.koniec) return blad("Mecz jeszcze trwa");
+      s = { ...s, lobby: { ...s.lobby, faza: "lobby" }, partia: null, mecz: null, boty: null };
+      zdarzenia.push({ typ: "nowy-mecz" });
+      return { stan: s, blad: null, zdarzenia };
+    }
+    if (s.mecz.koniec) return blad("Mecz się skończył");
+    // Kolejny scenariusz: losowo spośród niezagranych, a gdy zagrano wszystkie – spośród wszystkich.
+    const wszystkie = Object.keys(SCENARIUSZE);
+    const niezagrane = wszystkie.filter((nr) => !s.mecz.zagrane.includes(nr));
+    const pula = niezagrane.length ? niezagrane : wszystkie;
+    const scenariusz = pula[Math.floor(generator(ziarno)() * pula.length)];
+    s = {
+      ...s,
+      partia: rozdaj({ scenariusz, ziarno, teraz }),
+      mecz: { ...s.mecz, zagrane: [...s.mecz.zagrane, scenariusz], rozliczona: false },
+      boty: null,
+      ziarnoBotow: ziarnoDlaBotow ?? ziarnoBotow(ziarno),
+    };
+    s = zaplanujBoty(s);
+    zdarzenia.push({ typ: "rozdanie", scenariusz });
+    return { stan: s, blad: null, zdarzenia };
+  }
+
   if (AKCJE_LOBBY.has(akcja?.typ)) {
     const wynik = akcjaLobby(s.lobby, token, akcja);
     if (wynik.blad) return blad(wynik.blad);
@@ -128,6 +158,14 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
     if (akcja.typ === "start") {
       s.partia = rozdaj({ scenariusz: s.lobby.scenariusz, ziarno, teraz });
       s.ziarnoBotow = ziarnoDlaBotow ?? ziarnoBotow(ziarno);
+      s.mecz = {
+        wygrane: s.lobby.miejsca.map(() => 0),
+        partie: [], // { scenariusz, zwyciezcy, sumy }
+        zagrane: [s.partia.scenariusz],
+        rozliczona: false,
+        koniec: false,
+        zwyciezcy: null,
+      };
       s = zaplanujBoty(s);
       zdarzenia.push({ typ: "rozdanie", scenariusz: s.partia.scenariusz });
     }
@@ -144,10 +182,46 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
 
 export function widokStolu(stan, token, online, teraz) {
   const lobby = widokLobby(stan.lobby, token, online);
+  const m = stan.mecz;
   return {
     ...lobby,
     partia: stan.partia ? widokPartii(stan.partia, lobby.ty, teraz) : null,
+    mecz: m && {
+      wygrane: m.wygrane,
+      partie: m.partie.map((p) => ({ ...p, nazwa: SCENARIUSZE[p.scenariusz].nazwa })),
+      numerPartii: m.zagrane.length,
+      koniec: m.koniec,
+      zwyciezcy: m.zwyciezcy,
+      doWygranej: WYGRANE_DO_MECZU,
+    },
   };
+}
+
+// ---------- Mecz ----------
+
+// Po końcu partii: punkt dla każdego zwycięzcy (remis = punkt dla każdego z remisujących).
+// Mecz kończy się, gdy ktoś ma 2 wygrane; kilka osób naraz = wspólne zwycięstwo.
+function rozliczMecz(stan, zdarzenia) {
+  const m = stan.mecz;
+  if (!m || m.rozliczona || !stan.partia?.koniecPartii) return stan;
+  const { zwyciezcy, gracze } = stan.partia.wynikKoncowy;
+  const wygrane = m.wygrane.map((w, i) => w + (zwyciezcy.includes(i) ? 1 : 0));
+  const partie = [...m.partie, { scenariusz: stan.partia.scenariusz, zwyciezcy, sumy: gracze.map((g) => g.suma) }];
+  let koniec = false;
+  let zwyciezcyMeczu = null;
+  const zDwiema = wygrane.flatMap((w, i) => (w >= WYGRANE_DO_MECZU ? [i] : []));
+  if (zDwiema.length) {
+    koniec = true;
+    zwyciezcyMeczu = zDwiema;
+  } else if (partie.length >= MAKS_PARTII) {
+    // Przy 4 graczach i 5 partiach ktoś zawsze ma 2 wygrane; zabezpieczenie na wszelki wypadek.
+    const maks = Math.max(...wygrane);
+    koniec = true;
+    zwyciezcyMeczu = wygrane.flatMap((w, i) => (w === maks ? [i] : []));
+  }
+  zdarzenia.push({ typ: "punkty-meczu", wygrane });
+  if (koniec) zdarzenia.push({ typ: "koniec-meczu", zwyciezcy: zwyciezcyMeczu });
+  return { ...stan, mecz: { ...m, wygrane, partie, rozliczona: true, koniec, zwyciezcy: zwyciezcyMeczu } };
 }
 
 // Osobny strumień losowości dla botów, wyprowadzony z ziarna partii.

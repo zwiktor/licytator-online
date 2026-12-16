@@ -64,6 +64,15 @@ cecha("Symulator pełnej partii", () => {
 
       oczekuj.equal(stan.koniecPartii, true, `${opis}: partia się kończy (${kroki} kroków)`);
       oczekuj.deepEqual(wyciekiZakrytej, [], `${opis}: zakryta karta wyciekła przed końcem licytacji`);
+      // Wynik końcowy: suma = składniki, rzut 1–6, zwycięzcy mają najwyższy wynik.
+      const w = stan.wynikKoncowy;
+      oczekuj.ok(w.rzut >= 1 && w.rzut <= 6, `${opis}: rzut ${w.rzut}`);
+      w.gracze.forEach((g, i) => {
+        oczekuj.equal(g.suma, g.gotowka + g.karty + g.egipt + g.polinezja + g.unikaty, `${opis}: suma gracza ${i}`);
+        oczekuj.equal(g.gotowka, stan.gracze[i].gotowka, `${opis}: gotówka gracza ${i}`);
+      });
+      const maks = Math.max(...w.gracze.map((g) => g.suma));
+      oczekuj.ok(w.zwyciezcy.length >= 1 && w.zwyciezcy.every((i) => w.gracze[i].suma === maks), `${opis}: zwycięzcy`);
       oczekuj.deepEqual(wyciekiKwot, [], `${opis}: zdarzenie zdradziło kwotę oferty w ciemno`);
       for (const g of stan.gracze) {
         oczekuj.ok(g.gotowka >= 0, `${opis}: ujemna gotówka`);
