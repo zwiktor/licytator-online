@@ -202,3 +202,5 @@ button.przebij { min-height: 64px; font-size: 1.3rem; letter-spacing: 0.03em; }
 .zasady { display: block; }
 .zasady > * + * { margin-top: 10px; }
 .zasady summary + p { margin-top: 12px; }
+.zasady .fabula { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 1.02rem; border-left: 4px solid var(--accent); padding-left: 10px; }
+.zasady > * + *:not(summary) { margin-top: 10px; }
