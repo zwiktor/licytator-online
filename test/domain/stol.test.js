@@ -1,9 +1,15 @@
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
 import { nowyStanStolu, akcjaStolu, widokStolu, terminStolu, uplywStolu, wczytajStanStolu, WERSJA_STANU } from "../../src/domain/stol.js";
-import { CZAS_PRZYGOTOWANIA_MS as P } from "../../src/domain/dane/zasady.js";
+import { CZAS_PRZYGOTOWANIA_MS, CZAS_PRZERWY_MS } from "../../src/domain/dane/zasady.js";
 
-// Start w chwili 0 i minuta przygotowania: w chwili P odkrywa się pierwsza karta.
-const poStarcie = (stan) => uplywStolu(akcjaStolu(stan, "a", { typ: "start" }, { teraz: 0, ziarno: 1 }).stan, P).stan;
+// Pierwsza karta odkrywa się po minucie przygotowania i komunikacie przed rundą 1.
+const P = CZAS_PRZYGOTOWANIA_MS + CZAS_PRZERWY_MS;
+
+// Start w chwili 0, minuta przygotowania i komunikat: w chwili P odkrywa się pierwsza karta.
+const poStarcie = (stan) => {
+  const s = akcjaStolu(stan, "a", { typ: "start" }, { teraz: 0, ziarno: 1 }).stan;
+  return uplywStolu(uplywStolu(s, CZAS_PRZYGOTOWANIA_MS).stan, P).stan;
+};
 
 function stolZGraczami() {
   let stan = nowyStanStolu();
@@ -27,7 +33,7 @@ cecha("Stół: lobby i partia razem", () => {
     const wynik = akcjaStolu(stan, "a", { typ: "start" }, { teraz: 1_000, ziarno: 7 });
     oczekuj.equal(wynik.blad, null);
     oczekuj.equal(wynik.stan.partia.scenariusz, "3");
-    oczekuj.equal(terminStolu(wynik.stan), 1_000 + P, "koniec przygotowania");
+    oczekuj.equal(terminStolu(wynik.stan), 1_000 + CZAS_PRZYGOTOWANIA_MS, "koniec przygotowania");
   });
 
   scenariusz("Oferta trafia do gracza z miejsca, przy którym siedzi token", () => {

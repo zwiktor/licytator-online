@@ -40,10 +40,11 @@ export function rysujGre(stan, wyslij, komunikat) {
   // Nagłówek
   const naglowek = el("div", "gra-naglowek");
   const nrPartii = stan.mecz ? `Partia ${stan.mecz.numerPartii} · ` : "";
-  const etap = p.przygotowanie ? `${nrPartii}Przygotowanie`
-    : p.koniecPartii ? `${nrPartii}Koniec partii`
+  const etap = nrPartii + (p.przygotowanie ? "Przygotowanie"
+    : p.przerwa ? `Runda ${p.przerwa.runda}`
+    : p.koniecPartii ? "Koniec partii"
     : p.runda === 1 ? `Runda 1 · karta ${p.indeks + 1}/8`
-    : `Runda ${p.runda} · para ${p.indeks + 1}/4`;
+    : `Runda ${p.runda} · para ${p.indeks + 1}/4`);
   naglowek.append(el("div", "etap", etap), el("div", "scen", `Scenariusz ${p.scenariusz.nr}: ${p.scenariusz.nazwa}`));
   kontener.append(naglowek);
 
@@ -76,7 +77,8 @@ export function rysujGre(stan, wyslij, komunikat) {
   kontener.append(lista);
 
   // Licytacja albo wynik
-  if (p.przygotowanie) kontener.append(rysujPrzygotowanie(p));
+  if (p.przygotowanie) kontener.append(rysujPrzygotowanie(p, ja, imie, wyslij));
+  else if (p.przerwa) kontener.append(rysujPrzerwe(p));
   else if (p.koniecPartii && !p.wynik) kontener.append(rysujPodsumowanie(p, stan.mecz, imie, wyslij));
   else if (p.licytacja?.rodzaj === "ciemno") kontener.append(rysujOfertyWCiemno(p, ja, imie, wyslij, komunikat));
   else if (p.licytacja) kontener.append(rysujLicytacje(p, ja, imie, wyslij, komunikat));
@@ -140,11 +142,20 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   blok.append(kartyLicytacji(l.karty));
 
   const oferta = el("div", "oferta");
-  oferta.append(l.najwyzsza
-    ? el("div", "oferta-kwota", `${zl(l.najwyzsza.kwota)} · ${imie(l.najwyzsza.gracz)}`)
-    : l.rodzaj === "dogrywka"
-      ? el("div", "oferta-kwota", `Remis ${zl(l.prog)} · podbij od ${zl(l.prog + 50)}`)
-      : el("div", "oferta-kwota brak", "Brak ofert · od 50 zł"));
+  const cenaWyzsza = l.cena !== null && (!l.najwyzsza || l.cena > l.najwyzsza.kwota);
+  if (cenaWyzsza) {
+    // Prowadzący został zablokowany: cena zostaje, prowadzi najlepsza oferta pozostałych.
+    oferta.append(el("div", "oferta-kwota", `Cena ${zl(l.cena)} · przebij, żeby prowadzić`));
+    oferta.append(el("div", "note pelna", l.najwyzsza
+      ? `Bez przebicia kartę bierze ${imie(l.najwyzsza.gracz)} za ${zl(l.najwyzsza.kwota)}.`
+      : "Bez przebicia karta wyjdzie z gry."));
+  } else {
+    oferta.append(l.najwyzsza
+      ? el("div", "oferta-kwota", `${zl(l.najwyzsza.kwota)} · ${imie(l.najwyzsza.gracz)}`)
+      : l.rodzaj === "dogrywka"
+        ? el("div", "oferta-kwota", `Remis ${zl(l.prog)} · brak przebicia`)
+        : el("div", "oferta-kwota brak", "Brak ofert"));
+  }
   const timer = el("div", "timer");
   const pasek = el("div", "timer-pasek");
   timer.append(pasek);
@@ -163,8 +174,8 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   if (ja < 0) return blok;
   const moja = p.gracze[ja];
   const zablokowany = l.blokady.some((b) => b.kogo === ja);
-  const prowadze = l.najwyzsza?.gracz === ja;
-  const pulap = l.najwyzsza ? l.najwyzsza.kwota : l.rodzaj === "dogrywka" ? l.prog : null;
+  const prowadze = l.najwyzsza?.gracz === ja && !cenaWyzsza;
+  const pulap = l.cena ?? (l.rodzaj === "dogrywka" ? l.prog : null);
   const minimum = pulap === null ? 50 : pulap + 50;
   const poza = l.rodzaj === "dogrywka" && !l.uczestnicy.includes(ja);
 
@@ -176,33 +187,12 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   } else if (prowadze) {
     akcje.append(el("div", "note", "Twoja oferta prowadzi."));
   } else {
-    const przyciski = el("div", "row");
-    for (const kwota of [minimum, minimum + 50, minimum + 150]) {
-      const b = el("button", "primary", zl(kwota));
-      b.disabled = kwota > moja.gotowka;
-      b.onclick = () => wyslij({ typ: "oferta", kwota });
-      przyciski.append(b);
-    }
-    akcje.append(przyciski);
-    const wlasna = el("form", "row");
-    const pole = el("input");
-    pole.id = "kwota";
-    pole.type = "number";
-    pole.inputMode = "numeric";
-    pole.step = "50";
-    pole.min = String(minimum);
-    pole.max = String(moja.gotowka);
-    pole.placeholder = "Inna kwota";
-    const ok = el("button", null, "Licytuj");
-    ok.type = "submit";
-    wlasna.append(pole, ok);
-    wlasna.onsubmit = (e) => {
-      e.preventDefault();
-      const kwota = Number(pole.value);
-      if (!kwota) return komunikat("Wpisz kwotę");
-      wyslij({ typ: "oferta", kwota });
-    };
-    akcje.append(wlasna);
+    // Jeden przycisk: +50 od najwyższej oferty. Serwer odrzuci, gdy ktoś był szybszy.
+    const b = el("button", "primary przebij", "Przebij");
+    b.disabled = minimum > moja.gotowka;
+    b.onclick = () => wyslij({ typ: "przebij", nad: l.cena });
+    akcje.append(b);
+    if (b.disabled) akcje.append(el("div", "note", "Nie masz gotówki na przebicie."));
   }
 
   if (l.rodzaj === "jawna") akcje.append(przyciskBlokera(p, ja, imie, wyslij));
@@ -220,8 +210,10 @@ function przyciskBlokera(p, ja, imie, wyslij) {
     if (panel === "blokuj") {
       const wybor = el("div", "row wrap");
       p.gracze.forEach((_, i) => {
-        if (i === ja || l.blokady.some((b) => b.kogo === i)) return;
-        const b = el("button", "blokuj", `Zablokuj ${imie(i)}`);
+        if (i === ja) return;
+        const blokada = l.blokady.find((x) => x.kogo === i);
+        const b = el("button", "blokuj", blokada ? `${imie(i)}: już zablokowany (${imie(blokada.kto)})` : `Zablokuj ${imie(i)}`);
+        b.disabled = Boolean(blokada);
         b.onclick = () => { panel = null; wyslij({ typ: "blokuj", cel: i }); };
         wybor.append(b);
       });
@@ -390,12 +382,50 @@ function rysujMecz(mecz, ja, imie, wyslij) {
   return karta;
 }
 
-function rysujPrzygotowanie(p) {
+function rysujPrzygotowanie(p, ja, imie, wyslij) {
   const karta = el("div", "card");
   karta.append(el("h2", null, "Przygotowanie do gry"));
-  karta.append(el("p", null, `${p.scenariusz.opis} Sprawdź swoje karty wiedzy poniżej i zaplanuj strategię. Licytacja ruszy sama.`));
+  karta.append(el("p", null, `${p.scenariusz.opis} Sprawdź swoje karty wiedzy poniżej i zaplanuj strategię.`));
   const wiersz = el("div", "oferta");
-  wiersz.append(el("div", "oferta-kwota brak", "Pierwsza karta za"), ...timerZOpisem(p.przygotowanie.pozostaloMs, 60_000));
+  wiersz.append(el("div", "oferta-kwota brak", "Start najpóźniej za"), ...timerZOpisem(p.przygotowanie.pozostaloMs, 60_000));
+  karta.append(wiersz);
+
+  const gotowi = p.przygotowanie.gotowi;
+  const lista = el("div", "row wrap");
+  p.gracze.forEach((_, i) => {
+    const jest = gotowi.includes(i);
+    lista.append(el("span", "znacznik" + (jest ? " zlozyl" : ""), `${imie(i)}: ${jest ? "gotowy ✓" : "czyta…"}`));
+  });
+  karta.append(lista);
+  if (ja >= 0) {
+    if (gotowi.includes(ja)) {
+      karta.append(el("div", "note", "Jesteś gotowy. Gra ruszy, gdy wszyscy będą gotowi."));
+    } else {
+      const b = el("button", "primary", "Gotowy");
+      b.onclick = () => wyslij({ typ: "gotowy" });
+      karta.append(b);
+    }
+  }
+  return karta;
+}
+
+const OPISY_RUND = {
+  1: { tytul: "Runda 1: licytacja jawna", opis: "8 pojedynczych kart, jedna po drugiej. Przycisk „Przebij” podnosi najwyższą ofertę o 50 zł, a timer 10 s rusza od nowa po każdej ofercie." },
+  2: { tytul: "Runda 2: licytacja w ciemno", opis: "4 pary kart. Każdy składa jedną ofertę w ciemno – najwyższa wygrywa obie karty. Remis najwyższych ofert to dogrywka." },
+  3: { tytul: "Runda 3: para z zakrytą kartą", opis: "4 pary, w każdej druga karta leży zakryta do końca licytacji. Licytacja jawna, jedna cena za całą parę." },
+};
+
+function rysujPrzerwe(p) {
+  const x = p.przerwa;
+  const karta = el("div", "card przerwa");
+  if (x.poprzednia) {
+    karta.append(el("div", "label", `Runda ${x.poprzednia} zakończona`));
+    if (x.doplata) karta.append(el("div", "doplata", `+${zl(x.doplata)} dla każdego gracza`));
+  }
+  karta.append(el("h2", null, OPISY_RUND[x.runda].tytul));
+  karta.append(el("p", null, OPISY_RUND[x.runda].opis));
+  const wiersz = el("div", "oferta");
+  wiersz.append(el("div", "oferta-kwota brak", "Start za"), ...timerZOpisem(x.pozostaloMs, 6_000));
   karta.append(wiersz);
   return karta;
 }
@@ -521,7 +551,7 @@ function przerysuj() {
   const { stan, wyslij, komunikat } = ostatni;
   const zachowane = otrzymano;
   const uplynelo = performance.now() - zachowane;
-  for (const etap of [stan.partia?.licytacja, stan.partia?.przygotowanie, stan.partia?.wynik]) {
+  for (const etap of [stan.partia?.licytacja, stan.partia?.przygotowanie, stan.partia?.przerwa, stan.partia?.wynik]) {
     if (etap) etap.pozostaloMs = Math.max(0, etap.pozostaloMs - uplynelo);
   }
   rysujGre(stan, wyslij, komunikat);

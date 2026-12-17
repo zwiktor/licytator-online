@@ -5,6 +5,7 @@ Aukcyjna gra karciana dla 4 graczy, wersja online do testów. Źródła prawdy o
 - Instrukcja gry: https://claude.ai/code/artifact/7936433a-7ce6-46d8-a781-66b982ad1a84
 - Scenariusze 1–3: https://claude.ai/code/artifact/7f2b6b6d-d607-4b96-82eb-23bcd9fd32a4
 - Słownik pojęć: `docs/slownik.md`
+- Zasady w wersji online (z decyzjami): `docs/zasady-online.md` – aktualizuj przy każdej zmianie zasad
 
 Gdy kod i instrukcja się różnią, wygrywa instrukcja. Wątpliwość w zasadach to pytanie do Wiktora, nie decyzja w kodzie.
 

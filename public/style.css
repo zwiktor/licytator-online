@@ -182,3 +182,23 @@ button.blokuj { background: #D9622B; color: #fff; }
 .mecz-gracz { display: flex; justify-content: space-between; font-weight: 700; }
 .mecz-gracz.zwyciezca { color: var(--accent); }
 .gwiazdki { letter-spacing: 0.15em; }
+
+/* ---------- Przebij, gotowość, komunikat rundy ---------- */
+button.przebij { min-height: 64px; font-size: 1.3rem; letter-spacing: 0.03em; }
+.przerwa h2 { font-size: 1.35rem; }
+.doplata { font-weight: 800; color: var(--ok); font-size: 1.1rem; }
+.oferta .note.pelna { grid-column: 1 / -1; margin: 0; }
+
+/* ---------- Instrukcja ---------- */
+.zasady summary { font-family: "Fraunces", Georgia, serif; font-size: 1.2rem; font-weight: 700; cursor: pointer; min-height: 32px; }
+.zasady p, .zasady li { margin: 0; line-height: 1.45; }
+.zasady ol { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 6px; }
+.zasady h3 { margin: 4px 0 0; font-size: 1rem; }
+.efekty { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.efekty th { color: #fff; text-align: left; padding: 6px 8px; border: 1.5px solid var(--line); white-space: nowrap; vertical-align: top; }
+.efekty td { padding: 6px 8px; border: 1.5px solid var(--line); line-height: 1.35; }
+.k-egipt { background: #B07F1E; } .k-inkowie { background: #167F72; } .k-slowianie { background: #4F7A2E; }
+.k-polinezja { background: #1F6FA8; } .k-orient { background: #B02A3A; } .k-unikaty { background: #6B4BA8; }
+.zasady { display: block; }
+.zasady > * + * { margin-top: 10px; }
+.zasady summary + p { margin-top: 12px; }

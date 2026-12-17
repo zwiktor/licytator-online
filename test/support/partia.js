@@ -3,7 +3,7 @@
 
 import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "../../src/domain/partia.js";
 import { lotKarty } from "../../src/domain/dane/karty.js";
-import { CZAS_WYNIKU_MS, CZAS_PRZYGOTOWANIA_MS } from "../../src/domain/dane/zasady.js";
+import { CZAS_WYNIKU_MS, CZAS_PRZYGOTOWANIA_MS, CZAS_PRZERWY_MS } from "../../src/domain/dane/zasady.js";
 
 export const G = { A: 0, B: 1, C: 2, D: 3 };
 
@@ -20,10 +20,12 @@ function naMiejsca(obiekt, f) {
 // opcje: { scenariusz, ziarno, gotowka: {A: 500}, kolekcja: {A: ["inkowie 1"]},
 //          bloker: {A: "uzyty"}, karta: "inkowie 4" (bieżąca karta rundy 1) }
 export function zakladajac(opcje = {}) {
-  // Rozdanie w chwili 0, potem minuta przygotowania; scenariusze rundy 1 zaczynają
-  // się w chwili odkrycia pierwszej karty.
-  let teraz = CZAS_PRZYGOTOWANIA_MS;
-  let stan = uplyw(rozdaj({ scenariusz: opcje.scenariusz ?? "2", ziarno: opcje.ziarno ?? 1, teraz: 0 }), teraz).stan;
+  // Rozdanie w chwili 0, minuta przygotowania i komunikat przed rundą 1; scenariusze
+  // rundy 1 zaczynają się w chwili odkrycia pierwszej karty.
+  let teraz = CZAS_PRZYGOTOWANIA_MS + CZAS_PRZERWY_MS;
+  let stan = rozdaj({ scenariusz: opcje.scenariusz ?? "2", ziarno: opcje.ziarno ?? 1, teraz: 0 });
+  stan = uplyw(stan, CZAS_PRZYGOTOWANIA_MS).stan;
+  stan = uplyw(stan, teraz).stan;
 
   naMiejsca(opcje.gotowka, (g, v) => (stan.gracze[g].gotowka = v));
   naMiejsca(opcje.bloker, (g, v) => (stan.gracze[g].bloker = v));
@@ -63,6 +65,8 @@ export function zakladajac(opcje = {}) {
       ostatni = { blad: null, zdarzenia };
       return stol;
     },
+    // Runda 2: do ujawnienia ofert (pełne 30 s albo wcześniej, gdy oferty złożyli wszyscy).
+    ujawnij() { return stol.mija(Math.max(0, stan.licytacja.koniec - teraz)); },
     // Serwer spał i budzi się raz, dopiero po ms (spóźniony alarm).
     spoznionyAlarm(ms) {
       teraz += ms;
@@ -73,7 +77,16 @@ export function zakladajac(opcje = {}) {
     },
     // Dokończ bieżącą licytację bez nowych ofert i przejdź przez ekran wyniku
     // aż do odkrycia następnej karty.
-    pominLicytacje() { return stol.mija(stan.licytacja.koniec - teraz + CZAS_WYNIKU_MS); },
+    // Po ostatniej licytacji rundy przechodzi też przez komunikat przed następną rundą.
+    pominLicytacje() {
+      stol.mija(stan.licytacja.koniec - teraz + CZAS_WYNIKU_MS);
+      if (stan.przerwa) {
+        const wczesniej = ostatni.zdarzenia;
+        stol.mija(stan.przerwa.koniec - teraz);
+        ostatni = { blad: null, zdarzenia: [...wczesniej, ...ostatni.zdarzenia] };
+      }
+      return stol;
+    },
     ustawKarte(opis) { ustawBiezacaKarte(stan, k(opis)); return stol; },
     // Przejdź przez rundę 1 bez ofert (karty wychodzą z gry) aż do odkrycia pierwszej pary rundy 2.
     doRundy2() {

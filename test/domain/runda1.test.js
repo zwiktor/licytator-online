@@ -290,8 +290,8 @@ cecha("Runda 1: Bloker", () => {
   });
 
   // Zakładając: oferty 100 (A), 150 (C), 250 (B), timer 3 s  Gdy: D blokuje B
-  // Wtedy: najwyższą znów 150 (C), timer od 10 s
-  scenariusz("Blokada gracza z najwyższą ofertą przywraca najwyższą ofertę pozostałych graczy", () => {
+  // Wtedy: prowadzi 150 (C), cena zostaje 250 (zmiana 2026-12-16), timer od 10 s
+  scenariusz("Po blokadzie prowadzącego prowadzi najlepsza oferta pozostałych, a cena zostaje", () => {
     const s = zakladajac({ karta: "egipt 1" }).oferta("A", 100).oferta("C", 150).oferta("B", 250).mija(7_000).blokuje("D", "B");
     oczekuj.deepEqual(s.widok("A").licytacja.najwyzsza, { gracz: G.C, kwota: 150 });
     oczekuj.equal(s.widok("A").licytacja.pozostaloMs, 10_000);
@@ -300,8 +300,8 @@ cecha("Runda 1: Bloker", () => {
     oczekuj.equal(s.gracz("B").gotowka, 1000);
   });
 
-  // Zakładając: jedyna oferta 100 (B)  Gdy: A blokuje B  Wtedy: brak ofert, timer od 10 s, potem karta wychodzi
-  scenariusz("Blokada jedynego licytującego zostawia licytację bez ofert", () => {
+  // Zakładając: jedyna oferta 100 (B)  Gdy: A blokuje B  Wtedy: nikt nie prowadzi, cena 100, bez przebicia karta wychodzi
+  scenariusz("Blokada jedynego licytującego zostawia licytację bez prowadzącego", () => {
     const s = zakladajac().oferta("B", 100).blokuje("A", "B");
     oczekuj.equal(s.widok("C").licytacja.najwyzsza, null);
     s.mija(10_000);

@@ -16,7 +16,7 @@ const BOT_OPOZNIENIE_MS = [1_000, 4_000];
 const AKCJE_LOBBY = new Set(["usiadz", "wstan", "scenariusz", "start", "dodaj-bota", "usun-bota"]);
 
 // Podbijamy przy każdej zmianie kształtu zapisanego stanu.
-export const WERSJA_STANU = 4; // 3: runda 3 i koniec partii; 4: mecz
+export const WERSJA_STANU = 5; // 3: runda 3 i koniec partii; 4: mecz; 5: gotowość i przerwy
 
 export function nowyStanStolu() {
   return { wersja: WERSJA_STANU, lobby: nowyStol(), partia: null, mecz: null };
@@ -140,7 +140,7 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
     const scenariusz = pula[Math.floor(generator(ziarno)() * pula.length)];
     s = {
       ...s,
-      partia: rozdaj({ scenariusz, ziarno, teraz }),
+      partia: botyGotowe(s.lobby, rozdaj({ scenariusz, ziarno, teraz }), teraz),
       mecz: { ...s.mecz, zagrane: [...s.mecz.zagrane, scenariusz], rozliczona: false },
       boty: null,
       ziarnoBotow: ziarnoDlaBotow ?? ziarnoBotow(ziarno),
@@ -156,7 +156,7 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
     s = { ...s, lobby: wynik.stan };
     zdarzenia.push(...wynik.zdarzenia);
     if (akcja.typ === "start") {
-      s.partia = rozdaj({ scenariusz: s.lobby.scenariusz, ziarno, teraz });
+      s.partia = botyGotowe(s.lobby, rozdaj({ scenariusz: s.lobby.scenariusz, ziarno, teraz }), teraz);
       s.ziarnoBotow = ziarnoDlaBotow ?? ziarnoBotow(ziarno);
       s.mecz = {
         wygrane: s.lobby.miejsca.map(() => 0),
@@ -195,6 +195,14 @@ export function widokStolu(stan, token, online, teraz) {
       doWygranej: WYGRANE_DO_MECZU,
     },
   };
+}
+
+// Boty są gotowe od razu po rozdaniu.
+function botyGotowe(lobby, partia, teraz) {
+  return lobby.miejsca.reduce(
+    (p, m, i) => (m?.bot ? akcjaPartii(p, i, { typ: "gotowy" }, teraz).stan : p),
+    partia
+  );
 }
 
 // ---------- Mecz ----------
