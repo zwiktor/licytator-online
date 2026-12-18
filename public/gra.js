@@ -48,7 +48,9 @@ export function rysujGre(stan, wyslij, komunikat) {
     : p.runda === 1 ? `Runda 1 · karta ${p.indeks + 1}/8`
     : `Runda ${p.runda} · para ${p.indeks + 1}/4`);
   naglowek.append(el("div", "etap", etap), el("div", "scen", `Scenariusz ${p.scenariusz.nr}: ${p.scenariusz.nazwa}`));
+  if (stan.testowy) naglowek.append(el("div", "test-plakietka", "STÓŁ TESTOWY"));
   kontener.append(naglowek);
+  if (stan.testowy && ja === 0 && !p.koniecPartii) kontener.append(rysujSkroty(p, wyslij));
 
   // Gracze
   const lista = el("div", "gracze");
@@ -559,4 +561,27 @@ function przerysuj() {
     if (etap) etap.pozostaloMs = Math.max(0, etap.pozostaloMs - uplynelo);
   }
   rysujGre(stan, wyslij, komunikat);
+}
+
+// Stół testowy: skróty gospodarza. Serwer i tak sprawdza, czy wolno.
+function rysujSkroty(p, wyslij) {
+  const panel = el("div", "card skroty");
+  panel.append(el("div", "label", "Skróty testowe"));
+  const rzad = el("div", "row wrap");
+  const runda = p.przerwa?.runda ?? p.runda;
+  const przyciski = [
+    ["⏩ Dalej", { typ: "test-dalej" }, false],
+    ["Do rundy 2", { typ: "test-runda", runda: 2 }, runda >= 2],
+    ["Do rundy 3", { typ: "test-runda", runda: 3 }, runda >= 3],
+    ["Zakończ partię", { typ: "test-koniec" }, false],
+  ];
+  for (const [tekst, akcja, wylaczony] of przyciski) {
+    const b = el("button", null, tekst);
+    b.disabled = wylaczony;
+    b.onclick = () => wyslij(akcja);
+    rzad.append(b);
+  }
+  panel.append(rzad);
+  panel.append(el("div", "note", "Pominięte karty trafiają do losowych graczy za 50."));
+  return panel;
 }

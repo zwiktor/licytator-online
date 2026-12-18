@@ -83,3 +83,16 @@ Decyzje Wiktora z 17–18.12.2026. Testy: `test/domain/ankieta.test.js` i `test/
 - Anonimowość: zapisujemy losowy identyfikator urządzenia. Pseudonimu i tokenu gracza nie zapisujemy.
 - Zapis trafia do bazy D1 `licytator`, tabela `ankiety` (`migrations/`). Błąd bazy nie zatrzymuje gry.
 - Eksport: GitHub → Actions → „Eksport ankiet” → Run workflow. Wynik to plik `ankiety.csv` (średniki, UTF-8) w sekcji Artifacts.
+
+## Stół testowy
+
+Decyzje Wiktora z 18.12.2026. Testy: `test/domain/tryb-testowy.test.js`.
+
+- **Włączanie:** gospodarz otwiera grę z `?test=1` w adresie i w lobby zaznacza „Stół testowy”. Tryb można zmienić tylko w lobby. Wszyscy widzą plakietkę „STÓŁ TESTOWY”.
+- **Kto i gdzie:** skróty działają tylko na stole testowym i tylko dla gospodarza. Serwer odrzuca je w każdym innym przypadku.
+- **„Dalej”:** kończy bieżący etap tak, jakby minął jego czas. Dotyczy przygotowania, przerwy, licytacji (rozstrzyganej złożonymi ofertami, a dogrywka bez podbicia losowaniem) i ekranu wyniku.
+- **„Do rundy 2”, „Do rundy 3”, „Zakończ partię”:** pomijają licytacje.
+  - Pustą licytację wygrywa losowy gracz, który ma co najmniej 50, i płaci 50. Gdy nikt nie ma 50, karta wychodzi z gry.
+  - Efekty kart, dopłaty, rzut k6, punkt w meczu i ankieta działają normalnie.
+  - Losowanie jest powtarzalne dla ziarna.
+- **Ankiety:** odpowiedzi ze stołu testowego mają w bazie `testowy = 1`.

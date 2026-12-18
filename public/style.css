@@ -216,3 +216,11 @@ button.przebij { min-height: 64px; font-size: 1.3rem; letter-spacing: 0.03em; }
 .ankieta .skala-wybrana { font-size: 13px; min-height: 1.2em; margin-top: 2px; }
 .ankieta textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); resize: vertical; }
 .ankieta .row { margin-top: 16px; }
+
+/* Stół testowy */
+.test-przelacznik { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.test-przelacznik input { width: auto; }
+.test-plakietka { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .1em; padding: 2px 8px; border: 2px dashed currentColor; border-radius: 6px; margin: 6px 0 0; }
+.skroty { border-style: dashed; }
+.skroty .row { gap: 6px; }
+.skroty button { flex: 1 1 40%; }
