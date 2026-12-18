@@ -58,6 +58,7 @@ export function rozdaj({ scenariusz, ziarno, teraz }) {
 
   return {
     scenariusz: nrScenariusza,
+    rozdana: teraz, // do ankiety: długość partii
     gracze,
     odlozone,
     rundy: { 1: runda1, 2: runda2, 3: runda3 },
@@ -431,6 +432,7 @@ function zakonczWynik(s, chwila, zdarzenia) {
   // (z ziarna partii, nieznany graczom do tej chwili) i wynik końcowy.
   zdarzenia.push({ typ: "koniec-rundy", runda: 3 });
   s.koniecPartii = true;
+  s.zakonczona = chwila;
   const [z0, z1, z2, z3] = s.ziarnoLosowan;
   const rzut = rzutK6(generator([z0 ^ 0x6b36, z1 ^ 0x9e37, z2, z3]));
   s.wynikKoncowy = wynikPartii(s, rzut);

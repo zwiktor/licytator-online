@@ -1,6 +1,8 @@
 // Ekran partii (runda 1). Tylko rysuje widok od serwera i wysyła akcje.
 // Nie liczy reguł: przyciski podpowiadają kwoty, ale o ważności decyduje serwer.
 
+import { rysujAnkiete } from "./ankieta.js";
+
 const KOLORY = {
   egipt: "#B07F1E", inkowie: "#167F72", slowianie: "#4F7A2E",
   polinezja: "#1F6FA8", orient: "#B02A3A", unikaty: "#6B4BA8",
@@ -333,6 +335,8 @@ function rysujPodsumowanie(p, mecz, imie, wyslij) {
   arkusz.append(tabela);
   arkusz.append(el("div", "note", "Przy równym wyniku wygrywa więcej gotówki; pełny remis to punkt dla każdego."));
   blok.append(arkusz);
+  const ankieta = rysujAnkiete(p.ankieta, klucz, wyslij);
+  if (ankieta) blok.append(ankieta);
   if (mecz) blok.append(rysujMecz(mecz, p.ty, imie, wyslij));
 
   // Zdobyte karty z wartościami.

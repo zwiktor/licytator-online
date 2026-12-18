@@ -5,6 +5,7 @@ import { nowyStol, akcjaLobby, widokLobby, miejsceGracza } from "./lobby.js";
 import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "./partia.js";
 import { generator } from "./losowosc.js";
 import { SCENARIUSZE } from "./dane/scenariusze.js";
+import { sprawdzOdpowiedzi, oczyscUrzadzenie } from "./ankieta.js";
 import { WYGRANE_DO_MECZU, MAKS_PARTII } from "./dane/zasady.js";
 
 // Bot (podstawowy, do testów): na każdą kartę (R1) i parę (R2) jedna losowa oferta
@@ -175,6 +176,25 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
   if (!s.partia) return blad("Partia jeszcze się nie zaczęła");
   const gracz = miejsceGracza(s.lobby, token);
   if (gracz === -1) return blad("Nie siedzisz przy stole");
+
+  if (akcja?.typ === "ankieta" || akcja?.typ === "ankieta-pomin") {
+    if (!s.partia.koniecPartii) return blad("Ankieta będzie po partii");
+    if (s.partia.ankiety?.[gracz]) return blad("Ankieta już wysłana");
+    let odpowiedzi = null;
+    if (akcja.typ === "ankieta") {
+      const spr = sprawdzOdpowiedzi(akcja.odpowiedzi);
+      if (spr.blad) return blad(spr.blad);
+      odpowiedzi = spr.odpowiedzi;
+    }
+    const status = akcja.typ === "ankieta" ? "wyslana" : "pominieta";
+    s = { ...s, partia: { ...s.partia, ankiety: { ...s.partia.ankiety, [gracz]: status } } };
+    zdarzenia.push({
+      typ: "ankieta",
+      prywatne: true, // tylko do bazy, nigdy do graczy
+      rekord: { ...kontekstAnkiety(s, gracz, teraz), urzadzenie: oczyscUrzadzenie(akcja.urzadzenie), pominieta: !odpowiedzi, odpowiedzi },
+    });
+    return { stan: s, blad: null, zdarzenia };
+  }
   const wynik = akcjaPartii(s.partia, gracz, akcja, teraz);
   if (wynik.blad) return blad(wynik.blad);
   return { stan: { ...s, partia: wynik.stan }, blad: null, zdarzenia: [...zdarzenia, ...wynik.zdarzenia] };
@@ -185,7 +205,7 @@ export function widokStolu(stan, token, online, teraz) {
   const m = stan.mecz;
   return {
     ...lobby,
-    partia: stan.partia ? widokPartii(stan.partia, lobby.ty, teraz) : null,
+    partia: stan.partia ? { ...widokPartii(stan.partia, lobby.ty, teraz), ankieta: statusAnkiety(stan, lobby.ty) } : null,
     mecz: m && {
       wygrane: m.wygrane,
       partie: m.partie.map((p) => ({ ...p, nazwa: SCENARIUSZE[p.scenariusz].nazwa })),
@@ -236,4 +256,32 @@ function rozliczMecz(stan, zdarzenia) {
 function ziarnoBotow(ziarno) {
   const losuj = generator(ziarno);
   return [0, 1, 2, 3].map(() => Math.floor(losuj() * 4294967296) >>> 0);
+}
+
+// Ankieta: "do-wypelnienia" | "wyslana" | "pominieta" dla człowieka przy stole po partii, inaczej null.
+function statusAnkiety(stan, gracz) {
+  const p = stan.partia;
+  if (!p?.koniecPartii || gracz < 0 || stan.lobby.miejsca[gracz]?.bot) return null;
+  return p.ankiety?.[gracz] ?? "do-wypelnienia";
+}
+
+// Kontekst partii dopisywany do ankiety (gracz go nie wpisuje).
+function kontekstAnkiety(stan, gracz, teraz) {
+  const p = stan.partia;
+  const w = p.wynikKoncowy;
+  const sumy = w.gracze.map((g) => g.suma);
+  const boty = stan.lobby.miejsca.filter((m) => m?.bot).length;
+  const ludzie = stan.lobby.miejsca.filter((m) => m && !m.bot).length;
+  return {
+    czas: teraz,
+    wersjaZasad: WERSJA_STANU,
+    scenariusz: p.scenariusz,
+    numerPartii: stan.mecz?.zagrane.length ?? 1,
+    wygral: w.zwyciezcy.includes(gracz),
+    wynik: sumy[gracz],
+    miejsceWRankingu: 1 + sumy.filter((x) => x > sumy[gracz]).length,
+    ludzie,
+    boty,
+    dlugoscPartiiMs: Number.isFinite(p.rozdana) && Number.isFinite(p.zakonczona) ? p.zakonczona - p.rozdana : null,
+  };
 }

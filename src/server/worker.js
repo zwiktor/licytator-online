@@ -5,6 +5,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { wczytajStanStolu, akcjaStolu, uplywStolu, terminStolu, widokStolu } from "../domain/stol.js";
+import { zapiszAnkiete } from "./ankiety.js";
 
 const MAKS_POLACZEN = 16; // 4 graczy, kilka kart i urządzeń na zapas
 const LITERY_KODU = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // bez I i O, żeby nie myliły się z 1 i 0
@@ -98,7 +99,11 @@ export class Table extends DurableObject {
     const wynik = akcjaStolu(stan, token, wiadomosc, { teraz: Date.now(), ziarno, ziarnoBotow });
     await this.zapisz(wynik.stan);
     if (wynik.blad) this.wyslijBlad(ws, wynik.blad);
-    // TODO (dane z testów): zapisać wynik.zdarzenia w historii partii.
+    // Ankiety: tylko do bazy D1, nigdy do graczy. Gracz widzi „Dzięki!” niezależnie od wyniku zapisu.
+    for (const z of wynik.zdarzenia) {
+      if (z.typ === "ankieta") await zapiszAnkiete(this.env.DB, z.rekord, this.ctx.id.toString());
+    }
+    // TODO (dane z testów): zapisać przebieg partii – po ustaleniu kształtu gry.
     this.rozeslij(wynik.zdarzenia);
   }
 
@@ -134,7 +139,7 @@ export class Table extends DurableObject {
     );
     const teraz = Date.now();
     // Zdarzenia publiczne: bez pokazanych kart wiedzy (te widać tylko w widoku odbiorcy).
-    const publiczne = zdarzenia.filter((z) => z.typ !== "pokazano-wiedze");
+    const publiczne = zdarzenia.filter((z) => z.typ !== "pokazano-wiedze" && !z.prywatne);
     for (const ws of polaczenia) {
       const token = ws.deserializeAttachment()?.token;
       if (!token) continue;
