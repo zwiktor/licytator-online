@@ -66,3 +66,20 @@ Gracz widzi tylko: swoje karty wiedzy i karty pokazane mu przez innych, odkryte 
 ## Boty testowe
 
 Na każdą kartę i parę jedna losowa oferta 100–300 zł (co 50) po 1–4 s od odkrycia; w rundzie 2 przycięta do gotówki. Nie blokują, nie pokazują wiedzy, w dogrywce nie przebijają.
+
+## Ankieta po partii
+
+Decyzje Wiktora z 17–18.12.2026. Testy: `test/domain/ankieta.test.js` i `test/server/ankiety.test.js`.
+
+- Ankieta pojawia się po każdej partii, pod arkuszem wyników. Widzą ją tylko ludzie, boty nie.
+- Wszystkie pytania są nieobowiązkowe. „Pomiń” zapisuje samo pominięcie, żeby było widać, ile osób odpowiada.
+- Pytania:
+  - doświadczenie (tylko w pierwszej ankiecie na danym urządzeniu);
+  - skale 1–5: ocena, ponownie, tempo, zrozumienie, wpływ;
+  - „co było niejasne” (wielokrotny wybór, opcje w losowej kolejności, „nic” wyklucza resztę);
+  - trzy pytania otwarte do 500 znaków: najlepsze, zmiana, dodatek.
+- Jeden gracz wysyła jedną ankietę na partię. Gospodarz nie czeka na ankiety, żeby zacząć kolejną partię.
+- Kontekst partii dopisuje się sam: scenariusz, numer partii, wygrana, wynik, miejsce w rankingu, liczba ludzi i botów, długość partii, wersja zasad.
+- Anonimowość: zapisujemy losowy identyfikator urządzenia. Pseudonimu i tokenu gracza nie zapisujemy.
+- Zapis trafia do bazy D1 `licytator`, tabela `ankiety` (`migrations/`). Błąd bazy nie zatrzymuje gry.
+- Eksport: GitHub → Actions → „Eksport ankiet” → Run workflow. Wynik to plik `ankiety.csv` (średniki, UTF-8) w sekcji Artifacts.

@@ -10,6 +10,10 @@
   "durable_objects": {
     "bindings": [{ "name": "TABLES", "class_name": "Table" }]
   },
+  // Baza ankiet. ID wstawia CI (scripts/d1-id.mjs) na podstawie nazwy bazy na koncie Cloudflare.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "licytator", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Table"] }
   ]

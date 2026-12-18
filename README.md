@@ -76,3 +76,7 @@ Automatycznie z GitHuba:
 ## Limity darmowego planu
 
 Durable Objects w planie Workers Free: 100 000 żądań dziennie, wiadomości WebSocket liczone w proporcji 20:1, 5 GB danych. Jedna partia to kilkaset wiadomości, więc na testy wystarczy z dużym zapasem.
+
+## Ankiety
+
+Po każdej partii gracze mogą wypełnić krótką ankietę. Odpowiedzi trafiają do bazy Cloudflare D1 (`licytator`). Pobierzesz je jako CSV: Actions → „Eksport ankiet” → Run workflow. Szczegóły są w `docs/zasady-online.md`.

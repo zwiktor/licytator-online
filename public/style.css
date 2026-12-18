@@ -204,3 +204,15 @@ button.przebij { min-height: 64px; font-size: 1.3rem; letter-spacing: 0.03em; }
 .zasady summary + p { margin-top: 12px; }
 .zasady .fabula { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 1.02rem; border-left: 4px solid var(--accent); padding-left: 10px; }
 .zasady > * + *:not(summary) { margin-top: 10px; }
+
+/* Ankieta po partii */
+.ankieta .pytanie { display: block; margin-top: 14px; }
+.ankieta .pytanie-tresc { font-weight: 600; margin-bottom: 6px; }
+.ankieta .opcje { display: flex; flex-wrap: wrap; gap: 6px; }
+.ankieta .skala { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ankieta .opcja { padding: 8px 10px; min-height: 40px; }
+.ankieta .opcja.wybrana { background: var(--accent); color: var(--accent-ink); }
+.ankieta .skala-krance { display: flex; justify-content: space-between; font-size: 12px; opacity: .75; margin-top: 4px; }
+.ankieta .skala-wybrana { font-size: 13px; min-height: 1.2em; margin-top: 2px; }
+.ankieta textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); resize: vertical; }
+.ankieta .row { margin-top: 16px; }
