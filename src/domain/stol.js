@@ -6,7 +6,7 @@ import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "./parti
 import { generator } from "./losowosc.js";
 import { SCENARIUSZE } from "./dane/scenariusze.js";
 import { sprawdzOdpowiedzi, oczyscUrzadzenie } from "./ankieta.js";
-import { WYGRANE_DO_MECZU, MAKS_PARTII } from "./dane/zasady.js";
+import { WYGRANE_DO_MECZU, MAKS_PARTII, CENA_WYWOLAWCZA } from "./dane/zasady.js";
 
 // Bot (podstawowy, do testów): na każdą kartę (R1) i parę (R2) jedna losowa oferta
 // 100–300 co 50, złożona 1–4 s po odkryciu. W R2 przycięta do gotówki. Nie blokuje,
@@ -14,7 +14,10 @@ import { WYGRANE_DO_MECZU, MAKS_PARTII } from "./dane/zasady.js";
 const BOT_KWOTY = [100, 150, 200, 250, 300];
 const BOT_OPOZNIENIE_MS = [1_000, 4_000];
 
-const AKCJE_LOBBY = new Set(["usiadz", "wstan", "scenariusz", "start", "dodaj-bota", "usun-bota"]);
+const AKCJE_LOBBY = new Set(["usiadz", "wstan", "scenariusz", "start", "dodaj-bota", "usun-bota", "testowy"]);
+// Skróty stołu testowego (włączanego w lobby z adresu ?test=1). Tylko gospodarz.
+const SKROTY_TESTOWE = new Set(["test-dalej", "test-runda", "test-koniec"]);
+const MAKS_KROKOW_TESTU = 500;
 
 // Podbijamy przy każdej zmianie kształtu zapisanego stanu.
 export const WERSJA_STANU = 5; // 3: runda 3 i koniec partii; 4: mecz; 5: gotowość i przerwy
@@ -151,6 +154,33 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
     return { stan: s, blad: null, zdarzenia };
   }
 
+  if (SKROTY_TESTOWE.has(akcja?.typ)) {
+    if (!s.lobby.testowy) return blad("To nie jest stół testowy");
+    if (miejsceGracza(s.lobby, token) !== 0) return blad("Decyduje gospodarz (miejsce 1)");
+    if (!s.partia) return blad("Partia jeszcze się nie zaczęła");
+    if (s.partia.koniecPartii) return blad("Partia się skończyła");
+    if (akcja.typ === "test-dalej") {
+      const w = krokTestowy(s, teraz, null);
+      return { stan: w.stan, blad: null, zdarzenia: [...zdarzenia, ...w.zdarzenia] };
+    }
+    let gotowe;
+    if (akcja.typ === "test-runda") {
+      const cel = akcja.runda;
+      if (cel !== 2 && cel !== 3) return blad("Można przejść do rundy 2 albo 3");
+      if (s.partia.runda >= cel) return blad("Ta runda już trwa albo minęła");
+      gotowe = (st) => st.partia.runda >= cel || st.partia.koniecPartii;
+    } else {
+      gotowe = (st) => st.partia.koniecPartii;
+    }
+    const losuj = generator(ziarno);
+    for (let i = 0; i < MAKS_KROKOW_TESTU && !gotowe(s); i++) {
+      const w = krokTestowy(s, teraz, losuj);
+      s = w.stan;
+      zdarzenia.push(...w.zdarzenia);
+    }
+    return { stan: s, blad: null, zdarzenia };
+  }
+
   if (AKCJE_LOBBY.has(akcja?.typ)) {
     const wynik = akcjaLobby(s.lobby, token, akcja);
     if (wynik.blad) return blad(wynik.blad);
@@ -275,6 +305,7 @@ function kontekstAnkiety(stan, gracz, teraz) {
   return {
     czas: teraz,
     wersjaZasad: WERSJA_STANU,
+    testowy: Boolean(stan.lobby.testowy),
     scenariusz: p.scenariusz,
     numerPartii: stan.mecz?.zagrane.length ?? 1,
     wygral: w.zwyciezcy.includes(gracz),
@@ -284,4 +315,32 @@ function kontekstAnkiety(stan, gracz, teraz) {
     boty,
     dlugoscPartiiMs: Number.isFinite(p.rozdana) && Number.isFinite(p.zakonczona) ? p.zakonczona - p.rozdana : null,
   };
+}
+
+// Jeden krok skrótu testowego: kończy bieżący etap tak, jakby minął jego czas.
+// Z „losuj”: pustą licytację (jawną albo w ciemno) wygrywa losowy gracz za cenę wywoławczą.
+function krokTestowy(stan, teraz, losuj) {
+  let s = stan;
+  const zdarzenia = [];
+  const l = s.partia.licytacja;
+  if (losuj && l && l.rodzaj !== "dogrywka" && l.oferty.length === 0) {
+    const kolejnosc = [0, 1, 2, 3];
+    for (let i = kolejnosc.length - 1; i > 0; i--) {
+      const j = Math.floor(losuj() * (i + 1));
+      [kolejnosc[i], kolejnosc[j]] = [kolejnosc[j], kolejnosc[i]];
+    }
+    for (const g of kolejnosc) {
+      const w = akcjaPartii(s.partia, g, { typ: "oferta", kwota: CENA_WYWOLAWCZA }, teraz);
+      if (!w.blad) {
+        s = { ...s, partia: w.stan };
+        zdarzenia.push(...w.zdarzenia);
+        break;
+      }
+    }
+  }
+  const partia = structuredClone(s.partia);
+  const etap = partia.przygotowanie ?? partia.przerwa ?? partia.licytacja ?? partia.wynik;
+  if (etap) etap.koniec = teraz;
+  const w = uplywStolu({ ...s, partia }, teraz);
+  return { stan: w.stan, zdarzenia: [...zdarzenia, ...w.zdarzenia] };
 }

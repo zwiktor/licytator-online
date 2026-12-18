@@ -31,6 +31,10 @@ cecha("Zapis ankiety w bazie (serwer)", () => {
     oczekuj.equal(w[0], "2026-12-18T09:00:00.000Z");
     oczekuj.ok(w.includes("bloker,runda2"));
     oczekuj.ok(w.includes(754)); // długość partii w sekundach
+    oczekuj.equal(w.at(-1), 0); // zwykły stół
+    oczekuj.equal(wierszAnkiety({ ...rekord, testowy: true }, "s").at(-1), 1);
+    const kolumny = db.zapisy[0].sql.match(/\(([^)]*)\)/)[1].split(", ");
+    oczekuj.equal(kolumny.length, w.length);
   });
 
   scenariusz("Gdy baza D1 nie jest podłączona, wtedy zapis jest pomijany bez błędu", async () => {

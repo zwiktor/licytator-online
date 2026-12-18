@@ -96,6 +96,13 @@ export function akcjaLobby(stan, token, akcja) {
       ]);
     }
 
+    case "testowy": {
+      if (moje !== 0) return blad(stan, "Decyduje gospodarz (miejsce 1)");
+      if (stan.faza !== "lobby") return blad(stan, "Tryb testowy ustawia się w lobby");
+      const testowy = akcja.wlaczony === true;
+      return ok({ ...stan, testowy }, [{ typ: "tryb-testowy", wlaczony: testowy }]);
+    }
+
     case "start": {
       if (moje !== 0) return blad(stan, "Partię startuje gospodarz (miejsce 1)");
       if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
@@ -113,6 +120,7 @@ export function widokLobby(stan, token, online = new Set()) {
   return {
     faza: stan.faza,
     scenariusz: stan.scenariusz,
+    testowy: Boolean(stan.testowy),
     ty: miejsceGracza(stan, token),
     miejsca: stan.miejsca.map((m) => {
       if (!m) return null;

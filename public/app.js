@@ -30,6 +30,9 @@ function setName(n) {
 
 const token = getToken();
 const code = new URLSearchParams(location.search).get("t")?.toUpperCase() || null;
+// ?test=1: gospodarz widzi w lobby przełącznik „Stół testowy” (skróty rozgrywki).
+const trybTestowy = new URLSearchParams(location.search).get("test") === "1";
+const sufiksTestu = trybTestowy ? "&test=1" : "";
 let ws = null;
 let state = null;
 let retry = 0;
@@ -68,12 +71,12 @@ function initHome() {
   $("btn-new").onclick = async () => {
     const res = await fetch("/api/new", { method: "POST" });
     const { kod } = await res.json();
-    location.search = "?t=" + kod;
+    location.search = "?t=" + kod + sufiksTestu;
   };
   $("form-join").onsubmit = (e) => {
     e.preventDefault();
     const c = $("join-code").value.trim().toUpperCase();
-    if (/^[A-Z]{4}$/.test(c)) location.search = "?t=" + c;
+    if (/^[A-Z]{4}$/.test(c)) location.search = "?t=" + c + sufiksTestu;
     else toast("Kod ma 4 litery");
   };
 }
@@ -162,6 +165,9 @@ function render() {
   $("scenario").value = state.scenariusz;
   $("scenario").disabled = !isHost;
   $("btn-start").disabled = !isHost || !full;
+  $("test-wrap").hidden = !(trybTestowy && isHost);
+  $("test-toggle").checked = Boolean(state.testowy);
+  $("test-badge").hidden = !state.testowy;
   $("host-note").textContent = isHost
     ? full ? "Wszyscy są. Możesz startować." : "Czekamy na czterech graczy."
     : "Scenariusz i start wybiera gospodarz (miejsce 1).";
@@ -180,6 +186,7 @@ function initLobby() {
   };
   $("scenario").onchange = (e) => send({ typ: "scenariusz", scenariusz: e.target.value });
   $("btn-start").onclick = () => send({ typ: "start" });
+  $("test-toggle").onchange = (e) => send({ typ: "testowy", wlaczony: e.target.checked });
   show("lobby");
   connect();
 }

@@ -3,7 +3,7 @@
 const KOLUMNY = [
   "czas", "stol", "urzadzenie", "wersja_zasad", "scenariusz", "numer_partii", "wygral", "wynik",
   "miejsce_w_rankingu", "ludzie", "boty", "dlugosc_partii_s", "pominieta", "doswiadczenie", "ocena",
-  "ponownie", "tempo", "zrozumienie", "wplyw", "niejasne", "najlepsze", "zmiana", "dodatek",
+  "ponownie", "tempo", "zrozumienie", "wplyw", "niejasne", "najlepsze", "zmiana", "dodatek", "testowy",
 ];
 
 export function wierszAnkiety(rekord, stol) {
@@ -15,7 +15,7 @@ export function wierszAnkiety(rekord, stol) {
     rekord.dlugoscPartiiMs == null ? null : Math.round(rekord.dlugoscPartiiMs / 1000),
     rekord.pominieta ? 1 : 0, o.doswiadczenie ?? null, o.ocena ?? null, o.ponownie ?? null, o.tempo ?? null,
     o.zrozumienie ?? null, o.wplyw ?? null, o.niejasne ? o.niejasne.join(",") : null,
-    o.najlepsze ?? null, o.zmiana ?? null, o.dodatek ?? null,
+    o.najlepsze ?? null, o.zmiana ?? null, o.dodatek ?? null, rekord.testowy ? 1 : 0,
   ];
 }
 

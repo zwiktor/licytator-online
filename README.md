@@ -80,3 +80,7 @@ Durable Objects w planie Workers Free: 100 000 żądań dziennie, wiadomości We
 ## Ankiety
 
 Po każdej partii gracze mogą wypełnić krótką ankietę. Odpowiedzi trafiają do bazy Cloudflare D1 (`licytator`). Pobierzesz je jako CSV: Actions → „Eksport ankiet” → Run workflow. Szczegóły są w `docs/zasady-online.md`.
+
+## Stół testowy
+
+Dopisz `?test=1` do adresu gry i w lobby zaznacz „Stół testowy”. Gospodarz dostaje wtedy skróty: „Dalej”, „Do rundy 2/3” i „Zakończ partię”. Szczegóły są w `docs/zasady-online.md`.
