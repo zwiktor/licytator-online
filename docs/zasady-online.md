@@ -103,4 +103,4 @@ Decyzje Wiktora z 18.12.2026. Testy: `test/domain/tryb-testowy.test.js`.
 - Boty zostają przy ofertach 100–300 zł co 50.
 - Starszy ekran wysyłający „przebij” bez kwoty przebicia dostaje +50 zł.
 - Wersja zasad zapisywana w ankiecie: 6.
-- Otwarte: stół testowy przy skrótach pomijających licytację nadal przypisuje kartę za 50 zł (czeka na decyzję Wiktora).
+- Stół testowy: skróty pomijające licytację nadal przypisują kartę za 50 zł (decyzja Wiktora z 19.12.2026).
