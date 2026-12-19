@@ -28,6 +28,22 @@ Po każdej licytacji przez 3 s widać wynik (kto wygrał, za ile, efekty), potem
 - Każda przyjęta oferta odnawia timer do 10 s. Gdy timer dojdzie do zera, kartę bierze prowadzący i płaci bankowi. Karta bez ofert wychodzi z gry.
 - Serwer rozlicza oferty w kolejności przyjęcia; spóźniony alarm rozlicza tylko zaległą licytację, kolejny etap dostaje pełny czas.
 
+### Przebicia +10 / +20 / +50 zł (zatwierdzone 19.12.2026, czeka na wdrożenie)
+
+Decyzja Wiktora z prac nad interfejsem: zamiast jednego przycisku „Przebij” (+50 zł) gracz ma trzy przyciski: **+10 zł, +20 zł i +50 zł**. Scenariusze: `test/domain/przebicia.test.js` (na razie `doZrobienia`). Do czasu wdrożenia obowiązuje zasada wyżej.
+
+Zostaje bez zmian: nie przebija się własnej oferty, oferta nie może przekroczyć gotówki, każda przyjęta oferta odnawia timer do 10 s, przy równoczesnych ofertach druga jest odrzucona.
+
+Wątpliwości do rozstrzygnięcia przed kodem (bramka 1):
+1. Krok kwot: wielokrotności 10 zamiast 50? (`KROK_KWOTY`, `MIN_PODBICIE` w `src/domain/dane/zasady.js`).
+2. Pierwsza oferta na kartę: czy to kwota z klikniętego przycisku (10, 20 albo 50 zł), czy zostaje cena wywoławcza 50 zł?
+3. Dogrywka: od kwoty remisowej + wybrane przebicie (10, 20 lub 50)?
+4. Runda 2 (oferty w ciemno): oferty co 10 zł i minimum 10 zł? Wtedy próg „mogą złożyć ofertę” spada z 50 do 10 zł.
+5. Boty: zostają przy ofertach 100–300 zł co 50?
+6. Stół testowy: pusta licytacja nadal kosztuje 50 zł?
+7. Wersja pudełkowa (monety 50 i 100): zmiana tylko online czy też przy stole?
+8. Ankieta zapisuje wersję zasad – czy podbić numer wersji po wdrożeniu?
+
 ## Oferty w ciemno (runda 2)
 
 - Każdy składa jedną ostateczną ofertę (od 50 zł do swojej gotówki, co 50). Przed ujawnieniem widać tylko, kto już złożył.
