@@ -22,18 +22,18 @@ Po każdej licytacji przez 3 s widać wynik (kto wygrał, za ile, efekty), potem
 
 ## Licytacja jawna (rundy 1 i 3, dogrywka)
 
-- Jedyny przycisk to **„Przebij”**: cena + 50 zł; pierwsza oferta to 50 zł, w dogrywce kwota remisowa + 50.
+- Trzy przyciski przebicia: **+10, +20 i +50 zł** od ceny. Pierwsza oferta na kartę to kwota z klikniętego przycisku (10, 20 albo 50 zł). W dogrywce przebicie liczy się od kwoty remisowej; kto przebije, ten prowadzi (`przebicia.test.js`). Decyzje Wiktora z 19.12.2026.
 - Gdy ktoś przebił szybciej, oferta jest odrzucana komunikatem „Ktoś Cię uprzedził” (`uwagi-z-testow.test.js`).
-- Kwoty są wielokrotnościami 50, oferta nie może przekroczyć gotówki, nie przebija się własnej oferty.
+- Kwoty są wielokrotnościami 10, najniższa oferta to 10 zł, oferta nie może przekroczyć gotówki, nie przebija się własnej oferty.
 - Każda przyjęta oferta odnawia timer do 10 s. Gdy timer dojdzie do zera, kartę bierze prowadzący i płaci bankowi. Karta bez ofert wychodzi z gry.
 - Serwer rozlicza oferty w kolejności przyjęcia; spóźniony alarm rozlicza tylko zaległą licytację, kolejny etap dostaje pełny czas.
 
 ## Oferty w ciemno (runda 2)
 
-- Każdy składa jedną ostateczną ofertę (od 50 zł do swojej gotówki, co 50). Przed ujawnieniem widać tylko, kto już złożył.
-- Ujawnienie po 30 s albo wcześniej, gdy oferty złożyli wszyscy, którzy mogą (niezablokowani, z co najmniej 50 zł – także offline) (`uwagi-z-testow.test.js`).
+- Każdy składa jedną ostateczną ofertę (od 10 zł do swojej gotówki, co 10). Przed ujawnieniem widać tylko, kto już złożył.
+- Ujawnienie po 30 s albo wcześniej, gdy oferty złożyli wszyscy, którzy mogą (niezablokowani, z co najmniej 10 zł – także offline) (`uwagi-z-testow.test.js`).
 - Najwyższa oferta wygrywa obie karty i płaci raz. Para bez ofert wychodzi z gry.
-- **Dogrywka** przy remisie najwyższych ofert: licytacja jawna tylko remisujących, od kwoty remisowej + 50, timer 10 s. Gdy nikt nie przebije, losowanie między remisującymi; zwycięzca płaci kwotę remisową.
+- **Dogrywka** przy remisie najwyższych ofert: licytacja jawna tylko remisujących, od kwoty remisowej + wybrane przebicie (10, 20 lub 50 zł), timer 10 s. Gdy nikt nie przebije, losowanie między remisującymi; zwycięzca płaci kwotę remisową.
 
 ## Bloker
 
@@ -96,3 +96,11 @@ Decyzje Wiktora z 18.12.2026. Testy: `test/domain/tryb-testowy.test.js`.
   - Efekty kart, dopłaty, rzut k6, punkt w meczu i ankieta działają normalnie.
   - Losowanie jest powtarzalne dla ziarna.
 - **Ankiety:** odpowiedzi ze stołu testowego mają w bazie `testowy = 1`.
+
+## Przebicia +10 / +20 / +50 zł – zmiana z 19.12.2026
+
+- Zastępuje jeden przycisk „Przebij” (+50 zł) i kwoty co 50 zł. Zmiana tylko w wersji online, wersja pudełkowa zostaje przy 50 zł.
+- Boty zostają przy ofertach 100–300 zł co 50.
+- Starszy ekran wysyłający „przebij” bez kwoty przebicia dostaje +50 zł.
+- Wersja zasad zapisywana w ankiecie: 6.
+- Otwarte: stół testowy przy skrótach pomijających licytację nadal przypisuje kartę za 50 zł (czeka na decyzję Wiktora).

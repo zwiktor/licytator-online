@@ -88,24 +88,24 @@ cecha("Runda 1: licytacja jawna", () => {
     oczekuj.deepEqual(s.widok("B").licytacja.najwyzsza, { gracz: G.A, kwota: 50 });
   });
 
-  // Zakładając: brak ofert  Gdy: A składa 40  Wtedy: odrzucona, ofert nadal brak
-  scenariusz("Oferta niższa niż cena wywoławcza 50 jest odrzucana", () => {
-    const s = zakladajac().oferta("A", 40);
+  // Zakładając: brak ofert  Gdy: A składa 5  Wtedy: odrzucona, ofert nadal brak
+  scenariusz("Oferta niższa niż 10 jest odrzucana", () => {
+    const s = zakladajac().oferta("A", 5);
     oczekuj.ok(s.blad);
     oczekuj.deepEqual(s.stan.licytacja.oferty, []);
   });
 
-  // Zakładając: najwyższa 200 (B)  Gdy: A podbija do 230  Wtedy: odrzucona, najwyższa nadal 200 (B)
-  scenariusz("Podbicie musi być wyższe o co najmniej 50", () => {
-    const s = zakladajac().oferta("B", 200).oferta("A", 230);
+  // Zakładając: najwyższa 200 (B)  Gdy: A składa 200  Wtedy: odrzucona, najwyższa nadal 200 (B)
+  scenariusz("Podbicie musi być wyższe o co najmniej 10", () => {
+    const s = zakladajac().oferta("B", 200).oferta("A", 200);
     oczekuj.ok(s.blad);
     oczekuj.deepEqual(s.widok("A").licytacja.najwyzsza, { gracz: G.B, kwota: 200 });
-    s.oferta("A", 250);
+    s.oferta("A", 210);
     oczekuj.equal(s.blad, null);
   });
 
-  // Zakładając: najwyższa 200 (B)  Gdy: A podbija do 275  Wtedy: odrzucona (wielokrotności 50)
-  scenariusz("Oferta musi być wielokrotnością 50", () => {
+  // Zakładając: najwyższa 200 (B)  Gdy: A podbija do 275  Wtedy: odrzucona (wielokrotności 10)
+  scenariusz("Oferta musi być wielokrotnością 10", () => {
     const s = zakladajac().oferta("B", 200).oferta("A", 275);
     oczekuj.ok(s.blad);
   });
@@ -169,7 +169,7 @@ cecha("Runda 1: timer i koniec licytacji", () => {
   // Zakładając: 300 (B) o t = 4 s; o t = 9 s A wysyła odrzuconą 320
   // Gdy: mija t = 14 s  Wtedy: licytacja się kończy
   scenariusz("Odrzucona oferta nie restartuje timera", () => {
-    const s = zakladajac().mija(4_000).oferta("B", 300).mija(5_000).oferta("A", 320);
+    const s = zakladajac().mija(4_000).oferta("B", 300).mija(5_000).oferta("A", 300);
     oczekuj.ok(s.blad);
     s.mija(5_000);
     oczekuj.equal(s.stan.licytacja, null);
