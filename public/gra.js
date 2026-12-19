@@ -179,8 +179,7 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   const moja = p.gracze[ja];
   const zablokowany = l.blokady.some((b) => b.kogo === ja);
   const prowadze = l.najwyzsza?.gracz === ja && !cenaWyzsza;
-  const pulap = l.cena ?? (l.rodzaj === "dogrywka" ? l.prog : null);
-  const minimum = pulap === null ? 50 : pulap + 50;
+  const podstawa = l.cena ?? (l.rodzaj === "dogrywka" ? l.prog : 0);
   const poza = l.rodzaj === "dogrywka" && !l.uczestnicy.includes(ja);
 
   const akcje = el("div", "akcje");
@@ -191,12 +190,18 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   } else if (prowadze) {
     akcje.append(el("div", "note", "Twoja oferta prowadzi."));
   } else {
-    // Jeden przycisk: +50 od najwyższej oferty. Serwer odrzuci, gdy ktoś był szybszy.
-    const b = el("button", "primary przebij", "Przebij");
-    b.disabled = minimum > moja.gotowka;
-    b.onclick = () => wyslij({ typ: "przebij", nad: l.cena });
-    akcje.append(b);
-    if (b.disabled) akcje.append(el("div", "note", "Nie masz gotówki na przebicie."));
+    // Trzy przyciski: +10 / +20 / +50 od najwyższej oferty. Serwer odrzuci, gdy ktoś był szybszy.
+    const przebicia = el("div", "row wrap przebicia");
+    let zadenNie = true;
+    for (const podbicie of [10, 20, 50]) {
+      const b = el("button", "primary przebij", `+${podbicie} zł`);
+      b.disabled = podstawa + podbicie > moja.gotowka;
+      if (!b.disabled) zadenNie = false;
+      b.onclick = () => wyslij({ typ: "przebij", nad: l.cena, podbicie });
+      przebicia.append(b);
+    }
+    akcje.append(przebicia);
+    if (zadenNie) akcje.append(el("div", "note", "Nie masz gotówki na przebicie."));
   }
 
   if (l.rodzaj === "jawna") akcje.append(przyciskBlokera(p, ja, imie, wyslij));
@@ -416,7 +421,7 @@ function rysujPrzygotowanie(p, ja, imie, wyslij) {
 }
 
 const OPISY_RUND = {
-  1: { tytul: "Runda 1: licytacja jawna", opis: "8 pojedynczych kart, jedna po drugiej. Przycisk „Przebij” podnosi najwyższą ofertę o 50 zł, a timer 10 s rusza od nowa po każdej ofercie." },
+  1: { tytul: "Runda 1: licytacja jawna", opis: "8 pojedynczych kart, jedna po drugiej. Przyciski +10, +20 i +50 zł podnoszą najwyższą ofertę, a timer 10 s rusza od nowa po każdej ofercie." },
   2: { tytul: "Runda 2: licytacja w ciemno", opis: "4 pary kart. Każdy składa jedną ofertę w ciemno – najwyższa wygrywa obie karty. Remis najwyższych ofert to dogrywka." },
   3: { tytul: "Runda 3: para z zakrytą kartą", opis: "4 pary, w każdej druga karta leży zakryta do końca licytacji. Licytacja jawna, jedna cena za całą parę." },
 };
@@ -463,7 +468,7 @@ function rysujOfertyWCiemno(p, ja, imie, wyslij, komunikat) {
     akcje.append(el("div", "note", "Jesteś zablokowany przy tej parze."));
   } else if (l.mojaOferta !== null) {
     akcje.append(el("div", "note", `Twoja oferta: ${zl(l.mojaOferta)} (ostateczna).`));
-  } else if (moja.gotowka < 50) {
+  } else if (moja.gotowka < 10) {
     akcje.append(el("div", "note", "Nie masz gotówki na ofertę."));
   } else {
     const form = el("form", "row");
@@ -471,8 +476,8 @@ function rysujOfertyWCiemno(p, ja, imie, wyslij, komunikat) {
     pole.id = "kwota";
     pole.type = "number";
     pole.inputMode = "numeric";
-    pole.step = "50";
-    pole.min = "50";
+    pole.step = "10";
+    pole.min = "10";
     pole.max = String(moja.gotowka);
     pole.placeholder = `Kwota (max ${moja.gotowka})`;
     const ok = el("button", "primary", "Zatwierdź ofertę");
@@ -485,7 +490,7 @@ function rysujOfertyWCiemno(p, ja, imie, wyslij, komunikat) {
       if (!confirm(`Złożyć ofertę ${zl(kwota)}? Nie można jej zmienić.`)) return;
       wyslij({ typ: "oferta", kwota });
     };
-    akcje.append(form, el("div", "note", "Jedna oferta na parę, co 50 zł. Remis najwyższych ofert = dogrywka."));
+    akcje.append(form, el("div", "note", "Jedna oferta na parę, co 10 zł. Remis najwyższych ofert = dogrywka."));
   }
   akcje.append(przyciskBlokera(p, ja, imie, wyslij));
   blok.append(akcje);

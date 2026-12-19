@@ -93,10 +93,10 @@ cecha("Runda 2: oferty w ciemno", () => {
     oczekuj.deepEqual(s.zdarzenia, [{ typ: "oferta-w-ciemno", gracz: G.A }]);
   });
 
-  scenariusz("Oferta w ciemno musi wynosić co najmniej 50 i być wielokrotnością 50", () => {
-    oczekuj.ok(runda2().oferta("A", 40).blad);
+  scenariusz("Oferta w ciemno musi wynosić co najmniej 10 i być wielokrotnością 10", () => {
+    oczekuj.ok(runda2().oferta("A", 5).blad);
     oczekuj.ok(runda2().oferta("A", 275).blad);
-    oczekuj.equal(runda2().oferta("A", 50).blad, null);
+    oczekuj.equal(runda2().oferta("A", 10).blad, null);
   });
 
   scenariusz("Oferta w ciemno nie może przekraczać gotówki gracza", () => {
@@ -229,11 +229,11 @@ cecha("Runda 2: dogrywka", () => {
     oczekuj.ok(remisBD().mija(3_000).oferta("A", 500).blad);
   });
 
-  scenariusz("Pierwsza oferta w dogrywce musi przebić kwotę remisową o co najmniej 50", () => {
+  scenariusz("Pierwsza oferta w dogrywce musi przebić kwotę remisową o co najmniej 10", () => {
     const s = remisBD().mija(3_000);
     oczekuj.ok(s.oferta("B", 450).blad);
-    oczekuj.ok(s.oferta("B", 480).blad);
-    oczekuj.equal(s.oferta("B", 500).blad, null);
+    oczekuj.ok(s.oferta("B", 455).blad);
+    oczekuj.equal(s.oferta("B", 460).blad, null);
   });
 
   scenariusz("Dogrywka toczy się jak licytacja jawna, a zwycięzca płaci ostatnią ofertę", () => {

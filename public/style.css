@@ -184,7 +184,7 @@ button.blokuj { background: #D9622B; color: #fff; }
 .gwiazdki { letter-spacing: 0.15em; }
 
 /* ---------- Przebij, gotowość, komunikat rundy ---------- */
-button.przebij { min-height: 64px; font-size: 1.3rem; letter-spacing: 0.03em; }
+button.przebij { min-height: 64px; font-size: 1.3rem; letter-spacing: 0.03em; flex: 1 1 0; min-width: 88px; }
 .przerwa h2 { font-size: 1.35rem; }
 .doplata { font-weight: 800; color: var(--ok); font-size: 1.1rem; }
 .oferta .note.pelna { grid-column: 1 / -1; margin: 0; }

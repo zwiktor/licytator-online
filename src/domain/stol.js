@@ -6,7 +6,7 @@ import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "./parti
 import { generator } from "./losowosc.js";
 import { SCENARIUSZE } from "./dane/scenariusze.js";
 import { sprawdzOdpowiedzi, oczyscUrzadzenie } from "./ankieta.js";
-import { WYGRANE_DO_MECZU, MAKS_PARTII, CENA_WYWOLAWCZA } from "./dane/zasady.js";
+import { WYGRANE_DO_MECZU, MAKS_PARTII, KWOTA_PUSTEJ_LICYTACJI_TESTOWEJ } from "./dane/zasady.js";
 
 // Bot (podstawowy, do testów): na każdą kartę (R1) i parę (R2) jedna losowa oferta
 // 100–300 co 50, złożona 1–4 s po odkryciu. W R2 przycięta do gotówki. Nie blokuje,
@@ -20,7 +20,7 @@ const SKROTY_TESTOWE = new Set(["test-dalej", "test-runda", "test-koniec"]);
 const MAKS_KROKOW_TESTU = 500;
 
 // Podbijamy przy każdej zmianie kształtu zapisanego stanu.
-export const WERSJA_STANU = 5; // 3: runda 3 i koniec partii; 4: mecz; 5: gotowość i przerwy
+export const WERSJA_STANU = 6; // 3: runda 3 i koniec partii; 4: mecz; 5: gotowość i przerwy; 6: przebicia +10/+20/+50, kwoty co 10
 
 export function nowyStanStolu() {
   return { wersja: WERSJA_STANU, lobby: nowyStol(), partia: null, mecz: null };
@@ -330,7 +330,7 @@ function krokTestowy(stan, teraz, losuj) {
       [kolejnosc[i], kolejnosc[j]] = [kolejnosc[j], kolejnosc[i]];
     }
     for (const g of kolejnosc) {
-      const w = akcjaPartii(s.partia, g, { typ: "oferta", kwota: CENA_WYWOLAWCZA }, teraz);
+      const w = akcjaPartii(s.partia, g, { typ: "oferta", kwota: KWOTA_PUSTEJ_LICYTACJI_TESTOWEJ }, teraz);
       if (!w.blad) {
         s = { ...s, partia: w.stan };
         zdarzenia.push(...w.zdarzenia);
