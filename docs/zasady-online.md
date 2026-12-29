@@ -1,6 +1,6 @@
 # Zasady w wersji online
 
-Stan na 16 grudnia 2026. Zasady wersji pudełkowej (instrukcja) uzupełnione o decyzje Wiktora dla wersji online. Każda zasada ma scenariusz w `test/domain/` – nazwa pliku w nawiasie.
+Stan na 30 grudnia 2026. Zasady wersji pudełkowej (instrukcja) uzupełnione o decyzje Wiktora dla wersji online. Każda zasada ma scenariusz w `test/domain/` – nazwa pliku w nawiasie.
 
 ## Stół i mecz
 
