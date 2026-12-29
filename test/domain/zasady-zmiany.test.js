@@ -2,6 +2,8 @@
 // 1. Blokada prowadzącego: zablokowany nie licytuje dalej, ale jego oferta zostaje w mocy.
 // 2. Pokazywanie kart wiedzy innym graczom na razie wyłączone.
 // 3. Gracz widzi, z kim dzieli wspólną kartę wiedzy.
+// 4. Bufor 1 s: przebicie w ciągu 1 s od zmiany ceny jest odrzucane komunikatem „Ktoś Cię uprzedził”
+//    (gracz nie zapłaci więcej, niż widział na przycisku).
 // Wszystko jako doZrobienia: czeka na bramkę 1. Przy wdrożeniu trzeba zmienić scenariusze,
 // które opisują starą zasadę (lista w opisie PR).
 
@@ -43,5 +45,20 @@ cecha("Wiedza: wspólnik wspólnej karty", () => {
   );
   doZrobienia(
     "Zakładając widok B, wtedy B widzi tylko swojego wspólnika, a nie to, kto dzieli wspólną kartę z kim wśród pozostałych"
+  );
+});
+
+cecha("Licytacja: bufor 1 s po zmianie ceny", () => {
+  doZrobienia(
+    "Zakładając, że B przebił 0,6 s temu, gdy A przebija, wtedy A dostaje „Ktoś Cię uprzedził”, a cena się nie zmienia"
+  );
+  doZrobienia(
+    "Zakładając, że B przebił 1,2 s temu, gdy A przebija nad aktualną ceną, wtedy oferta A jest przyjęta"
+  );
+  doZrobienia(
+    "Zakładając bufor po przebiciu, wtedy widok podaje, do kiedy trwa bufor, żeby ekran mógł przygasić przyciski na 1 s"
+  );
+  doZrobienia(
+    "Zakładając, że cena zmieniła się przez blokadę prowadzącego, wtedy bufor 1 s też obowiązuje"
   );
 });

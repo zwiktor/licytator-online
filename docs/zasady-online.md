@@ -24,6 +24,7 @@ Po każdej licytacji przez 3 s widać wynik (kto wygrał, za ile, efekty), potem
 
 - Jedyny przycisk to **„Przebij”**: cena + 50 zł; pierwsza oferta to 50 zł, w dogrywce kwota remisowa + 50.
 - Gdy ktoś przebił szybciej, oferta jest odrzucana komunikatem „Ktoś Cię uprzedził” (`uwagi-z-testow.test.js`).
+- **Bufor 1 s** (decyzja 30.12.2026): przez 1 s po każdej zmianie ceny przebicie jest odrzucane tym samym komunikatem, a ekran przygasza przyciski z nową ceną. Gracz nie zapłaci więcej, niż widział (`zasady-zmiany.test.js`).
 - Kwoty są wielokrotnościami 50, oferta nie może przekroczyć gotówki, nie przebija się własnej oferty.
 - Każda przyjęta oferta odnawia timer do 10 s. Gdy timer dojdzie do zera, kartę bierze prowadzący i płaci bankowi. Karta bez ofert wychodzi z gry.
 - Serwer rozlicza oferty w kolejności przyjęcia; spóźniony alarm rozlicza tylko zaległą licytację, kolejny etap dostaje pełny czas.
