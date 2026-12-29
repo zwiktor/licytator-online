@@ -4,9 +4,9 @@ Decyzja 30.12.2026: pierwsza wersja ma karty bez obrazków. Szablon jest gotowy 
 
 ## Wymiary
 
-Baza 378×528 (proporcja 5:7), promień 18, złota obwódka 8 px (`akcent.zloto`) – karta zawsze odcina się od stołu. Skale w grze: 16:9 0,55 (runda 1) i 0,55 (pary); pion 0,36; poziom 0,4 / 0,28.
+Baza 378×528 (proporcja 5:7), promień 18, złota obwódka 8 px (`akcent.zloto`) – karta zawsze odcina się od stołu. Skale w grze: 16:9 – 0,55 (wariant pełny); pion – 0,36 i poziom – 0,4 / 0,34 / 0,28 (wariant kompaktowy).
 
-## Wariant pełny (skala ≥ 0,4)
+## Wariant pełny (skala ≥ 0,45)
 
 | Strefa (y w bazie) | Wypełnienie | Treść |
 |---|---|---|
@@ -16,7 +16,7 @@ Baza 378×528 (proporcja 5:7), promień 18, złota obwódka 8 px (`akcent.zloto`
 | pole ilustracji do 410 | `ciemny` z obwódką 3 px `kolor` | na razie symbol kategorii, krycie 55% |
 | pole opisu 420–510 | `jasny` | nazwa kategorii i krótki efekt („bonus na koniec gry”), Nunito Sans 800 |
 
-## Wariant kompaktowy (skala < 0,4: telefony, małe karty)
+## Wariant kompaktowy (skala < 0,45: telefony, małe karty)
 
 Pasek z symbolem + jedno duże pole `jasny` z samą nazwą (≤ 11 znaków w linii). Bez pola ilustracji i opisu.
 

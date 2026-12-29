@@ -10,7 +10,7 @@ Stan na 30.12.2026. Ten folder to wszystko, czego potrzeba, żeby przebudować k
 | Ruch, dźwięk, panele, skróty klawiszowe | prototyp animacji: https://claude.ai/artifact/17Bw5qGmtXKZR3xDTcALVg |
 | Wygląd elementów w każdym stanie | stany interfejsu: https://claude.ai/artifact/LogwwR2LnNSxY13MNFxEh4 |
 | Zasady i uzasadnienia (paleta, typografia, komponenty) | projekt Claude: `claude/licytator-design-system.md` |
-| Zasady gry | `docs/zasady-online.md` (wygrywa nad designem) |
+| Zasady gry | `docs/zasady-online.md` **po scaleniu PR #14 (przebicia +10/+20/+50) i PR #16 (Bloker, wiedza, bufor 1 s)** – wygrywa nad designem. Do czasu scalenia obowiązują opisy z tych PR-ów |
 
 Gdy mockup i ten folder się różnią, wygrywa ten folder (jest nowszy z definicji: zmiana designu = zmiana tutaj).
 
@@ -24,7 +24,7 @@ Gdy mockup i ten folder się różnią, wygrywa ten folder (jest nowszy z defini
 | Plik | Zawartość |
 |---|---|
 | `tokeny.json` | kolory, typografia, odstępy, promienie, rozmiary celów, czasy animacji – jedyne źródło liczb dla CSS |
-| `teksty.json` | wszystkie napisy interfejsu z kluczami (pl); zmienne w `{nawiasach}` |
+| `teksty.json` | wszystkie napisy interfejsu z kluczami (pl); zmienne w `{nawiasach}`; formy neutralne płciowo. Sprawdzone skryptem: każdy z 587 napisów mockupu (iteracja 7) ma klucz albo jest daną (nazwa karty, kategorii, pseudonim) |
 | `ekrany.md` | lista ekranów i stanów: co widać, skąd dane (pola widoku serwera), czego jeszcze brakuje w serwerze |
 | `komponenty.md` | komponenty z wariantami i stanami, wymiary w trzech układach |
 | `karta.md` | szablon karty bez ilustracji, wariant pełny i kompaktowy, rewers, karta Blokera |

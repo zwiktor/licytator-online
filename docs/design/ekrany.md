@@ -27,7 +27,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Za mało gotówki | przebicie ponad saldo nieaktywne „brak gotówki” | `gracze[ty].gotowka` vs `cena` |
 | Wybór celu Blokera | cele ze złotą przerywaną obwódką, przebicia wstrzymane, czas biegnie, „Anuluj” | tylko klient + `blokady` (kto już zablokowany) |
 | Blokada prowadzącego | zablokowany szary z kłódką, jego dymek złoty, „Oferta X zostaje w mocy”, timer 10 s | `blokady`, `najwyzsza`; **zasada w PR #16** |
-| Blokada na Tobie | Twoja plakietka z kłódką, „Zablokował(a) Cię X. Nie licytujesz tej karty.” | `blokady` |
+| Blokada na Tobie | Twoja plakietka z kłódką, „Blokada na Tobie: X. Nie licytujesz tej karty.” | `blokady` |
 | Inny gracz offline | szara plakietka, znacznik „offline” | `miejsca[].online` |
 | Brak połączenia (własne) | bez okna: „Brak połączenia · łączę…”, „Twoje miejsce czeka”, przyciski nieaktywne | stan WebSocket |
 | Panele: Wiedza, efekt („i”), karty gracza, Gra i ustawienia | panel z lewej (16:9, poziom) / arkusz od dołu (pion); cena, czas, przebicia i Bloker zostają widoczne | `mojaWiedza`, `gracze[k].kolekcja`, `scenariusz` |
@@ -52,7 +52,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 |---|---|---|
 | Rzut kostką (3 s) | kostka, „jeden rzut dla wszystkich”, Twoje Unikaty | `wynikKoncowy` (kostka) |
 | Koniec partii (gospodarz / gracz) | tabela 4 kolumn, „Szczegóły bonusów”, „Karty i ceny”, „Wartości kart”, „Następna partia” tylko gospodarz, **pasek ankiety pod tabelą** | `wynikKoncowy`, `mecz.wygrane`, `ankieta` |
-| Szczegóły bonusów | na koniec / w grze, per gracz | `wynikKoncowy` (premie), `historia` (efekty) |
+| Szczegóły bonusów | na koniec / w grze, per gracz | `wynikKoncowy` (premie); **brak**: efekty z gry we wpisach `historia` |
 | Karty i ceny | zakładka na gracza: runda, karty, zapłacono, wartość, różnica | `historia` + `tabelaWartosci` |
 | Wartości kart | 30 kart, Twoje podświetlone, odłożone nieoznaczone | `tabelaWartosci` |
 | Ankieta | pytania z `public/ankieta.js`, „Pomiń ankietę” | `ankieta` (status) |
@@ -64,3 +64,5 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 2. Koniec bufora 1 s w `licytacja` (PR #16).
 3. Komunikaty błędów dołączania (PR #15).
 4. Usunięcie `pokazanaWiedza` i akcji `pokaz-wiedze` (PR #16).
+5. Pole `efekty` we wpisie `historia` (dziś: runda, indeks, karty, zwycięzca, cena) – dla „Szczegółów bonusów · w grze”.
+6. Przebicia +10/+20/+50 i kwoty co 10 (PR #14) – wszystkie kwoty w mockupie zakładają ten PR.

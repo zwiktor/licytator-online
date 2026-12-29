@@ -1,10 +1,17 @@
 {
-  "$opis": "Napisy interfejsu (pl). Zmienne w {nawiasach}. Formy neutralne płciowo, chyba że klucz ma wariant _k (kobieta) / _m (mężczyzna) – wybór po płci z ustawień gracza; bez ustawienia forma neutralna.",
+  "$opis": "Napisy interfejsu (pl). Zmienne w {nawiasach}. Wszystkie formy są neutralne płciowo (gra nie zna płci gracza). Klient łamie długie zdania na linie sam; mockup pokazuje jedno z możliwych złamań.",
   "start": {
-    "tytul": "Licytator", "podtytul": "Aukcja kolekcji dla 4 graczy",
-    "pseudonim": "Twój pseudonim", "utworz": "Utwórz stół", "albo": "albo dołącz do stołu",
-    "kod": "Kod stołu (4 litery)", "kodPodpowiedz": "np. TUMI", "dolacz": "Dołącz",
-    "link": "Masz link od znajomego? Otwórz go, a kod wpisze się sam.", "ustawienia": "Ustawienia"
+    "tytul": "Licytator",
+    "podtytul": "Aukcja kolekcji dla 4 graczy",
+    "pseudonim": "Twój pseudonim",
+    "utworz": "Utwórz stół",
+    "albo": "albo dołącz do stołu",
+    "kod": "Kod stołu (4 litery)",
+    "kodPodpowiedz": "np. TUMI",
+    "dolacz": "Dołącz",
+    "link": "Masz link od znajomego? Otwórz go, a kod wpisze się sam.",
+    "ustawienia": "Ustawienia",
+    "linkKrotko": "Masz link? Otwórz go, a kod wpisze się sam."
   },
   "blad": {
     "kod": "Nie ma stołu o kodzie {kod}. Sprawdź kod.",
@@ -12,91 +19,399 @@
     "pseudonimPusty": "Wpisz pseudonim, 2–16 znaków.",
     "stolPelny": "Stół {kod} jest pełny.",
     "trwaPartia": "Na stole {kod} trwa partia.",
-    "polaczenie": "Nie udało się połączyć. Spróbuj ponownie."
+    "polaczenie": "Nie udało się połączyć. Spróbuj ponownie.",
+    "kodKrotko": "Nie ma stołu {kod}. Sprawdź kod.",
+    "kodBezRady": "Nie ma stołu o kodzie {kod}.",
+    "pelnyDlugi": "Stół {kod} jest pełny ({n} z 4 miejsc).",
+    "pelnyKrotko": "Stół {kod} jest pełny ({n} z 4).",
+    "pelnyRada": "Poproś o miejsce albo utwórz własny stół.",
+    "pelnyRadaKrotko": "Poproś o miejsce albo utwórz stół.",
+    "pseudonimZajetyKrotko": "„{nick}” jest już zajęty przy tym stole."
   },
   "ustawienia": {
-    "tytul": "Ustawienia", "pseudonim": "Pseudonim", "pseudonimInfo": "widoczny dla innych graczy",
-    "dzwiekIWibracje": "Dźwięk i wibracje", "dzwiek": "Dźwięk", "wibracje": "Wibracje (telefon)",
-    "rozmiar": "Rozmiar tekstu", "normalny": "Normalny", "duzy": "Duży",
-    "jezyk": "Język", "polski": "Polski", "inneWkrotce": "inne wkrótce",
-    "gotowe": "Gotowe", "odRazu": "Zmiany działają od razu."
+    "tytul": "Ustawienia",
+    "pseudonim": "Pseudonim",
+    "pseudonimInfo": "widoczny dla innych graczy",
+    "dzwiekIWibracje": "Dźwięk i wibracje",
+    "dzwiek": "Dźwięk",
+    "wibracje": "Wibracje (telefon)",
+    "rozmiar": "Rozmiar tekstu",
+    "normalny": "Normalny",
+    "duzy": "Duży",
+    "jezyk": "Język",
+    "polski": "Polski",
+    "inneWkrotce": "inne wkrótce",
+    "gotowe": "Gotowe",
+    "odRazu": "Zmiany działają od razu."
   },
   "lobby": {
-    "tytul": "Lobby · stół {kod}", "gospodarzInfo": "Jesteś gospodarzem: wybierz scenariusz, dosadź boty i rozpocznij.",
+    "tytul": "Lobby · stół {kod}",
+    "gospodarzInfo": "Jesteś gospodarzem: wybierz scenariusz, dosadź boty i rozpocznij.",
     "graczInfo": "Jesteś przy stole. Partię rozpoczyna gospodarz.",
-    "gospodarz": "gospodarz", "gracz": "gracz", "bot": "bot", "dodajBota": "+ Dodaj bota", "usunBota": "Usuń bota",
-    "scenariusz": "Scenariusz", "losowy": "Losowy", "stolTestowy": "Stół testowy (skróty dla gospodarza)",
-    "rozpocznij": "Rozpocznij partię", "brakujeGracza": "Potrzeba czterech graczy", "jakGrac": "Jak grać",
-    "kopiujLink": "Kopiuj link", "wyjdz": "Wyjdź"
+    "gospodarz": "gospodarz",
+    "gracz": "gracz",
+    "bot": "bot",
+    "dodajBota": "+ Dodaj bota",
+    "usunBota": "Usuń bota",
+    "scenariusz": "Scenariusz",
+    "losowy": "Losowy",
+    "stolTestowy": "Stół testowy (skróty dla gospodarza)",
+    "rozpocznij": "Rozpocznij partię",
+    "brakujeGracza": "Brakuje 1 gracza: dodaj bota albo poczekaj",
+    "jakGrac": "Jak grać",
+    "kopiujLink": "Kopiuj link",
+    "wyjdz": "Opuść stół",
+    "brakujeGraczy": "Brakuje {n} graczy: dodaj boty albo poczekaj",
+    "scenariuszWybiera": "Scenariusz (wybiera gospodarz)",
+    "czekamy": "Czekamy, aż {imie} rozpocznie partię…",
+    "czekamyKrotko": "Czekamy, aż {imie} rozpocznie…",
+    "wolne": "Wolne miejsce",
+    "scenariuszKrotko": "{nr} · {nazwa}",
+    "opisZNazwa": "{nazwa}: {opis}",
+    "opisy": {
+      "1": "Karty warte mniej niż gotówka graczy.",
+      "1krotko": "Karty tańsze niż gotówka."
+    }
   },
   "przygotowanie": {
-    "tytul": "Przygotowanie · stół {kod}", "info": "Obejrzyj karty wiedzy. Gra rusza, gdy wszyscy są gotowi.",
-    "scenariusz": "Scenariusz {nr} · {nazwa}", "start": "Na start każdy ma {kwota} zł i gotowego Blokera.",
-    "gotowe": "Gotowe", "gotoweOk": "Gotowe ✓", "cofnij": "dotknij ponownie, aby cofnąć",
-    "statusGotowe": "GOTOWE", "statusCzeka": "czeka", "kategorie": "Kategorie (dotknij: efekt)"
+    "tytul": "Przygotowanie · stół {kod}",
+    "info": "Obejrzyj karty wiedzy. Gra rusza, gdy wszyscy są gotowi.",
+    "scenariusz": "Scenariusz {nr} · {nazwa}",
+    "start": "Na start każdy ma {kwota} zł i gotowego Blokera.",
+    "gotowe": "Gotowe",
+    "gotoweOk": "Gotowe ✓",
+    "cofnij": "dotknij ponownie, aby cofnąć",
+    "statusGotowe": "GOTOWE",
+    "statusCzeka": "czeka",
+    "kategorie": "Kategorie (dotknij: efekt)",
+    "tytulKrotko": "Przygotowanie · {kod}",
+    "startKrotko": "Na start: {kwota} zł i gotowy Bloker."
   },
   "wiedza": {
-    "przycisk": "Wiedza", "tytul": "Twoja wiedza",
-    "specjalnosc": "Specjalność · {kategoria}", "tylkoTy": "znasz ją tylko Ty",
-    "wspolna": "Wspólna · {kategoria}", "wspolnik": "zna ją też {imie}",
-    "stopkaWspolnik": "Wspólną ({kategoria}) zna też {imie}.", "kafelekWspolnika": "W"
+    "przycisk": "Wiedza",
+    "tytul": "Twoja wiedza",
+    "specjalnosc": "Specjalność · {kategoria}",
+    "tylkoTy": "znasz ją tylko Ty",
+    "wspolna": "Wspólna · {kategoria}",
+    "wspolnik": "zna ją też {imie}",
+    "stopkaWspolnik": "Wspólną ({kategoria}) zna też {imie}.",
+    "kafelekWspolnika": "W"
   },
   "gra": {
-    "ustawienia": "Gra i ustawienia", "runda": "Runda {n} · {i}/{z}",
-    "przebieg1": "8 kart · jawnie · 10 s", "przebieg2": "4 pary · w ciemno · 30 s", "przebieg3": "4 pary · jedna zakryta",
-    "doplata": "Dopłata +{kwota} zł przed rundą 2 i 3.", "efekty": "Efekty kategorii"
+    "ustawienia": "Gra i ustawienia",
+    "runda": "Runda {n} · {i}/{z}",
+    "przebieg1": "8 kart · jawnie · 10 s",
+    "przebieg2": "4 pary · w ciemno · 30 s",
+    "przebieg3": "4 pary · jedna zakryta",
+    "doplata": "Dopłata +{kwota} zł przed rundą 2 i 3.",
+    "efekty": "Efekty kategorii",
+    "postep": "Runda {n} z {z} · karta {i} z {k}"
   },
   "licytacja": {
-    "przebij": "+{o} → {cena} zł", "przebijPion1": "+{o}", "przebijPion2": "→ {cena} zł",
-    "brakGotowki": "+{o} · brak gotówki", "cena": "{cena} zł · prowadzi {imie}", "prowadzisz": "{cena} zł · prowadzisz",
-    "brakOfert": "Brak ofert · zacznij", "uprzedzil": "Ktoś Cię uprzedził",
-    "sprzedane": "Sprzedane · {cena} zł", "dalej": "Dalej za {s} s",
-    "remis": "Remis {cena} zł · dogrywka", "pozaDogrywka": "poza dogrywką", "bezBlokad": "Bez blokad"
+    "przebij": "+{o} → {cena} zł",
+    "przebijPion1": "+{o}",
+    "przebijPion2": "→ {cena} zł",
+    "brakGotowki": "+{o} · brak gotówki",
+    "cena": "{cena} zł · prowadzi {imie}",
+    "prowadzisz": "{cena} zł · prowadzisz",
+    "brakOfert": "Brak ofert · zacznij",
+    "uprzedzil": "Ktoś Cię uprzedził",
+    "sprzedane": "Sprzedane · {cena} zł",
+    "dalej": "Dalej za {s} s",
+    "remis": "Remis {cena} zł · dogrywka",
+    "pozaDogrywka": "poza dogrywką",
+    "bezBlokad": "Bez blokad",
+    "remisKrotko": "Remis {cena} zł",
+    "remisBez": "Remis {cena} zł, bez przebicia",
+    "dogrywkaBez": "Dogrywka bez przebicia",
+    "placi": "Płaci {cena} zł",
+    "dalejKrotko": "dalej za {s} s",
+    "efektInkowie": "Inkowie: +{kwota} zł",
+    "efektOrient": "Orient: inni −{kwota} zł",
+    "wygrywaPareKwota": "{imie} wygrywa parę",
+    "prowadzi": "prowadzi {imie}"
   },
   "bloker": {
-    "przycisk": "Bloker", "uzyty": "Bloker użyty", "wybierz": "Wybierz gracza do blokady", "anuluj": "Anuluj",
-    "znacznik": "blokada: {imie}", "ofertaWMocy": "Oferta {imieDop} zostaje w mocy",
-    "zablokowalCie_m": "Zablokował Cię {imie}.", "zablokowalCie_k": "Zablokowała Cię {imie}.", "zablokowalCie": "Blokada: {imie}.",
-    "nieLicytujesz": "Nie licytujesz tej karty.", "r2NieLiczy": "W tej parze Twoja oferta się nie liczy.",
-    "r2Czas": "czas biegnie bez zmian", "odnowiony": "Słowianie: Bloker znów gotowy"
+    "przycisk": "Bloker",
+    "uzyty": "Bloker użyty",
+    "wybierz": "Wybierz gracza do blokady",
+    "anuluj": "Anuluj",
+    "znacznik": "blokada: {imie}",
+    "ofertaWMocy": "{imie}: oferta zostaje w mocy",
+    "nieLicytujesz": "Nie licytujesz tej karty.",
+    "r2NieLiczy": "W tej parze Twoja oferta się nie liczy.",
+    "r2Czas": "czas biegnie bez zmian",
+    "odnowiony": "Słowianie: Bloker znów gotowy",
+    "naTobie": "Blokada na Tobie: {imie}.",
+    "naTobieKrotko": "Blokada na Tobie: {imie}. Nie licytujesz.",
+    "gotowy": "Bloker gotowy",
+    "ofertaWaznaKrotko": "{imie}: oferta ważna"
   },
   "ciemno": {
-    "limit": "W ciemno · max {kwota} zł", "zloz": "Złóż ofertę", "ostateczna": "Oferta jest ostateczna",
-    "wroc": "Wróć", "takZloz": "Tak, złóż", "zlozona": "Twoja oferta złożona", "statusZlozona": "złożona ✓",
-    "mysli": "myśli…", "czekamy": "Czekamy na: {imiona}", "ujawnienie": "Ujawnienie, gdy złożą wszyscy (max 30 s).",
-    "wygrywa": "{imie} wygrywa · płaci raz {cena} zł"
+    "limit": "W ciemno · max {kwota} zł",
+    "zloz": "Złóż ofertę",
+    "ostateczna": "Oferta jest ostateczna",
+    "wroc": "Wróć",
+    "takZloz": "Tak, złóż",
+    "zlozona": "Twoja oferta złożona",
+    "statusZlozona": "złożona ✓",
+    "mysli": "myśli…",
+    "czekamy": "Czekamy na: {imiona}",
+    "ujawnienie": "Ujawnienie, gdy złożą wszyscy (max 30 s).",
+    "wygrywa": "{imie} wygrywa · płaci raz {cena} zł",
+    "najwyzszaWygrywa": "Najwyższa oferta wygrywa parę",
+    "twojaNajwyzsza": "Twoja oferta {kwota} zł jest najwyższa",
+    "blokerR2": "Czas biegnie bez zmian. Oferta zablokowanego się nie liczy.",
+    "placiRaz": "płaci raz za parę"
   },
   "wynik": {
-    "wygrywa": "{imie} wygrywa", "wygrywaPare": "{imie} wygrywa parę", "zaKwote": "{karta} za {cena} zł",
-    "odkryta": "Odkryta karta: {karta}", "paraWychodzi": "Para wychodzi z gry", "brakOfert": "Brak ofert",
-    "nikt": "Nikt nie licytował", "kartaWychodzi": "{karta} wychodzi z gry", "losowanie": "Losowanie: {imie}",
-    "remisBez": "Remis {cena} zł, nikt nie przebił"
+    "wygrywa": "{imie} wygrywa",
+    "wygrywaPare": "{imie} wygrywa parę",
+    "zaKwote": "{karta} za {cena} zł",
+    "odkryta": "Odkryta karta: {karta}",
+    "paraWychodzi": "Para wychodzi z gry",
+    "brakOfert": "Brak ofert",
+    "nikt": "Nikt nie licytował",
+    "kartaWychodzi": "{karta} wychodzi z gry",
+    "losowanie": "Losowanie: {imie}",
+    "remisBez": "Remis {cena} zł, nikt nie przebił",
+    "odkrytaKrotko": "Odkryta: {karta}",
+    "odkrytaZnacznik": "odkryta"
   },
   "polaczenie": {
-    "brak": "Brak połączenia · łączę…", "miejsce": "Twoje miejsce czeka", "wrocilo": "Połączono · jesteś na swoim miejscu",
-    "offline": "offline"
+    "brak": "Brak połączenia · łączę…",
+    "miejsce": "Twoje miejsce czeka",
+    "wrocilo": "Połączono · jesteś na swoim miejscu",
+    "offline": "offline",
+    "miejsceDlugie": "Twoje miejsce czeka, gra toczy się dalej.",
+    "offlineDlugie": "offline · wróci na miejsce",
+    "lacze": "łączę ponownie…"
   },
   "komunikat": {
-    "koniecRundy": "Koniec rundy {n}", "doplata": "Dopłata: +{kwota} zł dla każdego gracza",
-    "runda2": "Runda 2: pary kart, oferty w ciemno", "runda3": "Runda 3: pary kart, druga zakryta",
-    "start": "Start za {s} s"
+    "koniecRundy": "Koniec rundy {n}",
+    "doplata": "Dopłata: +{kwota} zł dla każdego gracza",
+    "runda2": "Runda 2: pary kart, oferty w ciemno",
+    "runda3": "Runda 3: pary kart, druga zakryta",
+    "start": "Start za {s} s",
+    "remis": "Remis najwyższych ofert = dogrywka",
+    "czas": "Czas na ofertę: {s} s",
+    "runda2czas": "Runda 2: pary kart, oferty w ciemno, {s} s"
   },
   "koniec": {
-    "tytul": "Koniec partii · wygrywa {imie}", "gracz": "Gracz", "gotowka": "Gotówka", "wartosc": "Wartość kart",
-    "bonusy": "Bonusy", "suma": "Suma", "szczegoly": "Szczegóły bonusów", "kartyCeny": "Karty i ceny",
-    "wartosci": "Wartości kart", "nastepna": "Następna partia", "nastepnaInfo": "Następną partię rozpocznie gospodarz ({imie}).",
-    "mecz": "Mecz do 2 wygranych: {stan}", "kostka": "Rzut kostką Unikatów: {n}", "wrocDoWyniku": "Wróć do wyniku",
-    "roznicaInfo": "Różnica = wartość minus cena. Para to jeden zakup.", "wartosciInfo": "Podświetlone: Twoje karty. Karty odłożone nie są oznaczone."
+    "tytul": "Koniec partii · wygrywa {imie}",
+    "gracz": "Gracz",
+    "gotowka": "Gotówka",
+    "wartosc": "Wartość kart",
+    "bonusy": "Bonusy",
+    "suma": "Suma",
+    "szczegoly": "Szczegóły bonusów",
+    "kartyCeny": "Karty i ceny",
+    "wartosci": "Wartości kart",
+    "nastepna": "Następna partia",
+    "nastepnaInfo": "Następną partię rozpocznie gospodarz ({imie}).",
+    "mecz": "Mecz do 2 wygranych: {stan}",
+    "kostka": "Rzut kostką Unikatów: {n}",
+    "wrocDoWyniku": "Wróć do wyniku",
+    "roznicaInfo": "Różnica = wartość minus cena. Para to jeden zakup.",
+    "wartosciInfo": "Podświetlone: Twoje karty. Karty odłożone nie są oznaczone.",
+    "wygrywaKrotko": "Wygrywa {imie}",
+    "kartyCenyTytul": "Karty i ceny · partia {n}",
+    "zaplacono": "Zapłacono",
+    "razem": "Razem",
+    "razemPion": "Razem: {cena} zł → {wartosc} zł",
+    "zakup": "{runda} · {cena} zł → warte {wartosc} zł",
+    "roznicaDluga": "Różnica = wartość ze scenariusza minus cena. Para to jeden zakup.",
+    "wartosciTytul": "Wartości kart · scenariusz {nr}",
+    "wartosciKat": "{kategoria} · scenariusz {nr}",
+    "ikony": "Ikony przełączają kategorie.",
+    "bonusyPion": "Bonusy: {kwota} zł",
+    "nastepnaInfoKrotko": "Następną partię rozpocznie gospodarz."
   },
   "ankieta": {
-    "pasek": "Ankieta (1 min): Jak oceniasz tę partię?", "pomin": "Pomiń ankietę", "dalej": "Dalej",
-    "licznik": "pytania {od}–{do} z {z}", "nieobowiazkowe": "Pytania są nieobowiązkowe.",
-    "ponownie": "Zagrasz jeszcze raz?"
+    "pasek": "Ankieta (1 min): Jak oceniasz tę partię?",
+    "pomin": "Pomiń ankietę",
+    "dalej": "Dalej",
+    "licznik": "pytania {od}–{do} z {z}",
+    "nieobowiazkowe": "Pytania są nieobowiązkowe.",
+    "ponownie": "Zagrasz jeszcze raz?",
+    "nieobowiazkoweDlugie": "Wszystkie pytania są nieobowiązkowe. Odpowiedzi są anonimowe.",
+    "skala": "1 = bardzo słabo · 5 = bardzo dobrze",
+    "licznikPion": "pytanie {n} z {z}",
+    "odpowiedzi": {
+      "ocena": [
+        "Bardzo słabo",
+        "Słabo",
+        "Przeciętnie",
+        "Dobrze",
+        "Bardzo dobrze"
+      ],
+      "ponownie": [
+        "Na pewno nie",
+        "Raczej nie",
+        "Nie wiem",
+        "Raczej tak",
+        "Na pewno tak"
+      ]
+    },
+    "pominKrotko": "Pomiń",
+    "ocena": "Jak oceniasz tę partię?",
+    "tytul": "Ankieta po partii"
   },
   "mecz": {
-    "tytul": "Koniec meczu · wygrywa {imie}", "wspolna": "Koniec meczu · wspólna wygrana",
-    "nowy": "Nowy mecz", "wyjdz": "Wyjdź do startu", "nowyInfo": "Nowy mecz: ci sami gracze wracają do lobby."
+    "tytul": "Koniec meczu · wygrywa {imie}",
+    "wspolna": "Koniec meczu · wspólna wygrana",
+    "nowy": "Nowy mecz",
+    "wyjdz": "Wyjdź do startu",
+    "nowyInfo": "Nowy mecz: ci sami gracze wracają do lobby.",
+    "kolumny": [
+      "Partia",
+      "Scenariusz",
+      "Wygrał",
+      "Wynik zwycięzcy"
+    ],
+    "pierwsza": "{imie}: pierwsze 2 wygrane partie.",
+    "wspolnaInfo": "Druga wygrana w tej samej partii: {imiona}.",
+    "wygrane": "{n} wygrane",
+    "wygrana": "1 wygrana",
+    "wygranych": "{n} wygranych",
+    "partie": "Partie",
+    "remisWspolny": "{imiona} (remis)",
+    "wygrywaMecz": "Wygrywa {imie}: 2 wygrane partie",
+    "nowyKrotko": "Ci sami gracze wracają do lobby."
   },
-  "test": { "plakietka": "STÓŁ TESTOWY", "skroty": "Skróty", "dalej": "Dalej", "doR2": "Do rundy 2", "doR3": "Do rundy 3", "zakoncz": "Zakończ partię" },
-  "klawisze": { "plus10": "1", "plus20": "2", "plus50": "5", "bloker": "B", "wiedza": "W", "zamknij": "Esc" }
+  "test": {
+    "plakietka": "STÓŁ TESTOWY",
+    "skroty": "Skróty",
+    "dalej": "Dalej",
+    "doR2": "Do rundy 2",
+    "doR3": "Do rundy 3",
+    "zakoncz": "Zakończ partię",
+    "tylkoGospodarz": "tylko gospodarz",
+    "tytul": "Skróty testowe",
+    "pominiete": "Pominięte karty: losowy gracz płaci 50 zł.",
+    "pominieteKrotko": "Pominięte karty: losowy gracz, 50 zł.",
+    "tylko": "Tylko gospodarz, tylko na stole testowym.",
+    "tylkoKrotko": "Tylko gospodarz, stół testowy."
+  },
+  "klawisze": {
+    "plus10": "1",
+    "plus20": "2",
+    "plus50": "5",
+    "bloker": "B",
+    "wiedza": "W",
+    "zamknij": "Esc"
+  },
+  "jakGrac": {
+    "cel": [
+      "Cel",
+      "Zdobądź najwyższą sumę: gotówka + wartość kart + bonusy."
+    ],
+    "przebieg": [
+      "Przebieg",
+      "Runda 1: 8 kart, licytacja jawna. Runda 2: 4 pary, oferty w ciemno. Runda 3: 4 pary, jedna zakryta. Przed rundą 2 i 3: +500 zł."
+    ],
+    "licytacja": [
+      "Licytacja",
+      "Przebijaj o 10, 20 lub 50 zł. Każde przebicie daje 10 s, kartę bierze ostatnia oferta."
+    ],
+    "wiedza": [
+      "Wiedza",
+      "Znasz wartości kart swojej kategorii i jednej wspólnej. Reszta to blef i wyczucie."
+    ],
+    "bloker": [
+      "Bloker",
+      "Raz na partię wykluczasz gracza z bieżącej licytacji; jego oferta zostaje. Karta Słowian go odnawia."
+    ]
+  },
+  "efekt": {
+    "tytul": "Efekt: {kategoria}",
+    "opis": {
+      "egipt": "Bonus na koniec gry",
+      "inkowie": "Złoto od razu za kolejną kartę",
+      "slowianie": "Odświeżenie Blokera",
+      "polinezja": "Na koniec: stawka × Twoje karty",
+      "orient": "Inni gracze od razu tracą",
+      "unikaty": "Na koniec: kwota × rzut kostką"
+    },
+    "krotko": {
+      "egipt": "bonus na koniec gry",
+      "inkowie": "złoto od razu",
+      "slowianie": "odświeża Blokera",
+      "polinezja": "stawka × Twoje karty",
+      "orient": "inni od razu tracą",
+      "unikaty": "kwota × rzut kostką"
+    },
+    "masz": "masz {n} {karty}",
+    "niemasz": "nie masz jeszcze kart",
+    "naRazie": "na razie nie masz kart",
+    "daCi": "Ta karta da Ci +{kwota} zł na koniec gry.",
+    "liczyPo": "Bonus liczy się po rundzie 3.",
+    "wyplata": "Wypłata zaraz po wygraniu karty.",
+    "nieuzyty": "Gdy Bloker jest nieużyty, karta nic nie daje.",
+    "wszystkie": "Liczą się karty ze wszystkich kategorii.",
+    "mniej": "Kto ma mniej, traci wszystko, co ma.",
+    "rzut": "Jeden wspólny rzut kostką dla wszystkich.",
+    "wiersz": {
+      "karty1": "1 karta",
+      "karty24": "{n} karty",
+      "karty5": "5 kart",
+      "nta": "{n}. karta",
+      "kazda": "Każda wygrana karta",
+      "odwraca": "odwraca zużytego Blokera"
+    }
+  },
+  "kartyGracza": {
+    "tytul": "Karty gracza: {imie}",
+    "twoje": "Twoje karty",
+    "saldo": "Saldo {kwota} zł",
+    "blokerGotowy": "Bloker gotowy",
+    "blokerUzyty": "Bloker użyty",
+    "stopka": "Kwota to cena zakupu.",
+    "wspolna": "Wspólna wiedza z Tobą: {kategoria}."
+  },
+  "kostka": {
+    "tytul": "Rzut kostką Unikatów",
+    "wynik": "Wynik: {n}",
+    "wspolny": "Jeden wspólny rzut dla wszystkich",
+    "twoje": "Twoje Unikaty: {stawka} zł × {n} = +{kwota} zł",
+    "dalej": "Wynik partii za {s} s"
+  },
+  "bonusy": {
+    "tytul": "Szczegóły bonusów",
+    "wGotowce": "Efekty z gry są już w gotówce",
+    "gracz": "{imie} · bonusy {kwota} zł",
+    "naKoniec": "Na koniec: {lista}",
+    "wGrze": "W grze (już w gotówce): {lista}",
+    "egipt": "Egipt ({n} karty) +{kwota} zł",
+    "polinezja": "Polinezja ({n} karta) {stawka} zł × {karty} kart = +{kwota} zł",
+    "unikaty": "Unikaty ({n} karta) {stawka} zł × rzut {rzut} = +{kwota} zł",
+    "brak": "brak bonusów",
+    "wrocDoTabeli": "Wróć do tabeli",
+    "naKoniecKrotko": "{kategoria} ({n}): +{kwota}",
+    "stawkaKrotko": "{kategoria}: {stawka} × {n} = +{kwota}",
+    "stawkaKrotkoBez": "{kategoria}: +{kwota}",
+    "wGrzeKrotko": "W grze: {lista}",
+    "orientKrotko": "jej Orient −{a}, potem −{b} dla innych",
+    "inkowieKrotko": "Inkowie +{kwota}",
+    "orientyInnych": "Orienty innych −{kwota}",
+    "graczKrotko": "{imie} · {kwota} zł"
+  },
+  "$dane": "Nazwy kart, kategorii, scenariuszy i pseudonimy pochodzą z danych (src/domain/dane, lobby), nie z tego pliku. Wiersze złożone z kilku części łączy separator ' · ' (klucz wspolne.sep).",
+  "wspolne": {
+    "sep": " · ",
+    "plakietka": "{imie} · {kwota} zł",
+    "ty": "{imie} (ty)",
+    "kwota": "{kwota} zł",
+    "kartaKwota": "{karta}, {cena} zł",
+    "graczKwota": "{imie} · {cena} zł",
+    "efekt": "{kategoria}: {opis}",
+    "para": "{karta} + {karta2}"
+  },
+  "jakGracKrotko": {
+    "cel": "Najwyższa suma: gotówka + wartość kart + bonusy.",
+    "przebieg": "R1: 8 kart, jawnie. R2: 4 pary, w ciemno. R3: 4 pary, jedna zakryta. Przed R2 i R3: +500 zł.",
+    "licytacja": "Przebijaj o 10, 20, 50 zł. Przebicie daje 10 s, wygrywa ostatnia oferta.",
+    "wiedza": "Znasz wartości kart swojej kategorii i jednej wspólnej.",
+    "bloker": "Raz na partię wykluczasz gracza z bieżącej licytacji; jego oferta zostaje."
+  }
 }

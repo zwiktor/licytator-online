@@ -45,6 +45,10 @@ Pole tekstowe 48 px, etykieta 14 px nad polem; błąd: obwódka 3 px `stan.bloka
 
 Tylko komunikat przed rundą, rzut kostką, ustawienia startowe: `nakladka` + kremowy panel. Brak połączenia nie jest nakładką.
 
+## Ankieta
+
+Pasek pod tabelą wyników z pierwszym pytaniem (16:9 i telefon w poziomie: odpowiedzi słowami; pion: skala 1–5 z legendą „1 = bardzo słabo · 5 = bardzo dobrze”, bo słowa się nie mieszczą). Pierwsza odpowiedź otwiera kolejne pytania; „Pomiń ankietę” zawsze dostępne. Licznik liczy pytania widoczne dla gracza (9; 10, gdy jest pytanie o doświadczenie).
+
 ## Ruch i dźwięk
 
 Czasy w `tokeny.json → ruch`. Ruch nie blokuje przebijania. Ograniczenie ruchu tylko z ustawienia systemu. Dźwięk cudzego przebicia najwyżej co 300 ms; tykanie ostatnich 3 s tylko, gdy nie prowadzisz.
