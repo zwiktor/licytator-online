@@ -1,0 +1,50 @@
+# Komponenty
+
+Wymiary w px dla układów 16:9 (baza 960×540, skalowana) / poziom 844×390 / pion 390×844. Kolory to klucze z `tokeny.json`.
+
+## Przyciski
+
+| Wariant | Wygląd | Użycie |
+|---|---|---|
+| Główny | `akcent.akcja`, tekst `tekst.naPanelu`, obrys 3 px | +10, +20, „Złóż ofertę”, „Następna partia”, „Gotowe” |
+| +50 | `przycisk.plus50` (ciemne tło, złoty napis i obrys) | tylko +50 – inny niż +10/+20 i niż stan wybrany |
+| Drugorzędny | `przycisk.drugorzedny` | Wiedza, Jak grać, Anuluj, Wróć, Pomiń |
+| Wciśnięty / otwarty | `akcent.wcisniety`, tekst biały | otwarty panel, „Gotowe ✓”, wybrana odpowiedź |
+| Nieaktywny | `przycisk.nieaktywny`, powód w napisie („brak gotówki”, „Bez blokad”, „Bloker użyty”) | |
+| Bloker | drugorzędny z obrysem `bloker.obrys` i kłódką przed napisem | Bloker gotowy |
+
+Minimum 44×44, odstęp ≥ 8 px. Przebicia: 16:9 180×44 kolumna (+50 u góry), poziom 122×44 kolumna (+50 u góry), pion 112×56 rząd (+50 z lewej). Zawsze +10 najbliżej kciuka.
+
+Skróty (komputer): 1 = +10, 2 = +20, 5 = +50, B = Bloker (wybór celu), W = Wiedza, Esc = zamknij panel / anuluj wybór. Podpowiedź w `title`.
+
+## Gracz
+
+- **Postać:** stały kolor ubrania (Bartek niebieski, Celina czerwony, Dawid zielony, Ania fioletowy); szara przy blokadzie, offline, poza dogrywką, czekaniu w lobby.
+- **Plakietka:** imię · saldo; warianty: zwykła, zablokowana (`stan.blokada` 3 px + kłódka), cel Blokera (złota przerywana), wygrana (złota), offline (`wyszarzone`).
+- **Znacznik** pod plakietką (ciemna kapsuła 22 px): „blokada: [imię]”, „poza dogrywką”, „offline”.
+- **Kafelki** (26 px): najpierw **kafelek Blokera** (czerwona obwódka z kłódką = gotowy; szary przekreślony = użyty; złota obwódka = właśnie odnowiony), potem karty (symbol kategorii, liczba od 2), na końcu **„W”** przy wspólniku (przerywana obwódka). Zawijanie do 2 rzędów.
+- **Dymek oferty** 32 px: zwykły, najwyższa (złota obwódka), zanikający (1,5 s), status ciemny („złożona ✓”).
+
+## Strefa akcji
+
+Linia ceny 16 px nad przyciskami: „450 zł · prowadzi Bartek”, „… · prowadzisz”, „Brak ofert · zacznij”, „Remis 450 zł · dogrywka”, „Brak połączenia · łączę…”. Nad nią (14 px, złoty) komunikat chwilowy: „Ktoś Cię uprzedził”, „Oferta Bartka zostaje w mocy”, „Słowianie: Bloker znów gotowy”.
+
+Timer: 16:9 pierścień r 40; telefon pasek 8 px + sekundy. < 3 s `stan.ostrzezenieCzasu`, 0 s `stan.czasZero`.
+
+## Panele
+
+Jeden układ dla Wiedzy, efektu kategorii, kart gracza i „Gra i ustawienia”: tytuł Fraunces 20–22 + „×” w prawym górnym rogu, nagłówek dwuliniowy, kreska, wiersze „nazwa … kwota”, stopka 14 px. 16:9: z lewej x 16–360 od y 118; poziom: x 57–347 od y 96; pion: arkusz y 344–642. Nigdy nie zasłania ceny, czasu, przebić ani Blokera.
+
+Zakładki-ikony 44×44 z symbolem kategorii (wybrana: mocniejsza ramka, kreska pod spodem; ← → przełączają). Efekt otwarty z „Gra i ustawienia” ma strzałkę powrotu.
+
+## Pola
+
+Pole tekstowe 48 px, etykieta 14 px nad polem; błąd: obwódka 3 px `stan.blokada` + komunikat z „!” pod polem. Pole kwoty (runda 2) 20 px, obok −50 i −10. Pole wyboru: obszar 44×44, kwadrat 24 px.
+
+## Nakładki
+
+Tylko komunikat przed rundą, rzut kostką, ustawienia startowe: `nakladka` + kremowy panel. Brak połączenia nie jest nakładką.
+
+## Ruch i dźwięk
+
+Czasy w `tokeny.json → ruch`. Ruch nie blokuje przebijania. Ograniczenie ruchu tylko z ustawienia systemu. Dźwięk cudzego przebicia najwyżej co 300 ms; tykanie ostatnich 3 s tylko, gdy nie prowadzisz.
