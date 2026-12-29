@@ -11,7 +11,7 @@ Stan na 16 grudnia 2026. Zasady wersji pudełkowej (instrukcja) uzupełnione o d
 ## Przebieg partii
 
 1. **Rozdanie.** Talia 30 kart: 6 odłożonych, 8 na rundę 1, 4 pary na rundę 2, 4 pary na rundę 3 (kolejność z tasowania). Każdy dostaje 1000 zł, gotowego Blokera i 2 karty wiedzy jednego gracza ze scenariusza; przydział do miejsc jest losowy (`runda1.test.js`).
-2. **Przygotowanie.** Minuta na karty wiedzy. Przycisk „Gotowy”; gdy gotowi są wszyscy, gra rusza od razu. Boty są gotowe od razu. W tym czasie nie można licytować ani blokować, można pokazać kartę wiedzy (`uwagi-z-testow.test.js`, `runda2.test.js`).
+2. **Przygotowanie.** Minuta na karty wiedzy. Przycisk „Gotowy”; gdy gotowi są wszyscy, gra rusza od razu. Boty są gotowe od razu. W tym czasie nie można licytować ani blokować. Pokazywanie kart wiedzy innym graczom jest na razie wyłączone (decyzja 29.12.2026, `zasady-zmiany.test.js`).
 3. **Komunikat przed rundą (6 s).** Koniec poprzedniej rundy, dopłata 500 zł (przed rundami 2 i 3), opis następnej rundy. Po rundzie 3 od razu podsumowanie (`uwagi-z-testow.test.js`).
 4. **Runda 1.** 8 kart po kolei, licytacja jawna (`runda1.test.js`).
 5. **Runda 2.** 4 pary, oferty w ciemno, przy remisie dogrywka (`runda2.test.js`).
@@ -38,7 +38,7 @@ Po każdej licytacji przez 3 s widać wynik (kto wygrał, za ile, efekty), potem
 ## Bloker
 
 - Raz na partię wyklucza wybranego gracza z bieżącej licytacji. Nie można blokować siebie ani gracza, którego zablokował już ktoś inny („Ten gracz jest już zablokowany przez innego gracza”). Zablokowany nie licytuje i nie blokuje.
-- **Licytacja jawna:** blokada odnawia timer do 10 s i nie cofa licytacji – **cena zostaje**. Kolejna oferta musi przebić cenę. Gdy nikt nie przebije, kartę bierze najlepsza oferta niezablokowanego gracza za swoją kwotę; gdy takiej nie ma, karta wychodzi z gry (`bloker-cena.test.js`).
+- **Licytacja jawna:** blokada odnawia timer do 10 s. Zablokowany nie licytuje już w tej licytacji, ale **jego oferta zostaje w mocy**: jeśli prowadził i nikt go nie przebije, bierze kartę za swoją kwotę. Kolejna oferta musi przebić cenę (decyzja 29.12.2026, `zasady-zmiany.test.js`; zastępuje część `bloker-cena.test.js`). Czas biegnie też wtedy, gdy ktoś wybiera cel Blokera.
 - **Runda 2:** blokada tylko w czasie zbierania ofert, bez zmiany timera; oferta zablokowanego nie liczy się i nie jest ujawniana. W dogrywce blokować nie można.
 - Wygrana karta Słowian odnawia użytego Blokera (dwie karty Słowian naraz – jedno odnowienie). Nowa runda Blokera nie odnawia.
 
@@ -61,11 +61,11 @@ Gotówka + wartości zdobytych kart (tabela scenariusza) + premie. Przy równym 
 
 ## Informacja ukryta
 
-Gracz widzi tylko: swoje karty wiedzy i karty pokazane mu przez innych, odkryte karty, gotówkę i Blokery wszystkich. Do końca partii nie widać wartości pozostałych kart, kart odłożonych, nieodkrytych kart i zakrytej karty rundy 3, cudzych kwot w ciemno ani rzutu kostką. Tabela wartości 30 kart pojawia się po rundzie 3 (bez wskazania kart odłożonych).
+Gracz widzi tylko: swoje karty wiedzy i to, z kim dzieli wspólną kartę wiedzy, odkryte karty, gotówkę i Blokery wszystkich. Do końca partii nie widać wartości pozostałych kart, kart odłożonych, nieodkrytych kart i zakrytej karty rundy 3, cudzych kwot w ciemno ani rzutu kostką. Tabela wartości 30 kart pojawia się po rundzie 3 (bez wskazania kart odłożonych).
 
 ## Boty testowe
 
-Na każdą kartę i parę jedna losowa oferta 100–300 zł (co 50) po 1–4 s od odkrycia; w rundzie 2 przycięta do gotówki. Nie blokują, nie pokazują wiedzy, w dogrywce nie przebijają.
+Na każdą kartę i parę jedna losowa oferta 100–300 zł (co 50) po 1–4 s od odkrycia; w rundzie 2 przycięta do gotówki. Nie blokują i w dogrywce nie przebijają.
 
 ## Ankieta po partii
 
