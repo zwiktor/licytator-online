@@ -24,7 +24,7 @@ export function czyGospodarz(stan, token) {
 
 // Bez znaków sterujących i formatujących (np. odwracanie kierunku tekstu).
 function oczyscPseudonim(tekst) {
-  return String(tekst ?? "").replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
+  return (typeof tekst === "string" ? tekst : "").replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
 }
 
 function blad(stan, kod, komunikat) {

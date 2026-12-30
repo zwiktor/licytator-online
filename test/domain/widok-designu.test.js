@@ -189,7 +189,7 @@ cecha("Odpowiedź błędu z kodem", () => {
 
   scenariusz("Zakładając pseudonim pusty albo dłuższy niż 20 znaków, wtedy kod pseudonimPusty / pseudonimZaDlugi i tekst „Wpisz pseudonim (1–20 znaków).”", () => {
     const tekst = "Wpisz pseudonim (1–20 znaków).";
-    for (const [pseudonim, kod] of [["", "pseudonimPusty"], ["  \u202E ", "pseudonimPusty"], ["x".repeat(21), "pseudonimZaDlugi"]]) {
+    for (const [pseudonim, kod] of [["", "pseudonimPusty"], ["  \u202E ", "pseudonimPusty"], [{ toString: 1, valueOf: 1 }, "pseudonimPusty"], ["x".repeat(21), "pseudonimZaDlugi"]]) {
       const wynik = lobby([siada("a", 0, pseudonim)]);
       oczekuj.equal(wynik.kod, kod);
       oczekuj.equal(wynik.blad, tekst);
