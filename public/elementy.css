@@ -29,3 +29,52 @@
 .przycisk:focus-visible { outline: var(--fokus-obrys) solid var(--fokus-kolorNaStole); outline-offset: var(--fokus-odsuniecie); }
 .przycisk:has(> .ikona:only-child) { padding: 0; }
 .ikona { width: 24px; height: 24px; flex: none; }
+
+/* ---------- Nakładka: komunikat przed rundą ---------- */
+.nakladka {
+  position: absolute;
+  inset: 0;
+  z-index: var(--warstwa-nakladka);
+  display: grid;
+  place-items: center;
+  padding: var(--odstep-m);
+  background: color-mix(in srgb, var(--kolor-nakladka-kolor) calc(var(--kolor-nakladka-krycie) * 100%), transparent);
+}
+.nakladka-panel {
+  zoom: var(--k, 1);
+  width: min(460px, 100%);
+  box-sizing: border-box;
+  padding: var(--odstep-l) var(--odstep-m);
+  border: var(--rozmiar-obrys-panel) solid var(--kolor-obrys);
+  border-radius: var(--rozmiar-promien-panel);
+  background: var(--kolor-panel);
+  color: var(--kolor-tekst-naPanelu);
+  text-align: center;
+  font-weight: 700;
+}
+.przerwa-tytul { margin: 0 0 var(--odstep-s); font: 900 var(--typografia-tytul-px-komunikat) / 1.2 var(--typografia-tytul-rodzina); }
+.przerwa-linie { display: grid; gap: 4px; }
+.przerwa-start { margin-top: var(--odstep-m); font-weight: 800; font-size: 18px; color: var(--kolor-tekst-cieply); }
+
+/* ---------- Brak własnego połączenia ---------- */
+.rozlaczenie {
+  position: absolute;
+  inset: 0;
+  z-index: var(--warstwa-nakladka);
+  display: grid;
+  place-items: center;
+  padding: var(--odstep-m);
+  background: color-mix(in srgb, var(--kolor-nakladka-kolor) calc(var(--kolor-nakladka-krycie) * 100%), transparent);
+}
+.rozlaczenie-okno {
+  zoom: var(--k, 1);
+  width: min(420px, 100%);
+  padding: var(--odstep-m);
+  border: 4px solid var(--kolor-stan-blokada);
+  border-radius: var(--rozmiar-promien-panel);
+  background: var(--kolor-panel);
+  color: var(--kolor-tekst-naPanelu);
+  text-align: center;
+}
+.rozlaczenie-tytul { font: 900 22px / 1.3 var(--typografia-tytul-rodzina); }
+.rozlaczenie-stan { margin-top: var(--odstep-s); font-size: var(--typografia-etykieta-px); font-weight: 800; color: var(--kolor-tekst-cieply); }

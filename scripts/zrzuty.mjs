@@ -62,17 +62,19 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
 
   // Treść wysunięta poza przewijany panel jest dostępna po przewinięciu.
   const przewijane = (e) => {
-    const okno = e.closest(".panel-tresc");
+    const pelny = e.closest(".pelny");
+    if (pelny && !e.closest(".nakladka") && pelny.scrollHeight > pelny.clientHeight + 1 && prostokat(e).bottom > granice.dol) return true;
+    const okno = e.closest(".panel-tresc, .okno-tresc");
     return okno && okno !== e && (prostokat(e).bottom > prostokat(okno).bottom + 1 || prostokat(e).top < prostokat(okno).top - 1);
   };
   // Okno „Brak połączenia” zasłania wszystko celowo.
   const rozlaczony = document.querySelector(".rozlaczenie");
   // Treść: elementy z własnym tekstem, przyciski i wszystko na stole.
   // Pod nakładką (komunikat przed rundą) nic nie da się dotknąć ani przeczytać, więc liczy się tylko ona.
-  const nakladka = document.querySelector(".nakladka");
-  const podNakladka = (e) => Boolean(nakladka) && !e.closest(".nakladka");
+  const nakladka = [...document.querySelectorAll(".nakladka")].at(-1); // okno na oknie: liczy się górne
+  const podNakladka = (e) => Boolean(nakladka) && !nakladka.contains(e);
   const cenaWidoczna = Boolean(document.querySelector(".wynik-licytacji")); // w licytacji napis tylko dla czytnika
-  const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && prostokat(e).width > 0 && !przewijane(e) && !podNakladka(e) && !e.matches(".tylko-czytnik")
+  const widoczne = [...document.querySelectorAll(":is(.uklad, .pelny) *")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && prostokat(e).width > 0 && !przewijane(e) && !podNakladka(e) && !e.matches(".tylko-czytnik") && !e.closest(".start-karty")
     && (!e.closest(".strefa-cena") || cenaWidoczna));
   const zTekstem = widoczne.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
   // Panel może zasłonić to, co leży na stole (graczy, kartę, „i”), więc tych przycisków wtedy nie sprawdzamy.
@@ -95,7 +97,7 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
     if (parseFloat(getComputedStyle(e).fontSize) * (e.ownerSVGElement ? skala : 1) < 13.9) problemy.push(`${opis(e)} ma tekst poniżej 14 px`);
   }
   const strefaKomunikatu = document.querySelector(".strefa-komunikat");
-  if (strefaKomunikatu.scrollHeight > strefaKomunikatu.clientHeight + 1) problemy.push("komunikat się nie mieści");
+  if (strefaKomunikatu && strefaKomunikatu.scrollHeight > strefaKomunikatu.clientHeight + 1) problemy.push("komunikat się nie mieści");
   przyciski.forEach((a, i) => {
     const r = prostokat(a);
     if (r.width < CEL_MIN - E || r.height < CEL_MIN - E) problemy.push(`${opis(a)} ma ${Math.round(r.width)}×${Math.round(r.height)}, minimum ${CEL_MIN}×${CEL_MIN}`);
@@ -145,19 +147,26 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
     }
   }
   // Strefy tam, gdzie w mockupie: [ułamek szerokości, ułamek wysokości] środka strefy, od–do.
-  const MIEJSCA = {
-    pion: { naglowek: [0, 1, 0, 0.15], cena: [0, 1, 0.6, 0.85], czas: [0, 1, 0.65, 0.93], przebicia: [0, 1, 0.7, 0.95], bloker: [0, 1, 0.8, 1] },
-    poziom: { naglowek: [0, 0.5, 0, 0.3], bloker: [0, 0.25, 0.8, 1], cena: [0.75, 1, 0.15, 0.7], czas: [0.75, 1, 0.3, 0.95], przebicia: [0.75, 1, 0.55, 1] },
-    "16x9": { naglowek: [0, 0.3, 0, 0.2], czas: [0.8, 1, 0, 0.2], cena: [0.6, 1, 0.5, 0.85], przebicia: [0.75, 1, 0.65, 1], bloker: [0, 0.3, 0.85, 1] },
-  };
-  for (const [strefa, [x0, x1, y0, y1]] of Object.entries(MIEJSCA[document.querySelector(".uklad").dataset.uklad])) {
-    if (nakladka || (strefa === "cena" && !cenaWidoczna) || (strefa === "czas" && cenaWidoczna)) continue;
-    if (getComputedStyle(document.querySelector(`.strefa-${strefa}`)).display === "none") continue;
-    const r = prostokat(document.querySelector(`.strefa-${strefa}`));
-    const x = (r.left + r.width / 2) / innerWidth, y = (r.top + r.height / 2) / innerHeight;
-    if (x < x0 || x > x1 || y < y0 || y > y1) problemy.push(`strefa ${strefa} jest w złym miejscu (${Math.round(x * 100)}%, ${Math.round(y * 100)}%)`);
+  if (document.querySelector(".uklad")) {
+    const MIEJSCA = {
+      pion: { naglowek: [0, 1, 0, 0.15], cena: [0, 1, 0.6, 0.85], czas: [0, 1, 0.65, 0.93], przebicia: [0, 1, 0.7, 0.95], bloker: [0, 1, 0.8, 1] },
+      poziom: { naglowek: [0, 0.5, 0, 0.3], bloker: [0, 0.25, 0.8, 1], cena: [0.75, 1, 0.15, 0.7], czas: [0.75, 1, 0.3, 0.95], przebicia: [0.75, 1, 0.55, 1] },
+      "16x9": { naglowek: [0, 0.3, 0, 0.2], czas: [0.8, 1, 0, 0.2], cena: [0.6, 1, 0.5, 0.85], przebicia: [0.75, 1, 0.65, 1], bloker: [0, 0.3, 0.85, 1] },
+    };
+    for (const [strefa, [x0, x1, y0, y1]] of Object.entries(MIEJSCA[document.querySelector(".uklad").dataset.uklad])) {
+      if (nakladka || (strefa === "cena" && !cenaWidoczna) || (strefa === "czas" && cenaWidoczna)) continue;
+      if (getComputedStyle(document.querySelector(`.strefa-${strefa}`)).display === "none") continue;
+      const r = prostokat(document.querySelector(`.strefa-${strefa}`));
+      const x = (r.left + r.width / 2) / innerWidth, y = (r.top + r.height / 2) / innerHeight;
+      if (x < x0 || x > x1 || y < y0 || y > y1) problemy.push(`strefa ${strefa} jest w złym miejscu (${Math.round(x * 100)}%, ${Math.round(y * 100)}%)`);
+    }
   }
   const strona = document.documentElement;
+  // Ekrany bez stołu mogą się przewijać tylko na najmniejszych telefonach i przy tekście „Duży”.
+  const pelny = document.querySelector(".pelny");
+  const ciasno = innerHeight < (innerWidth > innerHeight ? 380 : 700) || strona.dataset.rozmiar === "duzy";
+  if (pelny && pelny.scrollWidth > pelny.clientWidth) problemy.push("ekran przewija się w bok");
+  if (pelny && !ciasno && pelny.scrollHeight > pelny.clientHeight + 1) problemy.push(`ekran się przewija o ${pelny.scrollHeight - pelny.clientHeight} px`);
   if (strona.scrollWidth > innerWidth || strona.scrollHeight > innerHeight) problemy.push("strona się przewija");
   return [...new Set(problemy)];
 }
@@ -190,7 +199,7 @@ async function zrobZrzuty(filtr) {
         await strona.waitForSelector("body[data-gotowe]", { timeout: 10_000 });
         // Przeglądarka na komputerze nie ma wycięcia: podajemy je tak, jak zrobiłby to telefon.
         await strona.evaluate((o) => {
-          for (const [bok, px] of Object.entries(o)) document.querySelector(".uklad").style.setProperty(`--obszar-${bok}`, `${px}px`);
+          for (const [bok, px] of Object.entries(o)) document.querySelector(".uklad, .pelny").style.setProperty(`--obszar-${bok}`, `${px}px`);
           return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         }, obszar);
         problemy.push(...await strona.evaluate(sprawdzEkran, { CEL_MIN, ODSTEP_MIN, MARGINES, obszar }));

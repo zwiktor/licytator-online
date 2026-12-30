@@ -8,6 +8,7 @@ import { rysujKarte } from "./karta.js";
 import { kafelkiPrzeciwnikow, maksRzedu, rozmiescStol, rzedyKafelkow } from "./stol-geometria.js";
 import { opiszStol, tekstBledu, PRZEBICIA } from "./stol-model.js";
 import { utworzUklad } from "./uklad.js";
+import { utworzRozlaczenie } from "./okno.js";
 import { utworzPanele } from "./panel.js";
 import { utworzOferte } from "./oferta.js";
 import { dzwiekZdarzen, graj } from "./dzwiek.js";
@@ -42,7 +43,6 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   let zegaryLosowania = [];
   let tyknieta = null; // ostatnio pokazana sekunda
   let zegarKomunikatu = null;
-  let zegarRozlaczenia = null;
 
   const uklad = utworzUklad(kontener, (nowe) => {
     okno = nowe;
@@ -147,10 +147,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   przerwa.setAttribute("role", "dialog");
   przerwa.setAttribute("aria-labelledby", przerwaTytul.id);
 
-  const rozlaczenieStan = el("div", "rozlaczenie-stan");
-  const rozlaczenie = el("div", "rozlaczenie",
-    el("div", "rozlaczenie-okno", el("div", "rozlaczenie-tytul", t("polaczenie.tytul")), el("div", null, t("polaczenie.opis")), rozlaczenieStan));
-  rozlaczenie.setAttribute("role", "alert");
+  const rozlaczenie = utworzRozlaczenie(ekran, t);
 
   // ---------- Akcje ----------
   const zostaloMs = (ms) => Math.max(0, ms - (performance.now() - odebrany));
@@ -679,9 +676,8 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       ekran.classList.toggle("rozlaczony", !jest);
       ustawBezczynnosc();
       panele.wstrzymaj(!jest);
-      clearInterval(zegarRozlaczenia);
       if (jest) {
-        rozlaczenie.remove();
+        rozlaczenie.ukryj();
         if (stan) tykaj();
         pokazKomunikat(t("polaczenie.wrocilo"));
         graj("wlasne");
@@ -691,17 +687,14 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       cancelAnimationFrame(klatka);
       czas.classList.remove("ostatnie");
       czas.classList.add("koniec");
-      const odswiez = () => (rozlaczenieStan.textContent = t("polaczenie.stan", { s: Math.round((performance.now() - odebrany) / 1000) }));
-      odswiez();
-      zegarRozlaczenia = setInterval(odswiez, 1_000);
-      ekran.append(rozlaczenie);
+      rozlaczenie.pokaz(odebrany);
     },
     usun() {
       document.removeEventListener("keydown", klawisz);
       cancelAnimationFrame(klatka);
       clearTimeout(zegarKomunikatu);
-      clearInterval(zegarRozlaczenia);
       zegaryLosowania.forEach(clearTimeout);
+      rozlaczenie.ukryj();
       uklad.usun();
     },
   };

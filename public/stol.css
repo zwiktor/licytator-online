@@ -239,29 +239,6 @@
 .wybor-celu .komunikat { color: var(--kolor-akcent-zloto); font-size: 16px; line-height: 20px; }
 .wybor-celu .strefa-bloker .ikona { display: none; }
 
-/* ---------- Brak własnego połączenia ---------- */
-.rozlaczenie {
-  position: absolute;
-  inset: 0;
-  z-index: var(--warstwa-nakladka);
-  display: grid;
-  place-items: center;
-  padding: var(--odstep-m);
-  background: color-mix(in srgb, var(--kolor-nakladka-kolor) calc(var(--kolor-nakladka-krycie) * 100%), transparent);
-}
-.rozlaczenie-okno {
-  zoom: var(--k, 1);
-  width: min(420px, 100%);
-  padding: var(--odstep-m);
-  border: 4px solid var(--kolor-stan-blokada);
-  border-radius: var(--rozmiar-promien-panel);
-  background: var(--kolor-panel);
-  color: var(--kolor-tekst-naPanelu);
-  text-align: center;
-}
-.rozlaczenie-tytul { font: 900 22px / 1.3 var(--typografia-tytul-rodzina); }
-.rozlaczenie-stan { margin-top: var(--odstep-s); font-size: var(--typografia-etykieta-px); font-weight: 800; color: var(--kolor-tekst-cieply); }
-
 /* ---------- Ruch (tokeny.ruch); przy ograniczeniu ruchu tylko stany końcowe ---------- */
 .zmiana-salda {
   zoom: var(--k, 1);
@@ -355,28 +332,8 @@
 [data-uklad="pion"].potwierdzam .strefa-glowna { grid-column: 1 / -1; grid-auto-columns: auto; grid-template-columns: 130px 1fr; }
 .potwierdzam .komunikat { color: var(--kolor-akcent-zloto); }
 
-/* ---------- Nakładka: komunikat przed rundą ---------- */
-.nakladka {
-  position: absolute;
-  inset: 0;
-  z-index: var(--warstwa-nakladka);
-  display: grid;
-  place-items: center;
-  padding: var(--odstep-m);
-  background: color-mix(in srgb, var(--kolor-nakladka-kolor) calc(var(--kolor-nakladka-krycie) * 100%), transparent);
-}
-.nakladka-panel {
-  zoom: var(--k, 1);
-  width: min(460px, 100%);
-  box-sizing: border-box;
-  padding: var(--odstep-l) var(--odstep-m);
-  border: var(--rozmiar-obrys-panel) solid var(--kolor-obrys);
-  border-radius: var(--rozmiar-promien-panel);
-  background: var(--kolor-panel);
-  color: var(--kolor-tekst-naPanelu);
-  text-align: center;
-  font-weight: 700;
-}
-.przerwa-tytul { margin: 0 0 var(--odstep-s); font: 900 var(--typografia-tytul-px-komunikat) / 1.2 var(--typografia-tytul-rodzina); }
-.przerwa-linie { display: grid; gap: 4px; }
-.przerwa-start { margin-top: var(--odstep-m); font-weight: 800; font-size: 18px; color: var(--kolor-tekst-cieply); }
+/* Tekst „Duży” na stole: napisy do 16 px rosną o 2 px, karty i przyciski zostają. */
+[data-rozmiar="duzy"] :is(.status-gracza, .komunikat, .linia-ceny, .cena-reszta, .oferta-zdanie) { font-size: calc(var(--typografia-etykieta-px) + 2px); }
+[data-rozmiar="duzy"] .komunikat { line-height: 20px; }
+[data-rozmiar="duzy"] .plakietka { font-size: calc(var(--typografia-plakietka-px) + 2px); }
+[data-rozmiar="duzy"] [data-uklad="pion"] .plakietka-saldo { font-size: calc(var(--typografia-plakietka-saldoPion) + 2px); }

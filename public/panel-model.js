@@ -4,7 +4,7 @@
 
 import { odmiana } from "./teksty.js";
 
-const KATEGORIE = ["egipt", "inkowie", "slowianie", "polinezja", "orient", "unikaty"];
+export const KATEGORIE = ["egipt", "inkowie", "slowianie", "polinezja", "orient", "unikaty"];
 const STOPKA_EFEKTU = { egipt: "liczyPo", inkowie: "wyplata", slowianie: "nieuzyty", polinezja: "wszystkie", orient: "mniej", unikaty: "rzut" };
 const KWOTA_EFEKTU = { egipt: "wspolne.kwota", inkowie: "efekt.wiersz.plus", polinezja: "efekt.wiersz.razyKarty", orient: "efekt.wiersz.minus", unikaty: "efekt.wiersz.razyRzut" };
 
@@ -13,7 +13,7 @@ export function opiszPanel(panel, stan, t) {
 }
 
 const nazwaKategorii = (t, kat) => t(`kategoria.mianownik.${kat}`);
-const naStole = (p) => (p.licytacja?.karty ?? []).filter((k) => !k.zakryta);
+const naStole = (p) => (p?.licytacja?.karty ?? []).filter((k) => !k.zakryta);
 
 const OPISY = {
   wiedza({ partia: p, miejsca }, t, { zakladka = 0 }) {
@@ -34,9 +34,9 @@ const OPISY = {
     };
   },
 
-  efekt({ partia: p, ty }, t, { kategoria, zGry }) {
-    const kwoty = p.scenariusz.efekty[kategoria];
-    const mam = p.gracze[ty]?.kolekcja.filter((k) => k.kategoria === kategoria).length ?? 0;
+  efekt({ partia: p, ty, efekty }, t, { kategoria, zGry }) {
+    const kwoty = (p?.scenariusz.efekty ?? efekty)[kategoria]; // w lobby nie ma jeszcze partii
+    const mam = p?.gracze[ty]?.kolekcja.filter((k) => k.kategoria === kategoria).length ?? 0;
     const zeStolu = naStole(p).filter((k) => k.kategoria === kategoria).length;
     const poWygranej = zeStolu ? mam + zeStolu : 0; // który wiersz da karta ze stołu
     const natychmiast = kategoria === "inkowie" || kategoria === "orient";
@@ -49,7 +49,7 @@ const OPISY = {
       glownyKrotko: t(`efekt.krotko.${kategoria}`),
       dodatkowy: ty < 0 ? null : mam
         ? t("efekt.masz", { n: mam, kartBiernik: odmiana(t, "kartaBiernik", mam), kategoriaDop: t(`kategoria.dopelniacz.${kategoria}`) })
-        : t("efekt.niemasz"),
+        : p && !p.przygotowanie ? t("efekt.niemasz") : p ? t("efekt.naRazie") : null,
       wiersze: kwoty.length
         ? kwoty.map((kwota, i) => ({
           nazwa: natychmiast ? t("efekt.wiersz.nta", { n: i + 1 }) : t("efekt.wiersz.karty", { n: i + 1, kart: odmiana(t, "karta", i + 1) }),

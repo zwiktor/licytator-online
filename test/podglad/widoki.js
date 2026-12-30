@@ -70,6 +70,24 @@ const przerwaPrzed = (runda) => {
 };
 const PANEL = { gra: '[aria-label="Gra i ustawienia"]', efekt: ".przycisk-efekt", kategoria: ".panel-kategorie button:nth-child(4)", karty: ".cele .cel:nth-child(2)", twoje: ".cele .cel:nth-child(1)" };
 
+const lobby = (miejsca, opcje = {}) => ({
+  ekran: "lobby",
+  opcje: { kod: "TUMI", testDozwolony: Boolean(opcje.test) },
+  stan: {
+    faza: "lobby", scenariusz: opcje.scenariusz ?? "1", testowy: Boolean(opcje.testowy), ty: opcje.ty ?? 0, efekty: zakladajac().widok("A").scenariusz.efekty, partia: null, mecz: null,
+    miejsca: miejsca.map((m) => (m === null ? null : typeof m === "string" ? { pseudonim: m, online: true } : m)),
+  },
+  ...opcje.reszta,
+});
+const bot = (n) => ({ pseudonim: `Bot ${n}`, online: true, bot: true });
+const start = (opcje = {}) => ({ ekran: "start", opcje: { kod: opcje.kod ?? "" }, ustawienia: { rozmiar: "normalny", pseudonim: "Ania", ...opcje.ustawienia }, blad: opcje.blad, panel: opcje.panel });
+const przygotowanie = (gotowi = [], opcje = {}, reszta = {}) => {
+  const s = zakladajac({ scenariusz: "1" });
+  const stan = wiadomosc(s, "litera" in opcje ? opcje.litera : "A", opcje);
+  return { ekran: "przygotowanie", opcje: { kod: "TUMI" }, stan: { ...stan, partia: { ...stan.partia, licytacja: null, przygotowanie: { pozostaloMs: 42_000, gotowi } } }, ...reszta };
+};
+const DUZY = { ustawienia: { rozmiar: "duzy" } };
+
 export const WIDOKI = {
   "runda-1-pierwsza-oferta": () => widok(zakladajac({ karta: "egipt 5" })),
   "runda-1": () => widok(siodmaKarta().oferta("D", 440).oferta("B", 450).mija(3_000)),
@@ -155,4 +173,30 @@ export const WIDOKI = {
   "runda-3-odkrycie-innego": () => widok(rundaTrzecia().oferta("C", 320).mija(10_000)),
   "runda-3-bez-ofert": () => widok(rundaTrzecia(["unikaty 3", "unikaty 4"]).mija(10_000)),
   "runda-2-losowanie": () => { const s = oferty({ A: 100, B: 450, C: 300, D: 450 }); return widok(s.mija(3_000).mija(10_000)); },
+  "start": () => start(),
+  "start-duzy": () => start({ ustawienia: { rozmiar: "duzy" } }),
+  "start-zly-kod": () => start({ kod: "TUMA", blad: "brakStolu" }),
+  "start-pseudonim-zajety": () => start({ kod: "TUMI", blad: "pseudonimZajety" }),
+  "start-stol-pelny": () => start({ kod: "TUMI", blad: "stolPelny" }),
+  "start-bez-polaczenia": () => start({ blad: "polaczenie" }),
+  "start-ustawienia": () => start({ panel: [".start-ustawienia"] }),
+  "start-ustawienia-duzy": () => start({ ustawienia: { rozmiar: "duzy" }, panel: [".start-ustawienia"] }),
+  "lobby-gospodarz": () => lobby(["Ania", "Bartek", bot(3), null], { test: true }),
+  "lobby-gospodarz-komplet": () => lobby(["Ania", "Bartek", bot(3), bot(4)], { scenariusz: "random", test: true, testowy: true }),
+  "lobby-gospodarz-sam": () => lobby(["Ania", null, null, null]),
+  "lobby-gracz": () => lobby(["Ania", "Bartek", bot(3), bot(4)], { ty: 1 }),
+  "lobby-dlugie-imiona": () => lobby(["Maksymilian Kowalski", "AleksandraWiśniewska", { pseudonim: "Ktoś Bardzo Znajomy", online: false }, null], { ty: 1, scenariusz: "3" }),
+  "lobby-duzy": () => ({ ...lobby(["Ania", "Bartek", bot(3), null]), ...DUZY }),
+  "lobby-jak-grac": () => ({ ...lobby(["Ania", "Bartek", bot(3), null]), panel: [".lobby-przyciski .przycisk"] }),
+  "lobby-jak-grac-duzy": () => ({ ...lobby(["Ania", "Bartek", bot(3), null]), ...DUZY, panel: [".lobby-przyciski .przycisk"] }),
+  "lobby-efekt": () => ({ ...lobby(["Ania", "Bartek", bot(3), null]), panel: [".lobby-przyciski .przycisk", ".okno-jak-grac .przycisk-zakladka"] }),
+  "przygotowanie": () => przygotowanie([1]),
+  "przygotowanie-gotowe": () => przygotowanie([0, 1], { testowy: true }),
+  "przygotowanie-efekt": () => przygotowanie([], {}, { panel: [".prz-kategorie .przycisk:nth-child(4)"] }),
+  "przygotowanie-bez-panelu": () => przygotowanie([], {}, { panel: ['.panel [aria-label="Zamknij"]'] }),
+  "przygotowanie-duzy": () => przygotowanie([], {}, DUZY),
+  "przygotowanie-obserwator": () => przygotowanie([1], { litera: null }),
+  "runda-1-duzy": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, DUZY),
+  "runda-1-duzy-wiedza": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { ...DUZY, panel: "w" }),
+  "runda-1-duzy-efekt": () => widok(poZakupach(), {}, { ...DUZY, panel: [PANEL.efekt] }),
 };

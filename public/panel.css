@@ -79,3 +79,5 @@
   .panel { animation: panel var(--ruch-msPanel) var(--ruch-krzywe-wejscie); }
 }
 @keyframes panel { from { transform: translateY(16px); opacity: 0; } }
+/* Tekst „Duży” w poziomie: panel szerszy, żeby nagłówek mieścił się w wierszu, a wiedza bez przewijania. */
+[data-rozmiar="duzy"] .uklad[data-uklad="poziom"] .panel { width: 380px; }

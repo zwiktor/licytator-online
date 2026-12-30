@@ -1,0 +1,240 @@
+/* Ekrany bez stołu: start, lobby, przygotowanie, koniec partii. Treść rośnie z ekranem (--k), a gdy się nie mieści, przewija się. */
+
+.pelny {
+  --obszar-gora: env(safe-area-inset-top, 0px);
+  --obszar-prawo: env(safe-area-inset-right, 0px);
+  --obszar-dol: env(safe-area-inset-bottom, 0px);
+  --obszar-lewo: env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden auto;
+  padding: calc(var(--obszar-gora) + 8px) calc(var(--obszar-prawo) + 8px) calc(var(--obszar-dol) + 8px) calc(var(--obszar-lewo) + 8px);
+  background: radial-gradient(circle at var(--efekty-winieta-srodek), transparent 60%, rgb(0 0 0 / var(--efekty-winieta-krycieBrzegu))) fixed, var(--kolor-stol);
+  color: var(--kolor-tekst-naStole);
+  font: var(--typografia-tresc-waga) calc(16px * var(--tekst, 1)) / var(--typografia-czcionki-wysokoscLinii-tresc) var(--typografia-tresc-rodzina);
+}
+.pelny *, .pelny *::before { box-sizing: border-box; }
+.pelny [hidden] { display: none; }
+.pelny button { -webkit-tap-highlight-color: transparent; }
+body:has(> * > .pelny) { margin: 0; }
+:root[data-rozmiar="duzy"] { --tekst: 1.25; }
+.pelny .przycisk, .okno .przycisk { font-size: calc(var(--typografia-przycisk-px) * var(--tekst, 1)); }
+
+.pelny-tresc, .ekran-przygotowania { --szer: 920px; }
+.pelny-tresc { zoom: var(--k, 1); width: min(var(--szer), 100%); margin: 0 auto; }
+.tytul-ekranu, .start-tytul h1 { margin: 0; font: 900 1.5em / 1.15 var(--typografia-tytul-rodzina); }
+.pelny .tytul-ekranu > span { display: block; } /* wysokość kroju nie wystaje poza wiersz */
+.pelny .tytul-ekranu > .krotko, :is([data-uklad="poziom"], [data-uklad="pion"]) .tytul-ekranu > .dlugo:has(+ .krotko) { display: none; }
+:is([data-uklad="poziom"], [data-uklad="pion"]).pelny .tytul-ekranu > .dlugo + .krotko { display: block; }
+.dopisek { font-size: 0.875em; font-weight: 700; color: var(--kolor-tekst-pomocniczy); }
+.etykieta { display: block; margin-bottom: 4px; font-size: 0.875em; font-weight: 800; color: var(--kolor-tekst-pomocniczy); }
+.rzad { display: flex; align-items: center; gap: var(--odstep-s); }
+.przycisk[aria-pressed="true"], .przycisk.zrobione:disabled { background: var(--kolor-akcent-wcisniety); color: var(--kolor-akcent-wcisnietyTekst); }
+.dlugo + .krotko { display: none; }
+:is([data-uklad="poziom"], [data-uklad="pion"]) .dlugo:has(+ .krotko) { display: none; }
+:is([data-uklad="poziom"], [data-uklad="pion"]) .dlugo + .krotko { display: inline; }
+
+.pole {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 12px;
+  border: var(--rozmiar-obrys-przycisk) solid var(--kolor-obrys);
+  border-radius: var(--rozmiar-promien-przycisk);
+  background: var(--kolor-chip);
+  color: var(--kolor-tekst-naPanelu);
+  font: 700 max(16px, 1em) / 1 var(--typografia-tresc-rodzina);
+}
+.pole::placeholder { color: var(--kolor-tekst-naWyszarzonym); opacity: 0.8; font-weight: 400; }
+.pole:focus-visible { outline: var(--fokus-obrys) solid var(--fokus-kolorNaStole); outline-offset: 2px; }
+.pole[aria-invalid="true"] { border-color: var(--kolor-stan-blokada); }
+.pole-kodu { text-transform: uppercase; }
+.pole-kodu::placeholder { text-transform: none; }
+.blad-pola:not(:empty) { margin: 6px 0; color: var(--kolor-stan-minus); font-size: 0.875em; font-weight: 800; }
+.blad-pola:not(:empty)::before { content: "!"; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 50%; background: var(--kolor-stan-minus); color: var(--kolor-obrys); font-weight: 900; }
+
+/* ---------- Start ---------- */
+.ekran-startu .pelny-tresc { display: grid; gap: var(--odstep-m); padding: var(--odstep-m); }
+.start-tytul h1 { font-size: 2.75em; }
+.start-ustawienia { justify-self: end; align-self: start; }
+.start-utworz { display: grid; gap: var(--odstep-m); align-content: start; }
+.start-utworz .blad-pola { margin: calc(-1 * var(--odstep-s)) 0 0; }
+.blad-pola:empty { display: none; }
+.start-dolacz { display: block; }
+.start-dolacz .rzad .przycisk { min-height: 48px; }
+.start-utworz .przycisk { min-height: 52px; }
+.start-albo { margin-bottom: var(--odstep-s); font-weight: 800; }
+.start-link { margin-top: var(--odstep-s); }
+.start-informacja { align-self: start; padding: 10px 14px; border: 2px solid var(--kolor-obrys); border-left: 8px solid var(--kolor-stan-blokada); border-radius: 10px; background: var(--kolor-chip); color: var(--kolor-tekst-naPanelu); font-weight: 800; }
+.start-informacja .dopisek { color: inherit; }
+.start-karty { display: flex; pointer-events: none; }
+.start-karty svg { height: auto; width: 180px; filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.45)); }
+.start-karty svg + svg { margin: 48px 0 0 -36px; }
+
+[data-uklad="16x9"].ekran-startu .pelny-tresc { grid-template: auto auto 1fr / 360px 1fr; min-height: 500px; column-gap: 96px; grid-template-areas: "tytul ustawienia" "utworz karty" "dolacz karty"; }
+[data-uklad="poziom"].ekran-startu .pelny-tresc { grid-template: auto auto 1fr / 1fr 1fr; gap: 4px 48px; padding: 0 12px; grid-template-areas: "tytul ustawienia" "utworz dolacz" "utworz karty"; }
+[data-uklad="pion"].ekran-startu .pelny-tresc { grid-template-areas: "ustawienia" "tytul" "utworz" "dolacz" "informacja" "karty"; padding: 8px 12px; }
+.start-tytul { grid-area: tytul; }
+.start-ustawienia { grid-area: ustawienia; }
+.start-utworz { grid-area: utworz; }
+.start-dolacz { grid-area: dolacz; }
+.start-karty { grid-area: karty; justify-self: center; align-self: center; }
+[data-uklad="16x9"] .start-informacja { grid-column: 1; }
+[data-uklad="poziom"] .start-informacja { grid-area: karty; }
+[data-uklad="pion"] .start-informacja { grid-area: informacja; }
+[data-uklad="pion"] .start-albo { text-align: center; }
+[data-uklad="pion"] .start-tytul h1 { font-size: 2.5em; }
+.ekran-startu.z-bledem:not([data-uklad="16x9"]) .start-karty { display: none; }
+[data-uklad="poziom"] .start-karty svg { width: 76px; }
+[data-uklad="poziom"] .start-karty svg + svg { margin: 12px 0 0 12px; }
+[data-uklad="pion"] .start-karty svg { width: 132px; }
+[data-uklad="pion"] .start-karty svg + svg { margin: 12px 0 0 -16px; }
+@media (max-height: 779px) { [data-uklad="pion"] .start-karty { display: none; } }
+@media (max-height: 359px) { [data-uklad="poziom"] .start-karty { display: none; } }
+
+/* ---------- Lobby ---------- */
+.ekran-lobby .pelny-tresc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--odstep-m); padding: 8px; }
+.lobby-naglowek { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.lobby-info { width: 100%; }
+.lobby-tresc { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--odstep-m); }
+.miejsca { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--odstep-m); }
+.miejsce { min-height: 176px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid var(--kolor-tekst-przygaszony); border-radius: 12px; background: rgb(0 0 0 / 0.18); text-align: center; }
+.miejsce.wolne { justify-content: center; gap: var(--odstep-s); border-style: dashed; }
+.miejsce .przycisk { margin-top: auto; padding: 0 12px; }
+.miejsce.wolne .przycisk { margin-top: 0; }
+:is(.miejsce, .prz-gracz) .postac { width: 78px; height: 76px; }
+.miejsce-imie { max-width: 100%; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.miejsce-rola { font-size: 0.875em; font-weight: 800; color: var(--kolor-tekst-pomocniczy); }
+.miejsce-rola.zlota { color: var(--kolor-akcent-zloto); }
+.scenariusze { display: flex; flex-wrap: wrap; gap: var(--odstep-s); margin-bottom: 6px; }
+.scenariusz-nazwa { font-weight: 800; }
+.lobby-dol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--odstep-s) var(--odstep-m); }
+.lobby-dol .przelacznik { margin-right: auto; }
+.lobby-dol .przycisk-glowny { min-height: 52px; padding: 0 var(--odstep-l); margin-left: auto; }
+.lobby-brakuje { margin-left: auto; }
+.lobby-brakuje + .przycisk-glowny { margin-left: 0; }
+.lobby-czekamy { margin-left: auto; font-weight: 800; color: var(--kolor-akcent-zloto); }
+
+[data-uklad="poziom"].ekran-lobby .pelny-tresc, [data-uklad="poziom"] .lobby-tresc { gap: 6px; }
+[data-uklad="poziom"].ekran-lobby .pelny-tresc { padding: 0 4px; }
+:is([data-uklad="poziom"], [data-uklad="pion"]) .lobby-info { display: none; }
+[data-uklad="poziom"] .miejsce { min-height: 138px; padding: 6px; gap: 0; }
+[data-uklad="poziom"] :is(.miejsce, .prz-gracz) .postac { width: 56px; height: 55px; }
+[data-uklad="poziom"] .scenariusze { margin-bottom: 2px; }
+[data-uklad="poziom"] .lobby-dol .przycisk-glowny { min-height: 48px; }
+
+[data-uklad="pion"].ekran-lobby .pelny-tresc { grid-template-columns: minmax(0, 1fr); }
+[data-uklad="pion"] .miejsca { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+[data-uklad="pion"] .miejsce { min-height: 136px; padding: 6px; }
+[data-uklad="pion"].ekran-lobby .pelny-tresc, [data-uklad="pion"] .lobby-tresc { gap: 10px; }
+[data-uklad="pion"].ekran-lobby .pelny-tresc { padding: 4px 8px; }
+[data-uklad="pion"] .scenariusze { display: grid; grid-template-columns: 1fr 1fr; }
+[data-uklad="pion"] .lobby-dol :is(.przycisk-glowny, .lobby-brakuje, .lobby-czekamy) { width: 100%; margin: 0; text-align: center; }
+[data-uklad="pion"] .lobby-czekamy { order: -1; padding: var(--odstep-s) 0; }
+
+@media (max-height: 699px) {
+  [data-uklad="pion"] .miejsce { min-height: 100px; }
+  [data-uklad="pion"] .miejsce .postac { width: 44px; height: 43px; }
+  [data-uklad="pion"] .scenariusze { margin-bottom: 0; }
+}
+
+/* ---------- Przygotowanie ---------- */
+.ekran-przygotowania { display: grid; gap: var(--odstep-s) var(--odstep-m); }
+.ekran-przygotowania > *:not(.panel, .nakladka, .rozlaczenie) { zoom: var(--k, 1); }
+.zegar {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--kolor-panel) 62%, transparent 63%), conic-gradient(var(--kolor-akcent-akcja) calc(var(--zostalo, 0) * 360deg), var(--kolor-stan-czasZero) 0);
+  color: var(--kolor-tekst-naPanelu);
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.prz-naglowek { grid-area: naglowek; }
+.prz-przyciski { grid-area: przyciski; }
+.zegar { grid-area: zegar; justify-self: end; }
+.prz-opis { grid-area: opis; }
+.prz-scenariusz { font-weight: 800; }
+.prz-gracze { grid-area: gracze; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--odstep-s); align-self: center; }
+.prz-gracz { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.prz-kategorie { grid-area: kategorie; }
+.prz-gotowe { grid-area: gotowe; display: grid; justify-items: center; margin-top: 4px; }
+.prz-gotowe .przycisk { min-width: 200px; min-height: 52px; }
+.prz-gotowe .zrobione::first-letter { font-weight: 900; }
+.nazwa-kategorii { font-size: 14px; }
+.pelny .panel { grid-area: wiedza !important; place-self: stretch !important; width: auto !important; max-height: 100% !important; margin: 0 !important; align-self: start !important; }
+
+[data-uklad="16x9"].ekran-przygotowania {
+  grid-template: auto auto minmax(0, 1fr) auto auto / calc(344px * var(--k, 1)) minmax(0, 1fr) auto auto;
+  grid-template-areas: "naglowek naglowek przyciski zegar" "wiedza opis opis opis" "wiedza gracze gracze gracze" "kategorie kategorie kategorie kategorie" "gotowe gotowe gotowe gotowe";
+  padding: calc(var(--obszar-gora) + 16px) max(24px, calc(50% - 460px * var(--k, 1)));
+}
+[data-uklad="16x9"] .prz-kategorie .przycisk { flex: 1; min-width: 0; padding: 0 8px; }
+[data-uklad="16x9"] .prz-naglowek { align-self: center; }
+
+[data-uklad="poziom"].ekran-przygotowania {
+  grid-template: auto auto minmax(0, 1fr) auto auto / calc(300px * var(--k, 1)) minmax(0, 1fr) auto auto;
+  grid-template-areas: "naglowek naglowek przyciski zegar" "wiedza opis opis opis" "wiedza gracze gracze gracze" "wiedza kategorie kategorie kategorie" "wiedza gotowe gotowe gotowe";
+  row-gap: 6px;
+}
+[data-uklad="poziom"] .zegar, [data-uklad="pion"] .zegar { width: 48px; height: 48px; font-size: 14px; }
+[data-uklad="poziom"] .prz-info { display: none; }
+[data-uklad="poziom"] .prz-naglowek { align-self: center; }
+[data-uklad="poziom"] .prz-gotowe .przycisk { min-height: 44px; }
+:is([data-uklad="poziom"], [data-uklad="pion"]) .prz-kategorie .nazwa-kategorii { display: none; }
+:is([data-uklad="poziom"], [data-uklad="pion"]) .prz-kategorie .przycisk { padding: 0; }
+
+[data-uklad="pion"].ekran-przygotowania {
+  grid-template: auto auto auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr) auto;
+  grid-template-areas: "naglowek zegar" "opis opis" "przyciski przyciski" "gracze gracze" "wiedza wiedza" "kategorie kategorie" "gotowe gotowe";
+}
+[data-uklad="pion"] .prz-info { display: none; }
+[data-uklad="pion"] .prz-gracz .postac { width: 64px; height: 62px; }
+[data-uklad="pion"] .prz-kategorie .panel-kategorie { justify-content: space-between; }
+[data-uklad="pion"] .prz-gotowe .przycisk { width: 100%; }
+@media (max-height: 779px) {
+  [data-uklad="pion"].ekran-przygotowania { row-gap: 4px; }
+  [data-uklad="pion"] .prz-gracz .postac { width: 40px; height: 39px; }
+  [data-uklad="pion"] .prz-kategorie .etykieta, [data-uklad="pion"] .prz-opis .dopisek { display: none; }
+  [data-uklad="pion"] .prz-gotowe .przycisk { min-height: 48px; }
+}
+
+/* ---------- Okna ---------- */
+.nakladka-panel.okno { max-height: 100%; display: flex; flex-direction: column; padding: var(--odstep-s) var(--odstep-m) var(--odstep-m); text-align: left; font-size: calc(16px * var(--tekst, 1)); }
+.pelny > .nakladka { position: fixed; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.nakladka:has(> .okno) {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: max(var(--odstep-m), calc(var(--obszar-gora) + 8px)) max(var(--odstep-m), calc(var(--obszar-prawo) + 8px)) max(var(--odstep-m), calc(var(--obszar-dol) + 8px)) max(var(--odstep-m), calc(var(--obszar-lewo) + 8px));
+}
+.okno-tresc { overflow-y: auto; min-height: 0; }
+.okno .panel-tytul:focus-visible { outline: none; }
+.okno :is(.przycisk, .pole, input):focus-visible { outline-color: var(--fokus-kolorNaPanelu); outline-offset: -3px; }
+.okno :is(.etykieta, .dopisek) { color: var(--kolor-tekst-cieply); }
+.okno-ustawien { width: min(600px, 100%); }
+.okno-ustawien .okno-tresc { display: grid; grid-template-columns: 1fr 1fr; gap: var(--odstep-m); padding: 8px 4px 4px; }
+.okno-ustawien .ust-pseudonim { display: block; }
+.ust-dzwiek .przelacznik { display: flex; }
+.ust-dzwiek .przelacznik + .przelacznik { margin-top: var(--odstep-s); }
+.ust-gotowe { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--odstep-m); }
+.ust-gotowe .przycisk { min-width: 160px; min-height: 48px; }
+[data-uklad="pion"] .okno-ustawien .okno-tresc { grid-template-columns: 1fr; }
+[data-uklad="pion"] .ust-gotowe { flex-direction: column; align-items: stretch; text-align: center; }
+[data-uklad="16x9"] .ust-jezyk { grid-column: 2; }
+.okno-jak-grac { width: min(720px, 100%) !important; }
+.okno-jak-grac .okno-tresc { columns: 2; column-gap: var(--odstep-l); }
+[data-uklad="poziom"] .okno-jak-grac .okno-tresc { columns: 3; column-gap: var(--odstep-m); }
+[data-uklad="pion"] .okno-jak-grac .okno-tresc { columns: 1; }
+[data-uklad="pion"] .okno-jak-grac .dlugo { display: block; }
+[data-uklad="pion"] .okno-jak-grac .dlugo + .krotko { display: none; }
+.okno-jak-grac section { break-inside: avoid; margin-bottom: 12px; }
+.okno-jak-grac h3 { margin: 0 0 2px; font-size: 0.875em; font-weight: 800; color: var(--kolor-tekst-cieply); }
+.okno-jak-grac p { margin: 0; font-weight: 700; line-height: 1.35; }
+.okno-jak-grac .nazwa-kategorii { display: none; }
+.okno-jak-grac .panel-kategorie .przycisk { padding: 0; }
+.okno-efektu { width: min(360px, 100%) !important; }
