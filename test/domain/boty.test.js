@@ -6,6 +6,7 @@
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
 import { nowyStol, akcjaLobby, widokLobby } from "../../src/domain/lobby.js";
 import { nowyStanStolu, akcjaStolu, uplywStolu, terminStolu, widokStolu } from "../../src/domain/stol.js";
+import { akcjaPartii } from "../../src/domain/partia.js";
 import { CZAS_PRZYGOTOWANIA_MS, CZAS_PRZERWY_MS } from "../../src/domain/dane/zasady.js";
 
 // Pierwsza karta odkrywa się po minucie przygotowania i komunikacie przed rundą 1.
@@ -104,6 +105,21 @@ cecha("Bot w licytacji jawnej", () => {
       for (const o of ofertyBotow(czekaj(stolZBotami(z), 0, P + 13_000).zdarzenia)) {
         oczekuj.ok(o.chwila >= P + 1_000 && o.chwila <= P + 4_000, `oferta w chwili ${o.chwila}`);
       }
+    }
+  });
+
+  scenariusz("Po ofercie bota bufor trwa pełną sekundę, także gdy alarm serwera się spóźni", () => {
+    for (const spoznienie of [0, 300, 1_200]) {
+      const stan = czekaj(stolZBotami(3), 0, P).stan;
+      const teraz = terminStolu(stan) + spoznienie;
+      const po = uplywStolu(stan, teraz).stan;
+      const licytacja = (chwila) => widokStolu(po, "a", new Set(), chwila).partia.licytacja;
+      const { cena, buforMs } = licytacja(teraz);
+      oczekuj.ok(cena >= 100, "bot złożył ofertę");
+      oczekuj.equal(buforMs, 1_000, `spóźnienie ${spoznienie} ms`);
+      const przebij = (chwila) => akcjaPartii(po.partia, 0, { typ: "przebij", nad: cena, podbicie: 10 }, chwila);
+      oczekuj.equal(przebij(teraz + 999).kod, "uprzedzil");
+      oczekuj.equal(przebij(teraz + 1_000).blad, null);
     }
   });
 

@@ -6,7 +6,7 @@ import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "./parti
 import { generator } from "./losowosc.js";
 import { SCENARIUSZE } from "./dane/scenariusze.js";
 import { sprawdzOdpowiedzi, oczyscUrzadzenie } from "./ankieta.js";
-import { WYGRANE_DO_MECZU, MAKS_PARTII, KWOTA_PUSTEJ_LICYTACJI_TESTOWEJ } from "./dane/zasady.js";
+import { WYGRANE_DO_MECZU, MAKS_PARTII, KWOTA_PUSTEJ_LICYTACJI_TESTOWEJ, CZAS_BUFORA_MS } from "./dane/zasady.js";
 
 // Bot (podstawowy, do testów): na każdą kartę (R1) i parę (R2) jedna losowa oferta
 // 100–300 co 50, złożona 1–4 s po odkryciu. W R2 przycięta do gotówki. Nie blokuje,
@@ -50,7 +50,7 @@ export function uplywStolu(stan, teraz) {
     const t = Math.min(tGry ?? Infinity, tBota ?? Infinity);
     if (t === Infinity || t > teraz) break;
     if (tBota !== null && tBota <= (tGry ?? Infinity)) {
-      s = wykonajBota(s, zdarzenia);
+      s = wykonajBota(s, zdarzenia, teraz);
     } else {
       const wynik = uplyw(s.partia, teraz);
       s = { ...s, partia: wynik.stan };
@@ -106,13 +106,17 @@ function terminBotow(stan) {
   return czekajace.length ? Math.min(...czekajace) : null;
 }
 
-function wykonajBota(stan, zdarzenia) {
+function wykonajBota(stan, zdarzenia, teraz) {
   const plany = stan.boty.plany.map((p) => ({ ...p }));
   const plan = plany.filter((p) => !p.zrobiony).sort((a, b) => a.kiedy - b.kiedy)[0];
   plan.zrobiony = true;
   // Zasady sprawdza domena partii: za mało gotówki, blokada albo za niska kwota = brak oferty.
   const wynik = akcjaPartii(stan.partia, plan.gracz, { typ: "oferta", kwota: plan.kwota }, plan.kiedy);
   if (!wynik.blad) zdarzenia.push(...wynik.zdarzenia);
+  // Bufor taki sam jak po ofercie człowieka: 1 s od chwili, gdy gracze widzą nową cenę („teraz”),
+  // a nie od zaplanowanej chwili oferty, która przy spóźnionym alarmie już minęła.
+  const l = wynik.stan.licytacja;
+  if (!wynik.blad && l.rodzaj !== "ciemno") l.koniecBufora = teraz + CZAS_BUFORA_MS;
   return { ...stan, partia: wynik.stan, boty: { ...stan.boty, plany } };
 }
 
