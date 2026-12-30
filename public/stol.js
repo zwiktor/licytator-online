@@ -12,7 +12,7 @@ import { utworzUklad } from "./uklad.js";
 import { utworzRozlaczenie } from "./okno.js";
 import { utworzPanele } from "./panel.js";
 import { utworzOferte } from "./oferta.js";
-import { dzwiekZdarzen, graj } from "./dzwiek.js";
+import { dzwiekGotowki, dzwiekZdarzen, graj } from "./dzwiek.js";
 
 const MS_KOMUNIKAT = 2_500; // tokeny: ruch.msKomunikat
 const MS_ZANIK_DYMKA = 1_500; // tokeny: ruch.msDymekZanik
@@ -42,6 +42,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   let klatka = null;
   let ujawnione = null; // oferty w ciemno z ostatniego wyniku: { para, oferty }, potrzebne w dogrywce
   let zegaryLosowania = [];
+  let losowanie = null; // trwające krążenie: { nowy: stan do pokazania na końcu, od }
   let tyknieta = null; // ostatnio pokazana sekunda
   let zegarKomunikatu = null;
 
@@ -637,7 +638,8 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     panele.odswiez();
     const dzwiek = dzwiekZdarzen(zdarzenia, stan.ty);
     if (dzwiek) graj(dzwiek);
-    if (zdarzenia.some((z) => z.typ === "premia-inkow" && z.gracz === stan.ty)) setTimeout(graj, 500, "wgore");
+    const gotowka = dzwiekGotowki(zdarzenia, stan.ty);
+    if (gotowka) setTimeout(graj, 500, gotowka);
     const blokada = zdarzenia.find((z) => z.typ === "blokada");
     const prowadzi = stan.partia.licytacja?.najwyzsza?.gracz;
     if (blokada && blokada.kogo === prowadzi) pokazKomunikat(t(okno?.uklad === "poziom" ? "bloker.ofertaWaznaKrotko" : "bloker.ofertaWMocy", { imie: stan.miejsca[blokada.kogo].pseudonim }));
@@ -648,17 +650,26 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   return {
     // Nowy stan z serwera. Zdarzenia (animacje) tylko na żywo: po powrocie połączenia rysuje się stan końcowy.
     pokaz(nowy) {
-      zegaryLosowania.forEach(clearTimeout); // nowszy stan przerywa krążenie
+      const { wynik: nowyWynik, runda, indeks } = nowy.partia;
+      if (losowanie && nowyWynik && !nowy.zdarzenia?.length && runda === losowanie.nowy.partia.runda && indeks === losowanie.nowy.partia.indeks) {
+        // Ten sam wynik, zmienił się np. ktoś online: krążenie trwa, a na końcu pokaże najnowszy stan.
+        losowanie = { nowy: { ...nowy, zdarzenia: losowanie.nowy.zdarzenia }, od: performance.now() };
+        return;
+      }
+      losowanie = null;
+      zegaryLosowania.forEach(clearTimeout); // dalsza gra przerywa krążenie
       ekran.classList.remove("losuje");
       const los = polaczony && stan && nowy.zdarzenia?.find((z) => z.typ === "losowanie");
       if (!los || spokojnie()) return przyjmij(nowy);
-      const od = performance.now();
+      losowanie = { nowy, od: performance.now() };
       cancelAnimationFrame(klatka);
       losuj(los, () => {
         ekran.classList.remove("losuje");
-        const { wynik } = nowy.partia;
+        const { nowy: ostatni, od } = losowanie;
+        losowanie = null;
+        const { wynik } = ostatni.partia;
         const pozostaloMs = Math.max(0, wynik.pozostaloMs - (performance.now() - od));
-        przyjmij({ ...nowy, partia: { ...nowy.partia, wynik: { ...wynik, pozostaloMs } } });
+        przyjmij({ ...ostatni, partia: { ...ostatni.partia, wynik: { ...wynik, pozostaloMs } } });
       });
     },
     bezPolaczenia: () => pokazKomunikat(t("polaczenie.brak")),

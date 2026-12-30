@@ -5,7 +5,7 @@ import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
 import { zakladajac, G } from "../support/partia.js";
 import { wiadomosc } from "../podglad/widoki.js";
 import { kategorieZeStolu, opiszPanel } from "../../public/panel-model.js";
-import { dzwiekZdarzen } from "../../public/dzwiek.js";
+import { dzwiekGotowki, dzwiekZdarzen } from "../../public/dzwiek.js";
 import { utworzT } from "../../public/teksty.js";
 import { KARTY } from "../../src/domain/dane/karty.js";
 
@@ -118,6 +118,14 @@ cecha("Dźwięk po zdarzeniach", () => {
     s.ujawnij().mija(3_000).mija(10_000);
     oczekuj.ok(s.zdarzenia.some((z) => z.typ === "losowanie"));
     oczekuj.deepEqual(["A", "B", "C", "D"].map((l) => dzwiek(s, l)), Array(4).fill("wygrana"));
+  });
+
+  scenariusz("Losowanie z Orientem: najpierw fanfara dla wszystkich, a po niej strata u tych, którzy zapłacili", () => {
+    const zdarzenia = [{ typ: "losowanie", gracze: [1, 3], zwyciezca: 1 }, { typ: "wygrana", gracz: 1 }, { typ: "strata-orientu", gracz: 1, straty: [{ gracz: 0, kwota: 50 }, { gracz: 2, kwota: 0 }] }];
+    oczekuj.deepEqual([0, 1, 2].map((ty) => dzwiekZdarzen(zdarzenia, ty)), ["wygrana", "wygrana", "wygrana"]);
+    oczekuj.deepEqual([0, 1, 2].map((ty) => dzwiekGotowki(zdarzenia, ty)), ["wdol", null, null]);
+    oczekuj.equal(dzwiekGotowki([{ typ: "premia-inkow", gracz: 1, kwota: 50 }], 1), "wgore");
+    oczekuj.equal(dzwiekGotowki(zdarzenia.slice(1), 0), null, "bez losowania strata brzmi od razu, raz");
   });
 
   scenariusz("Orient słyszą ci, którzy stracili pieniądze; blokadę słyszą wszyscy", () => {

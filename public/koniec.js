@@ -11,6 +11,8 @@ import { utworzEkranPelny } from "./uklad.js";
 const KOSTKA_MS = 3_000;
 const TOCZY_SIE_MS = 1_200;
 const MS_SCIANKI = 150; // 8 ścianek w ruchu i ostatnia: 9 stuknięć
+const RUCH_MS = { wynik: 520, mecz: 1_050 }; // jak długo trwają animacje w koniec.css
+const pokazaneWidoki = new Set(); // `partia:widok`: animacja i fanfara grają raz na partię
 const pokazane = new Set(); // rzut kostką raz na partię, dopóki strona jest otwarta
 
 const znak = (kategoria) => {
@@ -29,7 +31,7 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
   const tresc = el("div", "pelny-tresc");
   ekran.append(tresc);
   let stan = null;
-  let pokazaneWidoki = new Set(); // widoki już pokazane: ich animacja gra raz na partię
+  let zegarRuchu = null;
   let widok = "wynik"; // wynik | zakupy | wartosci | ankieta | mecz
   let gracz = null; // czyje karty i ceny
   let kategoria = "egipt"; // wartości w pionie: jedna kategoria naraz
@@ -149,12 +151,21 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
   // Od czego zależy bieżący widok: gdy się nie zmieniło, nie podmieniamy przycisków pod palcem ani pisanego tekstu.
   const zaleznosci = () => [widok, gracz, kategoria, stan.partia.ankieta, stan.mecz?.koniec, stan.ty, widok === "ankieta" ? ankieta.pola(pionowo) : stan.partia.wypelniajaAnkiete];
 
+  // Klasa „pierwszy” znika po animacji, żeby obrót telefonu jej nie powtórzył. Stan, który przyszedł w trakcie, rysuje się teraz.
+  function poRuchu() {
+    zegarRuchu = null;
+    tresc.classList.remove("pierwszy");
+    if (narysowane !== JSON.stringify(zaleznosci())) rysuj();
+  }
+
   function rysuj(zmianaWidoku = false) {
     const nowe = WIDOKI[widok]().filter(Boolean);
     const przedtem = [...tresc.querySelectorAll("button")];
     const nr = przedtem.indexOf(document.activeElement);
-    const nowyWidok = !pokazaneWidoki.has(widok);
-    pokazaneWidoki.add(widok);
+    const nowyWidok = widok in RUCH_MS && !pokazaneWidoki.has(`${klucz}:${widok}`);
+    pokazaneWidoki.add(`${klucz}:${widok}`);
+    clearTimeout(zegarRuchu);
+    zegarRuchu = nowyWidok ? setTimeout(poRuchu, RUCH_MS[widok]) : null;
     tresc.className = `pelny-tresc kon-${widok}${nowyWidok ? " pierwszy" : ""}`;
     if (nowyWidok && widok === "mecz") graj("wygrana");
     tresc.replaceChildren(...nowe);
@@ -209,6 +220,7 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
     ekran.append(okno);
     oknoKostki = okno;
     let ostatnia = 0;
+    let stoi = false;
     const krok = () => {
       const minelo = performance.now() - start;
       const toczySie = !bezRuchu && minelo < TOCZY_SIE_MS;
@@ -217,9 +229,10 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
         do n = 1 + Math.floor(Math.random() * 6); while (n === ostatnia);
         graj("kostka");
       }
-      if (n !== ostatnia) {
-        scianka.replaceChildren(ikona(`kostka-${n}`));
-        if (!toczySie) graj("kostkaStaje");
+      if (n !== ostatnia) scianka.replaceChildren(ikona(`kostka-${n}`));
+      if (!toczySie && !stoi) {
+        stoi = true;
+        graj("kostkaStaje");
       }
       ostatnia = n;
       scianka.classList.toggle("toczy", toczySie);
@@ -260,7 +273,8 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
         oknoKostki?.remove();
         tresc.replaceChildren();
         widok = "wynik";
-        pokazaneWidoki = new Set();
+        clearTimeout(zegarRuchu);
+        zegarRuchu = null;
         gracz = null;
         narysowane = "";
         ankieta = null;
@@ -277,11 +291,13 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
       if (stan.partia.ankieta === "wyslana") ankieta.wyslana();
       const zAnkiety = widok === "ankieta" && stan.partia.ankieta !== "do-wypelnienia";
       if (widok === "ankieta" && stan.partia.ankieta === "pominieta") widok = "wynik";
+      if (zegarRuchu && !zAnkiety) return; // poRuchu() dorysuje
       if (narysowane !== JSON.stringify(zaleznosci())) rysuj(zAnkiety);
     },
     ekran,
     usun() {
       clearTimeout(zegar);
+      clearTimeout(zegarRuchu);
       window.removeEventListener("resize", dopasuj);
       usun();
     },

@@ -62,13 +62,21 @@ export function wyprobuj(nazwa) {
   else graj("wlasne");
 }
 
+const stracilem = (zdarzenia, ty) => zdarzenia.some((z) => z.typ === "strata-orientu" && z.straty.some((x) => x.gracz === ty && x.kwota > 0));
+
+// Gotówka po fanfarze, pół sekundy później: premia Inków zwycięzcy albo strata przez Orient po losowaniu.
+export function dzwiekGotowki(zdarzenia, ty) {
+  if (zdarzenia.some((z) => z.typ === "premia-inkow" && z.gracz === ty)) return "wgore";
+  return zdarzenia.some((z) => z.typ === "losowanie") && stracilem(zdarzenia, ty) ? "wdol" : null;
+}
+
 // Co zagrać po stanie z serwera: najważniejsze zdarzenie dla tego gracza (albo null).
 export function dzwiekZdarzen(zdarzenia, ty) {
   const jest = (typ, warunek = () => true) => zdarzenia.some((z) => z.typ === typ && warunek(z));
   const ja = (z) => z.gracz === ty;
   if (jest("wygrana", ja)) return "wygrana";
-  if (jest("strata-orientu", (z) => z.straty.some((x) => ja(x) && x.kwota > 0))) return "wdol";
   if (jest("losowanie")) return "wygrana"; // wynik losowania słyszą wszyscy
+  if (stracilem(zdarzenia, ty)) return "wdol";
   if (jest("doplata")) return "wgore";
   if (jest("blokada")) return "blokada";
   if (jest("oferta", ja) || jest("oferta-w-ciemno", ja) || jest("gotowy", ja)) return "wlasne";
