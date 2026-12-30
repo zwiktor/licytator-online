@@ -32,7 +32,7 @@ body:has(> * > .pelny) { margin: 0; }
 .dopisek { font-size: 0.875em; font-weight: 700; color: var(--kolor-tekst-pomocniczy); }
 .etykieta { display: block; margin-bottom: 4px; font-size: 0.875em; font-weight: 800; color: var(--kolor-tekst-pomocniczy); }
 .rzad { display: flex; align-items: center; gap: var(--odstep-s); }
-.przycisk[aria-pressed="true"], .przycisk.zrobione:disabled { background: var(--kolor-akcent-wcisniety); color: var(--kolor-akcent-wcisnietyTekst); }
+.przycisk[aria-pressed="true"], .przycisk.zrobione { background: var(--kolor-akcent-wcisniety); color: var(--kolor-akcent-wcisnietyTekst); }
 .dlugo + .krotko { display: none; }
 :is([data-uklad="poziom"], [data-uklad="pion"]) .dlugo:has(+ .krotko) { display: none; }
 :is([data-uklad="poziom"], [data-uklad="pion"]) .dlugo + .krotko { display: inline; }
@@ -112,7 +112,9 @@ body:has(> * > .pelny) { margin: 0; }
 .scenariusze { display: flex; flex-wrap: wrap; gap: var(--odstep-s); margin-bottom: 6px; }
 .scenariusz-nazwa { font-weight: 800; }
 .lobby-dol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--odstep-s) var(--odstep-m); }
-.lobby-dol .przelacznik { margin-right: auto; }
+[data-uklad]:not([data-uklad="pion"]) .lobby-dol { flex-wrap: nowrap; }
+.lobby-dol > :not(.lobby-brakuje, .lobby-czekamy) { flex: none; }
+.lobby-brakuje { text-align: right; }
 .lobby-dol .przycisk-glowny { min-height: 52px; padding: 0 var(--odstep-l); margin-left: auto; }
 .lobby-brakuje { margin-left: auto; }
 .lobby-brakuje + .przycisk-glowny { margin-left: 0; }
@@ -166,7 +168,8 @@ body:has(> * > .pelny) { margin: 0; }
 .prz-kategorie { grid-area: kategorie; }
 .prz-gotowe { grid-area: gotowe; display: grid; justify-items: center; margin-top: 4px; }
 .prz-gotowe .przycisk { min-width: 200px; min-height: 52px; }
-.prz-gotowe .zrobione::first-letter { font-weight: 900; }
+.prz-gotowe .zrobione { flex-direction: column; gap: 0; line-height: 1.1; }
+.prz-cofnij { font-size: 14px; font-weight: 700; }
 .nazwa-kategorii { font-size: 14px; }
 .pelny > .rozlaczenie { position: fixed; }
 .tytul-ekranu:focus-visible { outline: none; }

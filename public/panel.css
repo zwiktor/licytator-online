@@ -16,7 +16,7 @@
 /* Pion: arkusz nad strefą akcji. */
 [data-uklad="pion"] .panel { align-self: end; max-height: 100%; }
 /* Poziom: z lewej, nad Blokerem (44 px i odstęp). */
-[data-uklad="poziom"] .panel { grid-area: 1 / 1 / -1 / 2; place-self: end start; width: 290px; max-height: calc(100% - 104px); margin-bottom: 52px; padding: 0 12px 4px; }
+[data-uklad="poziom"] .panel { grid-area: 1 / 1 / -1 / 2; place-self: end start; width: 290px; max-height: calc(100% - 104px); margin-bottom: 52px; padding: 4px 12px; }
 [data-uklad="16x9"] .panel { grid-area: 2 / 1 / -1 / 2; place-self: start; width: 344px; max-height: calc(100% - 52px); }
 
 .panel-naglowek { display: flex; align-items: center; gap: var(--odstep-s); min-height: 44px; }
@@ -31,11 +31,15 @@
 
 .panel-wstep { display: flex; align-items: center; gap: 12px; padding: 4px 0 8px; border-bottom: 2px solid var(--kolor-wyszarzone); }
 .panel-zakladki, .panel-kategorie { display: flex; gap: var(--odstep-s); }
-.panel-zakladki { flex: none; }
+.panel-zakladki { flex: none; gap: 12px; }
+:is(.panel-zakladki, .panel .panel-kategorie, .kon-zakladki) .przycisk-zakladka { flex: none; width: 44px; height: 44px; }
 .panel-kategorie { flex-wrap: wrap; }
 .przycisk-zakladka, .panel-ikona { background: var(--kolor-chip); border-color: var(--kolor-wyszarzone); }
 .panel-ikona { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 2px solid var(--kolor-wyszarzone); border-radius: var(--rozmiar-promien-przycisk); }
-.przycisk-zakladka[aria-selected="true"] { border-color: var(--kolor-obrys); box-shadow: 0 5px 0 -1px var(--kolor-akcent-wcisniety); }
+/* Znak wyboru w środku kafelka: cień pod spodem wyglądał jak drugi kafelek. */
+.przycisk-zakladka { position: relative; }
+.przycisk-zakladka:is([aria-selected="true"], [aria-pressed="true"]) { border-color: var(--kolor-obrys); }
+.przycisk-zakladka:is([aria-selected="true"], [aria-pressed="true"])::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 3px; height: 4px; border-radius: 2px; background: var(--kolor-akcent-wcisniety); }
 .panel-glowny { font-weight: 800; }
 .panel-dopisek { font-size: 0.875em; font-weight: 800; color: var(--kolor-tekst-cieply); }
 .panel-wiersze { padding: 4px 0; }

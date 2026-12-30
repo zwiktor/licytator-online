@@ -7,6 +7,7 @@ import { el, ikona, przycisk } from "./elementy.js";
 import { rysujKarte } from "./karta.js";
 import { kafelkiPrzeciwnikow, maksRzedu, rozmiescStol, rzedyKafelkow } from "./stol-geometria.js";
 import { opiszStol, tekstBledu, PRZEBICIA } from "./stol-model.js";
+import { kategorieZeStolu } from "./panel-model.js";
 import { utworzUklad } from "./uklad.js";
 import { utworzRozlaczenie } from "./okno.js";
 import { utworzPanele } from "./panel.js";
@@ -58,7 +59,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   const plakietkaTestu = el("div", "plakietka-testu", t("test.plakietka"));
   const wiedza = przycisk("drugorzedny", t("wiedza.przycisk"), { klik: () => otworzPanel({ nazwa: "wiedza" }) });
   const kolo = przycisk("drugorzedny", ikona("ustawienia"), { etykieta: t("a11y.ustawienia"), klik: () => otworzPanel({ nazwa: "gra" }) });
-  const efekt = przycisk("drugorzedny", "i", { klik: () => otworzPanel({ nazwa: "efekt", kategoria: opis.karty[0].kategoria }) });
+  const efekt = przycisk("drugorzedny", "i", { klik: () => otworzPanel({ nazwa: "efekt", kategorie: kategorieZeStolu(stan.partia) }) });
   efekt.classList.add("przycisk-efekt");
   const miejsceEfektu = el("div", "miejsce-efektu", efekt); // przycisk rośnie z ekranem, położenie jest w px
   const skroty = przycisk("drugorzedny", t("test.skroty"), { klik: () => otworzPanel({ nazwa: "skroty" }) });
@@ -346,13 +347,13 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     opis.gracze.forEach((gracz, i) => elementy.push(...rysujGracza(gracz, g.gracze[i], i > 0 && !g.kafelkiPrzeciwnikow, jest)));
     scena.replaceChildren(...elementy);
     ustawCele(g);
-    // „i” przy prawym górnym rogu karty: efekt jej kategorii. Przy parze nie ma na nie miejsca (efekty są w „Gra i ustawienia”).
+    // „i” przy karcie: efekt jej kategorii, a przy parze obu kategorii w zakładkach.
     warstwaGraczy.hidden = !opis.akcja;
-    efekt.hidden = !opis.akcja || para;
+    efekt.hidden = !opis.akcja;
     if (!efekt.hidden) {
-      const [karta] = g.karty;
-      efekt.setAttribute("aria-label", t("a11y.efekt", { kategoria: t(`kategoria.mianownik.${opis.karty[0].kategoria}`) }));
-      umiesc(miejsceEfektu, { left: karta.x + 378 * karta.skala + 6, top: karta.y });
+      const nazwy = kategorieZeStolu(stan.partia).map((kat) => t(`kategoria.mianownik.${kat}`));
+      efekt.setAttribute("aria-label", t("a11y.efekt", { kategoria: nazwy.length > 1 ? t("wspolne.i", { lista: nazwy[0], ostatni: nazwy[1] }) : nazwy[0] }));
+      umiesc(miejsceEfektu, { left: g.efekt.x, top: g.efekt.y });
     }
 
     // Gdy „Ania (ty)” się nie mieści, zostaje „Ty” (komponenty.md, iteracja 8.1).
@@ -628,7 +629,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     opis = opiszStol(stan, t, { oferty: ujawnione?.para === para ? ujawnione.oferty : null });
     const nowaKarta = poprzedni?.partia.runda !== stan.partia.runda || poprzedni?.partia.indeks !== stan.partia.indeks;
     if (!opis.akcja) panele.zamknij();
-    else if (nowaKarta) panele.nowaKarta(opis.karty[0].kategoria);
+    else if (nowaKarta) panele.nowaKarta(kategorieZeStolu(stan.partia));
     // Koniec licytacji (także gdy od razu weszła następna karta), blokada na Tobie albo Bloker użyty.
     if (!opis.bloker?.cele?.length || nowaKarta) zakonczWybor();
     ostatnieZdarzenia = zdarzenia;

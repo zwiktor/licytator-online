@@ -119,7 +119,7 @@ Te decyzje są nowsze niż mockup:
 ## Decyzje z kroku 6 (30.12.2026)
 
 - **Dogrywka i odsłonięcie:** kwoty przegranych zostają w dymkach do pierwszego przebicia w dogrywce, potem dymek ma tylko prowadzący. Pamięta je klient; po odświeżeniu strony panel widza mówi tylko „Twoja oferta nie weszła do dogrywki”.
-- **Para kart:** bez przycisku „i” (jak w mockupie); efekty są w „Gra i ustawienia”. W poziomie tytuł rundy stoi pod przyciskami, a wynik nie pokazuje małych kart (lecą od razu do zwycięzcy).
+- **Para kart:** „i” otwiera efekty obu kart w zakładkach (zmiana po uwagach z 30.12.2026). W poziomie tytuł rundy stoi pod przyciskami, a wynik nie pokazuje małych kart (lecą od razu do zwycięzcy).
 - **Niski telefon w pionie (< 436 px stołu):** poza dogrywką mówi sama szara postać, bez znacznika.
 - **Enter** w polu kwoty tylko pyta „Oferta jest ostateczna”; składa dopiero drugi Enter albo „Tak, złóż”. Przytrzymany Enter i podwójne dotknięcie nic nie składają („Tak, złóż” działa po 450 ms).
 - **„Skróty”** na stole testowym: w poziomie w prawym górnym rogu.
@@ -131,9 +131,9 @@ Te decyzje są nowsze niż mockup:
 - **Ekrany bez stołu** (`pelny.css`): start, lobby i przygotowanie. Przewijają się tylko na najmniejszych telefonach i przy tekście „Duży”; pilnuje tego `npm run zrzuty`.
 - **Wejście do stołu:** „Utwórz stół” i „Dołącz” sadzają od razu na pierwszym wolnym miejscu. Link `/?t=KOD` otwiera start z wpisanym kodem. Kto ma link do trwającej partii i nie siedzi przy stole, ogląda ją jak dotąd.
 - **Błędy na starcie:** pseudonim i kod przy swoim polu; pełny stół, trwająca partia i brak połączenia w osobnej ramce.
-- **„Opuść stół”** ma tylko gracz, nie gospodarz (jak w mockupie).
+- **„Opuść stół”** ma każdy, także gospodarz (zmiana po uwagach z 30.12.2026).
 - **Lobby w pionie i w poziomie:** bez zdania „Jesteś gospodarzem…”, rola stoi pod imieniem.
-- **Przygotowanie:** panel Wiedza jest otwarty od razu, efekt kategorii zajmuje jego miejsce, a po zamknięciu wraca Wiedza. „Gotowe ✓” bez cofania: zasady nie znają cofnięcia gotowości.
+- **Przygotowanie:** panel Wiedza jest otwarty od razu, efekt kategorii zajmuje jego miejsce, a po zamknięciu wraca Wiedza. „Gotowe ✓” dotknięte drugi raz cofa gotowość; podwójne dotknięcie (do 0,5 s) nie.
 - **Ustawienia** z ekranu startu: pseudonim, dźwięk, wibracje, rozmiar tekstu, język (na razie tylko polski).
 - **Tekst „Duży” w poziomie:** panel szerszy (380 px), ale kończy się nad Blokerem.
 - **„jeszcze N ↓”** stoi w nagłówku panelu, gdy treść się nie mieści.
@@ -152,3 +152,10 @@ Te decyzje są nowsze niż mockup:
 - **Stary klient usunięty** (`gra.js`, `style.css`). Jedyny napis poza `teksty.json` to nazwa gry w `<title>`.
 - **Równa suma:** gdy o wygranej zdecydowała gotówka, pod tabelą stoi krótkie wyjaśnienie (`koniec.rownaSuma`).
 - **Akcja bez sieci** na ekranach poza stołem od razu pokazuje „Brak połączenia”.
+
+## Uwagi Wiktora po krokach 5–9 (30.12.2026)
+
+- **„i” przy parze:** 16:9 i poziom z lewej strony kart w połowie ich wysokości, pion pod kartami z prawej. Przy zakrytej karcie tylko efekt odkrytej.
+- **Zakładki w panelach:** sztywne 44 × 44 px, odstęp 12 px, znak wyboru wewnątrz kafelka (cień pod spodem wyglądał jak drugi kafelek).
+- **Ankieta:** „Wróć do wyniku” na każdej stronie; odpowiedzi zostają w szkicu.
+- **Bez zmian:** po meczu „Wyjdź do startu” nie zwalnia miejsca; oglądanie partii przez link zostaje; „450 zł · prowadzi Bartek” przy otwartym panelu zostaje.

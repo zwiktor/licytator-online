@@ -144,6 +144,7 @@ export function akcjaPartii(stan, gracz, akcja, teraz) {
     case "oferta": return oferta(stan, gracz, akcja.kwota, teraz);
     case "przebij": return przebij(stan, gracz, akcja.nad ?? null, akcja.podbicie ?? DOMYSLNE_PRZEBICIE, teraz);
     case "gotowy": return gotowy(stan, gracz, teraz);
+    case "cofnij-gotowosc": return cofnijGotowosc(stan, gracz);
     case "blokuj": return blokuj(stan, gracz, akcja.cel, teraz);
     default: return blad(stan, "nieznanaAkcja", "Nieznana akcja");
   }
@@ -212,6 +213,16 @@ function gotowy(stan, gracz, teraz) {
   nowy.przygotowanie.gotowi = [...nowy.przygotowanie.gotowi, gracz].sort((a, b) => a - b);
   if (nowy.przygotowanie.gotowi.length === LICZBA_GRACZY) nowy.przygotowanie.koniec = teraz;
   return { stan: nowy, blad: null, zdarzenia: [{ typ: "gotowy", gracz }] };
+}
+
+// Gotowość można cofnąć, dopóki ktoś jeszcze się przygotowuje. Komplet gotowych kończy przygotowanie bez odwołania.
+function cofnijGotowosc(stan, gracz) {
+  const p = stan.przygotowanie;
+  if (!p || p.gotowi.length === LICZBA_GRACZY) return blad(stan, "poPrzygotowaniu", "Przygotowanie już się skończyło");
+  if (!p.gotowi.includes(gracz)) return blad(stan, "nieGotowy", "Nie zgłaszasz gotowości");
+  const nowy = structuredClone(stan);
+  nowy.przygotowanie.gotowi = p.gotowi.filter((g) => g !== gracz);
+  return { stan: nowy, blad: null, zdarzenia: [{ typ: "cofnieta-gotowosc", gracz }] };
 }
 
 // Runda 2: miejsca graczy, którzy mogą jeszcze złożyć ofertę

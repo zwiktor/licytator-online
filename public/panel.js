@@ -62,8 +62,9 @@ export function utworzPanele(ekran, { t, wyslij, stan, naZmiane = () => {} }) {
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "false");
   panel.addEventListener("keydown", (e) => {
-    if (otwarty?.nazwa !== "wiedza" || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
-    const ile = stan().partia.mojaWiedza.length;
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const ile = otwarty?.nazwa === "wiedza" ? stan().partia.mojaWiedza.length : otwarty?.kategorie?.length ?? 0;
+    if (ile < 2) return;
     przelaczZakladke(((otwarty.zakladka ?? 0) + (e.key === "ArrowRight" ? 1 : ile - 1)) % ile);
   });
 
@@ -126,8 +127,8 @@ export function utworzPanele(ekran, { t, wyslij, stan, naZmiane = () => {} }) {
     wstrzymaj: (tak) => (panel.inert = tak), // brak połączenia: panel zostaje otwarty, ale nic nie robi
     odswiez,
     // Nowa karta na stole: panel „i” pokazuje jej efekt. Efekt otwarty z „Gra i ustawienia” zostaje.
-    nowaKarta(kategoria) {
-      if (otwarty?.nazwa === "efekt" && !otwarty.zGry && kategoria) pokaz({ nazwa: "efekt", kategoria });
+    nowaKarta(kategorie) {
+      if (otwarty?.nazwa === "efekt" && !otwarty.zGry && kategorie.length) pokaz({ nazwa: "efekt", kategorie });
     },
     przelacz(nowy) {
       const tenSam = otwarty && ["nazwa", "miejsce"].every((k) => otwarty[k] === nowy[k]);

@@ -19,11 +19,11 @@
 .panel-jasny .przycisk:focus-visible, .panel-jasny .pole:focus-visible { outline-color: var(--fokus-kolorNaPanelu); }
 .kon-dol, .kon-zakladki { display: flex; flex-wrap: wrap; align-items: center; gap: var(--odstep-s); }
 .kon-dol .przycisk { min-height: 48px; min-width: 150px; }
-.kon-dol.rozstawione { justify-content: space-between; }
+.kon-dol.rozstawione > :first-child { margin-right: auto; }
 .kon-zakladki .miejsce-imie { display: block; }
 .kon-zakladki .przycisk { min-width: 0; max-width: 240px; }
 
-.kon-zakladki .przycisk-zakladka[aria-pressed="true"] { background: var(--kolor-chip); border-color: var(--kolor-obrys); box-shadow: 0 5px 0 -1px var(--kolor-akcent-wcisniety); }
+.kon-zakladki .przycisk-zakladka[aria-pressed="true"] { background: var(--kolor-chip); }
 
 /* ---------- Tabele ---------- */
 .tabela { font-variant-numeric: tabular-nums; }
@@ -151,7 +151,6 @@
 [data-uklad="pion"] .kon-mecz { flex-direction: column; }
 [data-uklad="pion"] .kon-zakupy .kon-zakladki { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 [data-uklad="pion"] .kon-zakupy .kon-zakladki .przycisk { padding: 0 4px; }
-[data-uklad="pion"] .kon-wartosci .kon-zakladki .przycisk { width: 48px; padding: 0; }
 [data-uklad="pion"] .tab-zakupy .naglowek { display: none; }
 [data-uklad="pion"] .tab-zakupy .wiersz { grid-template-columns: minmax(0, 1fr) auto; }
 [data-uklad="pion"] .tab-zakupy .k-karta { grid-column: 1 / -1; }
@@ -167,6 +166,7 @@
 [data-uklad="pion"] .ank-pasek .ank-info { margin-top: 6px; }
 [data-uklad="pion"] .kon-dol.rozstawione { display: grid; grid-template-columns: 1fr 1fr; }
 [data-uklad="pion"] .kon-dol .przycisk { min-width: 0; }
+[data-uklad="pion"] .kon-dol.rozstawione > :first-child { grid-column: 1 / -1; order: 1; margin: 0; }
 [data-uklad="pion"] .ank-tekst .pole { min-height: 76px; }
 [data-uklad="pion"] .mecz-gracze { grid-template-columns: 1fr 1fr; gap: 12px; }
 [data-uklad="pion"] .mecz-gracz .postac { width: 84px; height: 82px; }

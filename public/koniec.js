@@ -124,7 +124,7 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
       ];
     }
     const s = ankieta.strona(pionowo);
-    return [tytul(h, null, el("span", "dopisek", s.licznik)), s.tresc, el("div", "kon-dol rozstawione", ...s.przyciski)];
+    return [tytul(h, null, el("span", "dopisek", s.licznik)), s.tresc, el("div", "kon-dol rozstawione", wroc(), ...s.przyciski)];
   }
 
   function rysujMecz() {

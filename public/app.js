@@ -2,6 +2,7 @@
 
 import { utworzKoniec } from "/koniec.js";
 import { utworzLobby } from "/lobby.js";
+import { wybierzMiejsce } from "/lobby-model.js";
 import { utworzRozlaczenie, zamknijOkna, zastosujRozmiar } from "/okno.js";
 import { utworzPrzygotowanie } from "/przygotowanie.js";
 import { utworzStart } from "/start.js";
@@ -97,11 +98,28 @@ function pokazStan() {
 
 // ---------- Wejście do stołu ----------
 
+// Stół założony w tej przeglądarce: po wyjściu z lobby gospodarz wraca na swoje miejsce.
+const KLUCZ_GOSPODARZA = "licytator.gospodarz";
+function zapamietajGospodarza(nowyKod) {
+  try {
+    localStorage.setItem(KLUCZ_GOSPODARZA, nowyKod);
+  } catch {}
+}
+function czyMojStol(jaki) {
+  try {
+    return localStorage.getItem(KLUCZ_GOSPODARZA) === jaki;
+  } catch {
+    return false;
+  }
+}
+
 async function utworz() {
   try {
     const odpowiedz = await fetch("/api/new", { method: "POST" });
     if (!odpowiedz.ok) throw new Error();
-    usiadzPrzy((await odpowiedz.json()).kod);
+    const { kod: nowyKod } = await odpowiedz.json();
+    zapamietajGospodarza(nowyKod);
+    usiadzPrzy(nowyKod);
   } catch {
     bladStartu("polaczenie");
   }
@@ -120,10 +138,10 @@ function usiadzPrzy(nowyKod) {
 }
 
 function usiadz() {
-  const wolne = stan.miejsca.findIndex((m) => !m);
+  const miejsce = wybierzMiejsce(stan.miejsca, czyMojStol(kod));
   proszonyStan = stan;
   // Bez wolnego miejsca i w trakcie partii też pytamy serwer: to on mówi, dlaczego się nie da.
-  wyslij({ typ: "usiadz", miejsce: Math.max(wolne, 0), pseudonim: ustawienie("pseudonim").trim() });
+  wyslij({ typ: "usiadz", miejsce, pseudonim: ustawienie("pseudonim").trim() });
 }
 
 function opusc() {

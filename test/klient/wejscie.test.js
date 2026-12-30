@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
 import { opiszBladStartu } from "../../public/start.js";
-import { opiszLobby } from "../../public/lobby-model.js";
+import { opiszLobby, wybierzMiejsce } from "../../public/lobby-model.js";
 import { opiszPanel } from "../../public/panel-model.js";
 import { utworzT } from "../../public/teksty.js";
 import { SCENARIUSZE } from "../../src/domain/dane/scenariusze.js";
@@ -58,6 +58,28 @@ cecha("Lobby", () => {
     oczekuj.deepEqual([o.scenariusz.wybor, o.scenariusz.nazwa, o.start, o.testowy], [null, "2 · Klasyczna aukcja", null, null]);
     oczekuj.equal(o.czekamy, "Czekamy, aż Ania rozpocznie partię…");
     oczekuj.ok(o.miejsca.every((m) => m.akcja === null));
+  });
+
+  scenariusz("Gospodarz może opuścić stół: jego miejsce zostaje puste, inni czekają, a po powrocie znów prowadzi stół", () => {
+    const s = stol("Ania", "Bartek");
+    s.akcja("Ania", { typ: "scenariusz", scenariusz: "3" });
+    s.akcja("Ania", { typ: "wstan" });
+    const o = s.lobby("Bartek");
+    oczekuj.equal(o.miejsca[0].wolne, "Miejsce gospodarza");
+    oczekuj.deepEqual([o.czekamy, o.start], ["Czekamy, aż gospodarz wróci do stołu…", null]);
+    s.akcja("Celina", { typ: "usiadz", miejsce: wybierzMiejsce(s.widok("Celina").miejsca, false), pseudonim: "Celina" });
+    oczekuj.equal(s.widok("Celina").ty, 2, "nowa osoba nie zajmuje miejsca gospodarza");
+    s.akcja("Ania", { typ: "usiadz", miejsce: wybierzMiejsce(s.widok("Ania").miejsca, true), pseudonim: "Ania" });
+    oczekuj.equal(s.widok("Ania").ty, 0);
+    oczekuj.equal(s.widok("Ania").scenariusz, "3");
+    oczekuj.ok(s.lobby("Ania").start);
+  });
+
+  scenariusz("Miejsce gospodarza dostaje ktoś inny tylko wtedy, gdy nie ma innego wolnego", () => {
+    oczekuj.equal(wybierzMiejsce([null, {}, null, {}], false), 2);
+    oczekuj.equal(wybierzMiejsce([null, {}, {}, {}], false), 0);
+    oczekuj.equal(wybierzMiejsce([{}, {}, null, {}], true), 2);
+    oczekuj.equal(wybierzMiejsce([{}, {}, {}, {}], false), 0, "pełny stół: błąd poda serwer");
   });
 
   scenariusz("Pole „Stół testowy” jest tylko u gospodarza i tylko pod adresem z ?test=1", () => {
