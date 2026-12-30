@@ -1,0 +1,164 @@
+/* Koniec partii i meczu, ankieta. Ramy ekranu są w pelny.css. */
+
+[data-uklad="pion"] .bez-pionu, [data-uklad]:not([data-uklad="pion"]) .tylko-pion,
+[data-uklad="poziom"] .bez-poziomu, [data-uklad]:not([data-uklad="poziom"]) .tylko-poziom { display: none !important; }
+
+.ekran-konca .pelny-tresc { display: flex; flex-direction: column; gap: var(--odstep-m); padding: var(--odstep-s); }
+.ekran-konca .tytul-ekranu:focus-visible { outline: none; }
+.kon-naglowek { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--odstep-m); }
+.podtytul { width: 100%; font-weight: 800; color: var(--kolor-akcent-zloto); overflow-wrap: anywhere; }
+.panel-jasny {
+  padding: 12px;
+  border: var(--rozmiar-obrys-panel) solid var(--kolor-obrys);
+  border-radius: var(--rozmiar-promien-panel);
+  background: var(--kolor-panel);
+  color: var(--kolor-tekst-naPanelu);
+  font-weight: 700;
+}
+.panel-jasny h2 { margin: 0; font-size: 1em; font-weight: 800; }
+.panel-jasny .przycisk:focus-visible, .panel-jasny .pole:focus-visible { outline-color: var(--fokus-kolorNaPanelu); }
+.kon-dol, .kon-zakladki { display: flex; flex-wrap: wrap; align-items: center; gap: var(--odstep-s); }
+.kon-dol .przycisk { min-height: 48px; min-width: 150px; }
+.kon-dol.rozstawione { justify-content: space-between; }
+.kon-zakladki .miejsce-imie { display: block; }
+.kon-zakladki .przycisk { min-width: 0; max-width: 240px; }
+
+/* ---------- Tabele ---------- */
+.tabela { font-variant-numeric: tabular-nums; }
+.wiersz { display: grid; align-items: center; gap: 0 var(--odstep-s); padding: 7px 10px; border: 2px solid transparent; border-radius: 8px; }
+.wiersz.naglowek { padding-block: 0 4px; font-size: 0.875em; color: var(--kolor-tekst-cieply); }
+.wiersz.zloty { background: var(--kolor-akcent-zloto); border-color: var(--kolor-obrys); }
+.k-imie { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-suma { font-weight: 900; }
+.wiersz.naglowek .k-suma { font-weight: inherit; }
+.tab-wynik .wiersz { grid-template-columns: 1.6fr 1fr 1fr 1fr 1fr; }
+.kon-przyciski { display: flex; flex-wrap: wrap; align-items: center; gap: var(--odstep-s); }
+.kon-przyciski > :last-child { margin-left: auto; }
+.kon-czekamy { max-width: 290px; overflow-wrap: anywhere; text-align: right; }
+.kon-mecz { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--odstep-m); font-weight: 800; overflow-wrap: anywhere; }
+
+.tab-zakupy .wiersz { grid-template-columns: 56px minmax(0, 1fr) 100px 100px 100px; }
+.tab-zakupy .wiersz > :nth-child(n + 3) { text-align: right; }
+.k-karta { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.k-znaki { display: inline-flex; flex: none; }
+.k-znaki .ikona { width: 16px; height: 16px; }
+.k-pion { display: none; }
+.k-roznica { font-weight: 900; }
+.wiersz.naglowek .k-roznica { font-weight: inherit; }
+.plus { color: var(--kolor-stan-roznicaPlus); }
+.minus { color: var(--kolor-stan-roznicaMinus); }
+.wiersz.razem { margin-top: 6px; border-top-color: var(--kolor-tekst-przygaszony); border-radius: 0; font-weight: 900; }
+.tab-zakupy .razem .k-karta { grid-column: 1 / 3; }
+.brak-zakupow { padding: 7px 10px; }
+
+.wartosci { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--odstep-m) var(--odstep-l); }
+.wartosci h2 { display: flex; align-items: center; gap: 6px; padding: 0 6px 4px; }
+.wartosci h2 .ikona { width: 16px; height: 16px; }
+.wartosc { display: flex; justify-content: space-between; gap: var(--odstep-s); padding: 2px 6px; border-radius: 6px; font-size: 0.9375em; font-variant-numeric: tabular-nums; }
+.wartosc > :last-child { flex: none; }
+.wartosc.moja { background: var(--kolor-akcent-zloto); }
+
+/* ---------- Ankieta ---------- */
+.ank-tresc { font-weight: 800; }
+.ank-rzad { display: flex; justify-content: space-between; align-items: center; gap: var(--odstep-m); margin-top: 6px; }
+.ank-odpowiedzi { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--odstep-s); flex: 1; }
+.ank-odpowiedzi .przycisk { min-width: 0; padding: 4px 6px; line-height: 1.15; }
+.ank-odpowiedzi.ank-niejasne { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ank-odpowiedzi.ank-doswiadczenie { grid-template-columns: repeat(4, minmax(0, 96px)); grid-auto-flow: row; }
+.ank-niejasne [aria-pressed="true"]::before { content: "✓ "; white-space: pre; }
+.ank-strona { display: grid; align-content: start; gap: var(--odstep-m); min-height: 260px; }
+.ank-strona .ank-odpowiedzi { margin-top: 6px; }
+.ank-info, .ank-znaki { font-size: 0.875em; color: var(--kolor-tekst-cieply); }
+.ank-tekst { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px var(--odstep-s); }
+.ank-tekst .pole { grid-column: 1 / -1; grid-row: 2; height: auto; min-height: 48px; padding: 12px; line-height: 1.3; resize: none; field-sizing: content; max-height: 120px; }
+.ank-tekst .ank-znaki { grid-row: 1; grid-column: 2; }
+.ank-dzieki { min-height: 200px; display: grid; place-content: center; text-align: center; }
+.ank-dzieki h2 { font: 900 1.375em / 1.2 var(--typografia-tytul-rodzina); }
+.ank-dzieki p { margin: 8px 0 0; }
+
+/* ---------- Koniec meczu ---------- */
+.mecz-gracze { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--odstep-m); text-align: center; }
+.mecz-gracz { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.mecz-gracz .postac { width: 110px; height: 107px; }
+.mecz-imie { max-width: 100%; min-width: min(150px, 100%); padding: 3px 14px; border: 2px solid var(--kolor-obrys); border-radius: 16px; background: var(--kolor-panel); color: var(--kolor-tekst-naPanelu); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mecz-gracz.zloty .mecz-imie { background: var(--kolor-akcent-zloto); }
+.mecz-wygrane { margin-top: 4px; font-weight: 800; color: var(--kolor-tekst-pomocniczy); }
+.mecz-gracz.zloty .mecz-wygrane { color: var(--kolor-akcent-zloto); }
+.tab-mecz .wiersz { grid-template-columns: 70px 1fr 1.6fr 1fr; padding-block: 3px; }
+.tab-mecz .wiersz > * { min-width: 0; overflow-wrap: anywhere; }
+.mecz-partie { display: grid; gap: 4px; overflow-wrap: anywhere; }
+
+/* ---------- Kostka i okna ---------- */
+.kostka-okno { padding: var(--odstep-m); }
+.kostka .ikona { width: 110px; height: 110px; }
+.kostka.toczy .ikona { transform: rotate(8deg); }
+.kostka-liczba { margin-top: 4px; font-size: 1.25em; font-weight: 900; }
+.kostka-twoje { margin-top: 6px; font-weight: 800; }
+.okno-bonusow { width: min(640px, 100%) !important; }
+.bonusy { display: grid; grid-template-columns: 1fr 1fr; gap: var(--odstep-m); margin-top: var(--odstep-s); }
+.bonusy h3, .bonusy p { margin: 0; font-size: 1em; font-weight: 700; }
+.bonusy h3 { font-weight: 900; }
+.bonusy .dopisek { font-size: 0.875em; }
+.okno-dol { display: flex; justify-content: center; gap: var(--odstep-s); margin-top: var(--odstep-m); padding: 0 4px 4px; }
+.okno-dol .przycisk { min-height: 48px; min-width: 150px; }
+.okno-potwierdzenia .okno-tresc { text-align: center; font-weight: 700; overflow-wrap: anywhere; }
+.okno-potwierdzenia .okno-dol .przycisk { flex: 1; min-width: 0; }
+
+/* ---------- Telefon w poziomie ---------- */
+[data-uklad="poziom"].ekran-konca .pelny-tresc { gap: 6px; padding: 0 4px; }
+[data-uklad="poziom"] .kon-naglowek .tytul-ekranu { font-size: 1.25em; }
+[data-uklad="poziom"] .panel-jasny { padding: 6px 8px; }
+[data-uklad="poziom"] .wiersz { padding-block: 1px; }
+[data-uklad="poziom"] .wiersz.naglowek { padding-block: 0; }
+[data-uklad="poziom"] .kon-czekamy { max-width: 200px; }
+[data-uklad="poziom"] .ank-pasek .ank-rzad { margin-top: 2px; }
+[data-uklad="poziom"] .kon-dol .przycisk { min-height: 44px; }
+[data-uklad="poziom"] .wartosci { gap: 6px var(--odstep-m); line-height: 1.2; }
+[data-uklad="poziom"] .wartosc { padding-block: 0; }
+[data-uklad="poziom"] .ank-strona { min-height: 200px; gap: 10px; }
+[data-uklad="poziom"] .ank-strona:has(.ank-tekst) { gap: 4px; }
+[data-uklad="poziom"] .ank-tekst .pole { min-height: 44px; padding-block: 9px; max-height: 66px; }
+[data-uklad="poziom"] .mecz-gracz .postac { width: 60px; height: 58px; }
+[data-uklad="poziom"] .mecz-wygrane { margin-top: 0; }
+[data-uklad="poziom"] .tab-mecz .wiersz { padding-block: 0; }
+[data-uklad="poziom"] .kostka .ikona { width: 84px; height: 84px; }
+[data-uklad="poziom"] .kostka-okno { padding: 10px; }
+
+/* ---------- Telefon w pionie ---------- */
+[data-uklad="pion"].ekran-konca .pelny-tresc { gap: 12px; }
+[data-uklad="pion"] .tabela { padding: 8px 4px; }
+[data-uklad="pion"] .wiersz { padding: 4px 6px; }
+[data-uklad="pion"] .tab-wynik .wiersz { grid-template-columns: minmax(0, 1.3fr) 1fr 1fr 1fr; }
+[data-uklad="pion"] .tab-wynik .k-bonusy { grid-row: 2; grid-column: 1 / -1; font-size: 0.875em; }
+[data-uklad="pion"] .tab-wynik .naglowek .k-bonusy { display: none; }
+[data-uklad="pion"] .kon-przyciski { display: grid; grid-template-columns: 1fr 1fr; }
+[data-uklad="pion"] .kon-przyciski .przycisk { min-height: 48px; padding: 0 6px; }
+[data-uklad="pion"] .kon-przyciski > :last-child { margin-left: 0; text-align: left; }
+[data-uklad="pion"] .kon-przyciski > .przycisk:last-child { text-align: center; }
+[data-uklad="pion"] .kon-mecz { flex-direction: column; }
+[data-uklad="pion"] .kon-zakupy .kon-zakladki { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+[data-uklad="pion"] .kon-zakupy .kon-zakladki .przycisk { padding: 0 4px; }
+[data-uklad="pion"] .kon-wartosci .kon-zakladki .przycisk { width: 48px; padding: 0; }
+[data-uklad="pion"] .tab-zakupy .naglowek { display: none; }
+[data-uklad="pion"] .tab-zakupy .wiersz { grid-template-columns: minmax(0, 1fr) auto; }
+[data-uklad="pion"] .tab-zakupy .k-karta { grid-column: 1 / -1; }
+[data-uklad="pion"] .tab-zakupy .razem .k-karta { grid-column: 1; }
+[data-uklad="pion"] .tab-zakupy :is(.k-runda, .k-cena, .k-warte) { display: none; }
+[data-uklad="pion"] .tab-zakupy .k-pion { display: block; text-align: left; font-size: 0.875em; color: var(--kolor-tekst-cieply); }
+[data-uklad="pion"] .wartosci { grid-template-columns: 1fr; }
+[data-uklad="pion"] .wartosc { padding-block: 5px; font-size: 1em; }
+[data-uklad="pion"] .ank-odpowiedzi { grid-auto-flow: row; grid-template-columns: 1fr; }
+[data-uklad="pion"] .ank-odpowiedzi.ank-doswiadczenie { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+[data-uklad="pion"] .ank-odpowiedzi .przycisk { min-height: 46px; }
+[data-uklad="pion"] .ank-pasek .ank-rzad .przycisk:first-child { flex: 1; }
+[data-uklad="pion"] .ank-pasek .ank-info { margin-top: 6px; }
+[data-uklad="pion"] .kon-dol.rozstawione { display: grid; grid-template-columns: 1fr 1fr; }
+[data-uklad="pion"] .kon-dol .przycisk { min-width: 0; }
+[data-uklad="pion"] .ank-tekst .pole { min-height: 76px; }
+[data-uklad="pion"] .mecz-gracze { grid-template-columns: 1fr 1fr; gap: 12px; }
+[data-uklad="pion"] .mecz-gracz .postac { width: 84px; height: 82px; }
+[data-uklad="pion"] .bonusy { grid-template-columns: 1fr; }
+@media (max-height: 699px) {
+  [data-uklad="pion"].ekran-konca .pelny-tresc { gap: 8px; }
+  [data-uklad="pion"] .mecz-gracz .postac { width: 56px; height: 55px; }
+}

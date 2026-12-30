@@ -86,6 +86,35 @@ const przygotowanie = (gotowi = [], opcje = {}, reszta = {}) => {
   const stan = wiadomosc(s, "litera" in opcje ? opcje.litera : "A", opcje);
   return { ekran: "przygotowanie", opcje: { kod: "TUMI" }, stan: { ...stan, partia: { ...stan.partia, licytacja: null, przygotowanie: { pozostaloMs: 42_000, gotowi } } }, ...reszta };
 };
+// Koniec partii: kilka prawdziwych zakupów w każdej rundzie, potem reszta licytacji bez ofert.
+const poPartii = () => {
+  const s = zakladajac({ scenariusz: "1" });
+  for (const [co, kto, kwota] of [["egipt 5", "A", 100], ["egipt 3", "B", 200], ["orient 2", "C", 360], ["slowianie 3", "B", 150], ["inkowie 2", "D", 130], ["unikaty 2", "A", 150]]) s.ustawKarte(co).oferta(kto, kwota).mija(13_000);
+  s.doRundy2();
+  for (const [para, kto, kwota] of [[["egipt 2", "orient 5"], "A", 500], [["inkowie 4", "slowianie 1"], "B", 330], [["polinezja 1", "polinezja 3"], "D", 420]]) s.ustawPare(para).oferta(kto, kwota).pominLicytacje();
+  s.doRundy3();
+  for (const [para, kto, kwota] of [[["slowianie 4", "orient 1"], "A", 320], [["inkowie 3", "unikaty 4"], "B", 260]]) s.ustawPare(para).oferta(kto, kwota).pominLicytacje();
+  while (!s.stan.koniecPartii) s.pominLicytacje();
+  return s;
+};
+const MECZ = { wygrane: [1, 0, 0, 0], partie: [], numerPartii: 1, koniec: false, zwyciezcy: null, doWygranej: 2 };
+const partiaMeczu = (scenariusz, zwyciezcy, suma) => ({ scenariusz, zwyciezcy, sumy: [0, 1, 2, 3].map((i) => (zwyciezcy.includes(i) ? suma : 900)) });
+const KONIEC_MECZU = { ...MECZ, wygrane: [2, 1, 0, 0], numerPartii: 3, koniec: true, zwyciezcy: [0], partie: [partiaMeczu("1", [0], 2880), partiaMeczu("2", [1], 2840), partiaMeczu("3", [0], 3460)] };
+const WSPOLNY_MECZ = { ...KONIEC_MECZU, wygrane: [2, 2, 0, 0], zwyciezcy: [0, 1], partie: [partiaMeczu("1", [0], 2880), partiaMeczu("2", [1], 2840), partiaMeczu("3", [0, 1], 3460)] };
+const koniec = ({ litera = "A", mecz = MECZ, ankieta = litera ? "do-wypelnienia" : null, wypelniaja = null, imiona, partia = {} } = {}, reszta = {}) => {
+  const stan = wiadomosc(poPartii(), litera, { imiona });
+  return { ekran: "koniec", opcje: { kod: "TUMI", kostka: false }, stan: { ...stan, partia: { ...stan.partia, ankieta, wypelniajaAnkiete: wypelniaja, ...partia }, mecz }, ...reszta };
+};
+const remis = () => {
+  const k = koniec();
+  const w = k.stan.partia.wynikKoncowy;
+  const gracze = w.gracze.map((g, i) => (i < 2 ? { ...w.gracze[0], gotowka: 830, suma: 2880 } : g));
+  return koniec({ partia: { wynikKoncowy: { ...w, gracze, zwyciezcy: [0, 1] } }, mecz: { ...MECZ, wygrane: [1, 1, 0, 0] } });
+};
+const PRZYCISK = (n) => `.kon-przyciski .przycisk:nth-child(${n})`;
+const OCENA = ".bez-pionu .ank-ocena .przycisk:nth-child(4)"; // w pionie niewidoczny, ale klik działa tak samo
+const DALEJ = ".kon-dol .przycisk-glowny";
+const ankieta = (ile, reszta = {}) => koniec({}, { panel: [OCENA, ...Array(ile).fill(DALEJ)], ...reszta });
 const DUZY = { ustawienia: { rozmiar: "duzy" } };
 
 export const WIDOKI = {
@@ -199,4 +228,29 @@ export const WIDOKI = {
   "runda-1-duzy": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, DUZY),
   "runda-1-duzy-wiedza": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { ...DUZY, panel: "w" }),
   "runda-1-duzy-efekt": () => widok(poZakupach(), {}, { ...DUZY, panel: [PANEL.efekt] }),
+  "koniec-kostka": () => ({ ...koniec(), opcje: { kod: "TUMI" } }),
+  "koniec-gospodarz": () => koniec(),
+  "koniec-gracz": () => koniec({ litera: "B" }),
+  "koniec-obserwator": () => koniec({ litera: null }),
+  "koniec-remis": () => remis(),
+  "koniec-dlugie-imiona": () => koniec({ imiona: DLUGIE, litera: "D", ankieta: "wyslana" }),
+  "koniec-duzy": () => koniec({}, DUZY),
+  "koniec-bonusy": () => koniec({}, { panel: [PRZYCISK(1)] }),
+  "koniec-bonusy-duzy": () => koniec({}, { ...DUZY, panel: [PRZYCISK(1)] }),
+  "koniec-zakupy": () => koniec({}, { panel: [PRZYCISK(2)] }),
+  "koniec-zakupy-duzy": () => koniec({}, { ...DUZY, panel: [PRZYCISK(2)] }),
+  "koniec-zakupy-dlugie-imiona": () => koniec({ imiona: DLUGIE }, { panel: [PRZYCISK(2)] }),
+  "koniec-wartosci": () => koniec({}, { panel: [PRZYCISK(3)] }),
+  "koniec-potwierdzenie": () => koniec({ wypelniaja: [1, 2] }, { panel: [PRZYCISK(4)] }),
+  "ankieta-1": () => ankieta(0),
+  "ankieta-2": () => ankieta(1),
+  "ankieta-3": () => ankieta(2),
+  "ankieta-niejasne": () => ankieta(6), // w układach poziomych ta sama liczba kroków kończy się wcześniej
+  "ankieta-teksty": () => ankieta(7),
+  "ankieta-duzy": () => ankieta(1, DUZY),
+  "ankieta-dzieki": () => ({ ...koniec({}, { panel: [OCENA] }), potem: null, poPanelu: koniec({ ankieta: "wyslana" }).stan }),
+  "mecz-gospodarz": () => koniec({ mecz: KONIEC_MECZU }, { panel: [PRZYCISK(4)] }),
+  "mecz-gracz": () => koniec({ litera: "B", mecz: KONIEC_MECZU }, { panel: [PRZYCISK(4)] }),
+  "mecz-wspolny": () => koniec({ mecz: WSPOLNY_MECZ }, { panel: [PRZYCISK(4)] }),
+  "mecz-dlugie-imiona": () => koniec({ imiona: DLUGIE, mecz: WSPOLNY_MECZ }, { panel: [PRZYCISK(4)] }),
 };

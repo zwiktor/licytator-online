@@ -10,8 +10,8 @@ import { nowyStol, akcjaLobby } from "../../src/domain/lobby.js";
 import { nowyStanStolu, akcjaStolu } from "../../src/domain/stol.js";
 import { SCENARIUSZE } from "../../src/domain/dane/scenariusze.js";
 import { karta } from "../../src/domain/dane/karty.js";
-import { WERSJA_ANKIETY } from "../../src/domain/ankieta.js";
-import * as pytaniaKlienta from "../../public/ankieta-pytania.js";
+import { DOSWIADCZENIE, NIEJASNE, SKALE, TEKSTY, WERSJA_ANKIETY } from "../../src/domain/ankieta.js";
+import * as ankietaKlienta from "../../public/ankieta-model.js";
 
 cecha("Dołączanie do stołu: komunikaty błędów", () => {
   const siada = (token, miejsce, pseudonim = token) => [token, { typ: "usiadz", miejsce, pseudonim }];
@@ -181,12 +181,14 @@ cecha("Ankieta: wersja 2 (pytania neutralne płciowo)", () => {
 
   scenariusz("Zakładając nową ankietę, wtedy pytania mają brzmienie z docs/design/teksty.json → ankieta.pytania", () => {
     const { pytania, odpowiedzi } = JSON.parse(readFileSync(new URL("../../docs/design/teksty.json", import.meta.url), "utf8")).ankieta;
-    const { PYTANIA, ODPOWIEDZI } = pytaniaKlienta;
-    oczekuj.deepEqual(PYTANIA, pytania);
-    for (const pole of ["ocena", "ponownie", "tempo", "zrozumienie", "wplyw", "doswiadczenie", "niejasne"]) {
-      oczekuj.deepEqual(ODPOWIEDZI[pole], odpowiedzi[pole], pole);
-    }
-    oczekuj.equal(pytaniaKlienta.WERSJA, WERSJA_ANKIETY);
+    // Klient bierze brzmienie prosto z teksty.json; kody odpowiedzi muszą pasować do napisów i do domeny.
+    const { KODY, WERSJA } = ankietaKlienta;
+    oczekuj.deepEqual(Object.keys(pytania).sort(), [...SKALE, "doswiadczenie", "niejasne", ...TEKSTY].sort());
+    for (const [pole, kody] of Object.entries(KODY)) oczekuj.equal(kody.length, odpowiedzi[pole].length, pole);
+    oczekuj.deepEqual(KODY.doswiadczenie, DOSWIADCZENIE);
+    oczekuj.deepEqual(KODY.niejasne, [...NIEJASNE, "nic"]);
+    oczekuj.deepEqual([ankietaKlienta.SKALE, ankietaKlienta.TEKSTY], [SKALE, TEKSTY]);
+    oczekuj.equal(WERSJA, WERSJA_ANKIETY);
   });
 
   scenariusz("Każda odpowiedź i każde pominięcie zapisuje się z wersją ankiety 2", () => {
