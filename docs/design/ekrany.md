@@ -9,8 +9,8 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Ekran | Co widać | Dane |
 |---|---|---|
 | Start | pseudonim, „Utwórz stół”, kod + „Dołącz”, „Ustawienia” | lokalne; `POST /api/new` |
-| Start · błąd kodu / pseudonimu | czerwona obwódka pola, komunikat z „!” pod polem | błąd z serwera; **brak**: „Nie ma stołu o kodzie” |
-| Start · stół pełny / trwa partia / brak połączenia | kremowa informacja z czerwonym paskiem i wyjściem | błąd z serwera; **brak**: osobny „Stół jest pełny” |
+| Start · błąd kodu / pseudonimu | czerwona obwódka pola, komunikat z „!” pod polem | błąd z serwera: `brakStolu`, `pseudonimZajety`, `pseudonimPusty`, `pseudonimZaDlugi` |
+| Start · stół pełny / trwa partia / brak połączenia | kremowa informacja z czerwonym paskiem i wyjściem | błąd z serwera: `stolPelny`, `trwaPartia` |
 | Ustawienia | pseudonim, Dźwięk, Wibracje, rozmiar tekstu, język | `localStorage` (bez serwera) |
 | Lobby gospodarza | 4 miejsca, boty, scenariusz 1–3 / losowy, „Stół testowy” tylko z `?test=1`, „Rozpocznij” nieaktywny bez 4 graczy | `miejsca`, `ty`, `scenariusz` (gospodarz = miejsce 0) |
 | Lobby gracza | miejsca, scenariusz, „Jesteś przy stole…” | jw. |
@@ -40,8 +40,8 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Runda 2 · odsłonięcie | wszystkie kwoty, zwycięzca płaci raz | `wynik.oferty` |
 | Runda 2 · wybór celu Blokera | czas bez zmian, „Złóż ofertę” wstrzymane | klient + `blokady` |
 | Runda 2 · zablokowana | zamiast pola oferty wyjaśnienie | `blokady` |
-| Dogrywka (w niej / bez Ciebie) | remisujący złoci, reszta „poza dogrywką”, „Bez blokad”; spoza dogrywki: „Dogrywka: X i Y”, przebicia wyłączone | `licytacja.{rodzaj:'dogrywka',uczestnicy,prog}` |
-| Dogrywka · losowanie | obwódka krąży i staje, „Losowanie: X” | `wynik.losowanie`, `wynik.remis` |
+| Dogrywka (w niej / bez Ciebie) | remisujący złoci, reszta „poza dogrywką”, „Bez blokad”; spoza dogrywki: „Dogrywka: X i Y”, przebicia wyłączone | `licytacja.{rodzaj:'dogrywka',uczestnicy,prog,blokadyDozwolone:false}` |
+| Dogrywka · losowanie | obwódka krąży i staje, „Losowanie: X” | `wynik.losowanie`, `wynik.losowani` (remisujący), `wynik.zwyciezca` |
 | Runda 3 | para, druga karta rewersem | `licytacja.karty[i].zakryta` |
 | Runda 3 · odkrycie (też bez ofert) | obie karty, panel z odkrytą kartą i efektami | `wynik.karty`, `wynik.efekty` |
 | Komunikat przed rundą 1 (6 s) | „Zaczynamy”, opis rundy 1, bez dopłaty | `przerwa.{runda:1,poprzednia:null,doplata:0}` |
@@ -55,7 +55,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Rzut kostką (3 s) | zawsze (domena rzuca zawsze); linia „Twoje Unikaty” tylko, gdy masz Unikaty | `wynikKoncowy` (kostka) |
 | Koniec partii (gospodarz / gracz; pełny remis gdy `wynikKoncowy.zwyciezcy.length > 1`: napis `koniec.remis`, remisujący w złotym wierszu) | tabela 4 kolumn, „Szczegóły bonusów”, „Karty i ceny”, „Wartości kart”, „Następna partia” tylko gospodarz, **pasek ankiety pod tabelą** | `wynikKoncowy`, `mecz.wygrane`, `ankieta` |
 | Szczegóły bonusów | na koniec / w grze, per gracz | `wynikKoncowy` (premie), `historia[].efekty` |
-| Karty i ceny | zakładka na gracza: runda, karty, zapłacono, wartość, różnica | `historia` + `tabelaWartosci` |
+| Karty i ceny | zakładka na gracza: runda, karty, zapłacono, wartość, różnica | `historia[].{runda,karty[].wartosc,zwyciezca,cena,roznica}` (wartości i różnica dopiero po partii) |
 | Wartości kart | 30 kart, Twoje podświetlone, odłożone nieoznaczone | `tabelaWartosci` |
 | Ankieta (5 stron + „Dzięki”) | skale, doświadczenie, niejasne (wielokrotny wybór), pola otwarte, podziękowanie | `ankieta` (status) |
 | Potwierdzenie następnej partii | gospodarz, gdy ktoś wypełnia ankietę | `wypelniajaAnkiete` (miejsca innych ludzi z niewysłaną ankietą; tylko u gospodarza, u innych `null`) |
@@ -65,7 +65,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 
 Każda pozycja ma scenariusz: `test/domain/zasady-zmiany.test.js` (1, 2, 4), `test/domain/ekrany.test.js` (3, ankieta v2), `test/domain/widok-designu.test.js` (5–12).
 
-Zrobione w kroku 0a: 1, 2 i 4–12, poza kodem `brakStolu` (razem z 3).
+Wszystko zrobione w krokach 0a i 0b.
 
 1. Wspólnik wspólnej karty wiedzy w `mojaWiedza`.
 2. Bufor 1 s w domenie.

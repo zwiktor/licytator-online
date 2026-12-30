@@ -2,7 +2,7 @@
 // Klient nie importuje src/domain/dane, więc wszystko, co ekran pokazuje, musi przyjść w widoku.
 // Bramka 1 zaliczona 30.12.2026.
 
-import { cecha, scenariusz, doZrobienia, oczekuj } from "../support/scenariusz.js";
+import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
 import { zakladajac, G, k } from "../support/partia.js";
 import { rozdaj, widokPartii } from "../../src/domain/partia.js";
 import { karta, lotKarty } from "../../src/domain/dane/karty.js";
@@ -156,10 +156,10 @@ cecha("Odpowiedź błędu z kodem", () => {
     brakGotowki: [() => zakladajac({ gotowka: { A: 210 } }).oferta("B", 200).gdy("A", przebija), "Nie masz tyle gotówki"],
     blokerUzyty: [() => zakladajac({ bloker: { A: "uzyty" } }).blokuje("A", "B"), "Twój Bloker jest już użyty"],
     dogrywkaBezBlokad: [() => dogrywka().blokuje("A", "B"), "Po ogłoszeniu ofert nie można blokować"],
-    // Teksty lobby zmieni krok 0b (ekrany.test.js); brakStolu powstaje tam razem z istnieniem stołu.
-    stolPelny: [() => lobby([...czworo, siada("e", 2)]), "Miejsce zajęte"],
-    trwaPartia: [() => lobby([...czworo, ["a", { typ: "start" }], siada("e", 2)]), "Gra już trwa"],
-    pseudonimZajety: [() => lobby([siada("a", 0, "Ania"), siada("b", 1, "ania")]), "Ten pseudonim jest już przy stole"],
+    // brakStolu: test/server/stol.test.js (o istnieniu stołu wie tylko serwer).
+    stolPelny: [() => lobby([...czworo, siada("e", 2)]), "Stół jest pełny"],
+    trwaPartia: [() => lobby([...czworo, ["a", { typ: "start" }], siada("e", 2)]), "Na tym stole trwa partia"],
+    pseudonimZajety: [() => lobby([siada("a", 0, "Ania"), siada("b", 1, "ania")]), "Pseudonim „ania” jest już zajęty przy tym stole"],
   };
 
   scenariusz("Zakładając dowolny błąd akcji, wtedy odpowiedź ma kod i dotychczasowe pole komunikat (np. uprzedzil, juzZablokowany, zablokowany, prowadzisz, brakGotowki, blokerUzyty, dogrywkaBezBlokad, stolPelny, trwaPartia, pseudonimZajety)", () => {
@@ -169,8 +169,6 @@ cecha("Odpowiedź błędu z kodem", () => {
       oczekuj.equal(wynik.blad, komunikat, kod);
     }
   });
-
-  doZrobienia("Zakładając kod, dla którego nikt nie utworzył stołu, wtedy kod brakStolu (krok 0b, razem ze scenariuszem /ws/KOD z ekrany.test.js)");
 
   scenariusz("Zajęte miejsce przy stole z wolnymi miejscami to nie jest pełny stół", () => {
     oczekuj.equal(lobby([siada("a", 0), siada("b", 0)]).kod, "miejsceZajete");

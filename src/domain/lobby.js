@@ -36,13 +36,15 @@ function ok(stan, zdarzenia = []) {
 }
 
 // akcja: { typ: "usiadz" | "wstan" | "scenariusz" | "start", ... }
-export function akcjaLobby(stan, token, akcja) {
+// srodowisko.kod: kod stołu do komunikatów (zna go serwer); bez niego komunikat mówi „ten stół”.
+export function akcjaLobby(stan, token, akcja, { kod = null } = {}) {
   if (String(token).startsWith("bot:")) return blad(stan, "zlyToken", "Niepoprawny token");
   const moje = miejsceGracza(stan, token);
 
   switch (akcja.typ) {
     case "usiadz": {
-      if (stan.faza !== "lobby") return blad(stan, "trwaPartia", "Gra już trwa");
+      if (stan.faza !== "lobby") return blad(stan, "trwaPartia", `${kod ? `Na stole ${kod}` : "Na tym stole"} trwa partia`);
+      if (moje === -1 && stan.miejsca.every(Boolean)) return blad(stan, "stolPelny", `Stół ${kod ? `${kod} ` : ""}jest pełny`);
       const nr = akcja.miejsce;
       const pseudonim = oczyscPseudonim(akcja.pseudonim);
       if (!Number.isInteger(nr) || nr < 0 || nr >= MIEJSCA) return blad(stan, "zleMiejsce", "Złe miejsce");
@@ -51,12 +53,9 @@ export function akcjaLobby(stan, token, akcja) {
       const powtorzony = stan.miejsca.some(
         (m) => m && m.token !== token && m.pseudonim.toLocaleLowerCase("pl") === pseudonim.toLocaleLowerCase("pl")
       );
-      if (powtorzony) return blad(stan, "pseudonimZajety", "Ten pseudonim jest już przy stole");
+      if (powtorzony) return blad(stan, "pseudonimZajety", `Pseudonim „${pseudonim}” jest już zajęty przy ${kod ? `stole ${kod}` : "tym stole"}`);
       const zajete = stan.miejsca[nr];
-      if (zajete && zajete.token !== token) {
-        const pelny = moje === -1 && stan.miejsca.every(Boolean);
-        return blad(stan, pelny ? "stolPelny" : "miejsceZajete", "Miejsce zajęte");
-      }
+      if (zajete && zajete.token !== token) return blad(stan, "miejsceZajete", "Miejsce zajęte");
       const miejsca = stan.miejsca.slice();
       if (moje !== -1) miejsca[moje] = null; // przesiadka
       miejsca[nr] = { pseudonim, token };

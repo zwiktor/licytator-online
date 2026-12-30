@@ -70,6 +70,7 @@ function initHome() {
   show("home");
   $("btn-new").onclick = async () => {
     const res = await fetch("/api/new", { method: "POST" });
+    if (!res.ok) return toast("Nie udało się utworzyć stołu. Spróbuj ponownie.");
     const { kod } = await res.json();
     location.search = "?t=" + kod + sufiksTestu;
   };
@@ -93,6 +94,15 @@ function connect() {
   };
   ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
+    if (msg.typ === "blad" && msg.kod === "brakStolu") {
+      // Stołu nie ma: bez ponawiania połączenia, wracamy na ekran startowy z wyjaśnieniem.
+      ws.onclose = null;
+      initHome();
+      $("home-blad").textContent = `${msg.komunikat}. Sprawdź kod.`;
+      $("home-blad").hidden = false;
+      $("join-code").value = code;
+      return;
+    }
     if (msg.typ === "blad") return toast(msg.komunikat);
     if (msg.typ === "stan") {
       state = msg;
