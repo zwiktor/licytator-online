@@ -71,6 +71,8 @@ cecha("Widok: wiedza i karty z nazwami", () => {
 
 cecha("Widok: dane do paneli efektów i timera", () => {
   scenariusz("Zakładając partię, wtedy widok podaje scenariusz.efekty: dla każdej kategorii tabelę kwot (np. Egipt: 1–5 kart → 0/200/400/800/1600) i stawki Polinezji, Unikatów, Inków, Orientu", () => {
+    const { gotowkaStartowa, doplata } = zakladajac().widok("A").scenariusz;
+    oczekuj.deepEqual([gotowkaStartowa, doplata], [1000, 500], "kwoty z zasad do opisów na ekranie");
     oczekuj.deepEqual(zakladajac().widok("A").scenariusz.efekty, {
       egipt: [0, 200, 400, 800, 1600],
       inkowie: [50, 100, 200, 400, 800],

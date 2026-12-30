@@ -2,6 +2,7 @@
 // Czysta funkcja, bez DOM. Klient nie liczy reguł: wszystko wynika z pól widoku.
 
 import { kolejnoscMiejsc } from "./stol-geometria.js";
+import { odmiana } from "./teksty.js";
 
 export const PRZEBICIA = [50, 20, 10]; // kolejność na ekranie: +10 najbliżej kciuka
 const zl = (t, kwota) => t("wspolne.kwota", { kwota });
@@ -25,6 +26,7 @@ export function opiszStol(stan, t) {
       miejsce: i,
       imie: i === ty ? t("wspolne.ty", { imie: imie(i) }) : imie(i),
       krotko: i === ty ? t("wspolne.tyKrotko") : imie(i),
+      pseudonim: imie(i),
       gotowka: g.gotowka,
       saldo: zl(t, g.gotowka),
       stan: b ? "zablokowany" : offline ? "offline" : wygral ? "wygral" : "zwykly",
@@ -55,13 +57,6 @@ export function opiszStol(stan, t) {
     karta: l ? l.karty[0] : w.karty[0],
     ...(l ? licytacja({ p, l, ty, t, imie, blokada }) : { wynik: opiszWynik({ w, ty, t, imie }) }),
   };
-}
-
-// Forma rzeczownika po polsku: 1 karta, 2 karty, 5 kart.
-function odmiana(t, slowo, n) {
-  const d = n % 10;
-  const forma = n === 1 ? 0 : d >= 2 && d <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 1 : 2;
-  return t(`liczba.${slowo}.${forma}`);
 }
 
 function licytacja({ p, l, ty, t, imie, blokada }) {

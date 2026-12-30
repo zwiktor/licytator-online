@@ -15,7 +15,9 @@ if (odpowiedz?.ok) {
   ekran.pokaz(stan);
   if (potem) ekran.pokaz(potem);
   if (rozlaczony) ekran.polaczenie(false);
-  if (panel) document.dispatchEvent(new KeyboardEvent("keydown", { key: panel }));
+  // panel: klawisz („w”, „b”) albo lista przycisków do dotknięcia po kolei (selektory CSS)
+  if (Array.isArray(panel)) for (const s of panel) document.querySelector(s).click();
+  else if (panel) document.dispatchEvent(new KeyboardEvent("keydown", { key: panel }));
   if (blad) ekran.blad(blad); // po panelu: odmowa może przyjść w trakcie wyboru celu
   window.ekranLicytacji = ekran; // do testów w przeglądarce (scripts/zrzuty.mjs)
   document.body.dataset.gotowe = "tak";

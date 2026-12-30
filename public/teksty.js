@@ -11,6 +11,13 @@ export function utworzT(teksty) {
   };
 }
 
+// Forma rzeczownika po polsku: 1 karta, 2 karty, 5 kart.
+export function odmiana(t, slowo, n) {
+  const d = n % 10;
+  const forma = n === 1 ? 0 : d >= 2 && d <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 1 : 2;
+  return t(`liczba.${slowo}.${forma}`);
+}
+
 // Raz na starcie: const t = await wczytajTeksty();
 export async function wczytajTeksty() {
   return utworzT(await (await fetch("/teksty.json")).json());

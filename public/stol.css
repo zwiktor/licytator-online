@@ -151,7 +151,8 @@
   text-align: center;
 }
 .panel-wyniku-tytul { font: 900 22px / 1.2 var(--typografia-tytul-rodzina); margin-bottom: 4px; }
-[data-uklad="poziom"] .panel-wyniku { padding: 6px 8px; }
+[data-uklad="poziom"] .panel-wyniku { padding: 4px 8px; }
+[data-uklad="poziom"] .panel-wyniku-tytul { font-size: 18px; line-height: 1.15; margin-bottom: 0; }
 [data-uklad="poziom"] .panel-wyniku > :not(.panel-wyniku-tytul) { font-size: var(--typografia-etykieta-px); font-weight: 800; }
 
 /* ---------- Cena i komunikat ---------- */
@@ -212,16 +213,19 @@
 .cel { margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 /* Zapas do 44 px i postać leżą niżej niż dokładne pola plakietek i kafelków, także cudzych. */
 .cel::after { content: ""; position: absolute; inset: 0; z-index: var(--warstwa-dymki); }
-.cel-pole { position: absolute; inset: var(--ramka) 0; z-index: calc(var(--warstwa-dymki) + 1); }
+.cel-pole { position: absolute; inset: var(--nad) 0 var(--pod); z-index: calc(var(--warstwa-dymki) + 1); }
 .cel-postac { inset: auto; z-index: var(--warstwa-dymki); clip-path: polygon(28% 0, 72% 0, 72% 58%, 100% 74%, 100% 100%, 0 100%, 0 74%, 28% 58%); }
 .cel-pole[hidden] { display: none; }
+.cel:disabled { cursor: default; }
+.miejsce-efektu { z-index: calc(var(--warstwa-dymki) + 2); }
+.przycisk-efekt { zoom: var(--k, 1); font: 900 18px/1 var(--typografia-tresc-rodzina); padding: 0; }
 .cel[aria-disabled="true"] { cursor: not-allowed; }
 /* Obwódka fokusu idzie po plakietce, a nie po większym polu dotyku. */
 .cel:focus-visible { outline: none; }
 .cel:focus-visible::before {
   content: "";
   position: absolute;
-  inset: var(--ramka) 0;
+  inset: var(--nad) 0 var(--pod);
   z-index: var(--warstwa-dymki);
   border-radius: var(--rozmiar-promien-plakietka);
   outline: var(--fokus-obrys) solid var(--fokus-kolorNaStole);
@@ -231,39 +235,6 @@
 .wybor-celu .plakietka-cel:not(.plakietka-zablokowany) { outline: 3px dashed var(--kolor-stan-celBlokera); outline-offset: -1px; }
 .wybor-celu .komunikat { color: var(--kolor-akcent-zloto); font-size: 16px; line-height: 20px; }
 .wybor-celu .strefa-bloker .ikona { display: none; }
-
-/* ---------- Panele (przejściowe do kroku 5): cena, czas, przebicia i Bloker zostają widoczne ---------- */
-.panel {
-  z-index: var(--warstwa-panel);
-  zoom: var(--k, 1);
-  grid-area: stol;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: var(--odstep-s) var(--odstep-m) var(--odstep-m);
-  border: var(--rozmiar-obrys-panel) solid var(--kolor-obrys);
-  border-radius: var(--rozmiar-promien-panel);
-  background: var(--kolor-panel);
-  color: var(--kolor-tekst-naPanelu);
-}
-[data-uklad="pion"] .panel { align-self: end; max-height: 100%; }
-[data-uklad="poziom"] .panel { grid-area: 1 / 1 / -1 / 2; place-self: end start; width: 290px; max-height: calc(100% - 132px); margin-bottom: 52px; } /* nad Blokerem */
-[data-uklad="16x9"] .panel { grid-area: 2 / 1 / -1 / 2; place-self: start; width: 344px; max-height: calc(100% - 52px); }
-.panel-naglowek { display: flex; justify-content: space-between; align-items: center; gap: var(--odstep-s); }
-.panel-tytul { margin: 0; font: var(--typografia-tytulPanelu-waga) var(--typografia-tytulPanelu-px-telefon) / 1.2 var(--typografia-tytulPanelu-rodzina); }
-.panel-tytul:focus { outline: none; }
-.panel-tresc { margin-top: var(--odstep-s); overflow-y: auto; }
-.panel-skroty { display: grid; gap: var(--odstep-s); }
-.panel-skroty { grid-template-columns: 1fr 1fr; }
-.panel-skroty .panel-dopisek { grid-column: 1 / -1; }
-.panel .przycisk { padding: 0 var(--odstep-s); }
-.panel .przycisk:focus-visible { outline-color: var(--fokus-kolorNaPanelu); }
-.panel-grupa { display: flex; align-items: center; gap: var(--odstep-s); font-weight: 800; }
-.panel-grupa .ikona { width: 18px; height: 18px; }
-.panel-dopisek { font-size: var(--typografia-etykieta-px); font-weight: 800; color: var(--kolor-tekst-cieply); }
-.panel-wiersz { display: flex; justify-content: space-between; gap: var(--odstep-s); padding: 1px 6px; border-radius: 6px; }
-.panel-wiersz.na-stole { background: var(--kolor-akcent-zloto); font-weight: 800; }
-.panel-wiersz + .panel-grupa { margin-top: var(--odstep-s); }
 
 /* ---------- Brak własnego połączenia ---------- */
 .rozlaczenie {

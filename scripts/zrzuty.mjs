@@ -72,7 +72,15 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
   const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && prostokat(e).width > 0 && !przewijane(e)
     && (!e.closest(".strefa-cena") || cenaWidoczna));
   const zTekstem = widoczne.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
-  const przyciski = widoczne.filter((e) => e.matches("button, a, input, select, textarea"));
+  // Panel może zasłonić to, co leży na stole (graczy, kartę, „i”), więc tych przycisków wtedy nie sprawdzamy.
+  const podPanelem = (e) => {
+    const p = document.querySelector(".panel");
+    if (!p || !e.closest(".strefa-stol")) return false;
+    const r = prostokat(e), q = prostokat(p);
+    return r.left < q.right + ODSTEP_MIN && q.left < r.right + ODSTEP_MIN && r.top < q.bottom + ODSTEP_MIN && q.top < r.bottom + ODSTEP_MIN;
+  };
+  // Pole wyboru dotyka się całą etykietą.
+  const przyciski = widoczne.filter((e) => e.matches("button, a, select, textarea, input:not([type=checkbox]), label:has(input[type=checkbox])") && !podPanelem(e));
   const tresc = new Set([...zTekstem, ...przyciski, ...document.querySelectorAll(".plakietka, .dymek, .kafelek, .karta-stolu svg, .panel-wyniku, .panel")]);
   for (const e of tresc) if (poza(prostokat(e))) problemy.push(`${opis(e)} wychodzi poza bezpieczny obszar`);
 
