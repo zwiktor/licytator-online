@@ -4,10 +4,11 @@
 // stan w domenie i odsyła każdemu graczowi jego widok.
 
 import { DurableObject } from "cloudflare:workers";
-import { wczytajStanStolu, akcjaStolu, uplywStolu, terminStolu, widokStolu } from "../domain/stol.js";
+import { nowyStanStolu, wczytajStanStolu, akcjaStolu, uplywStolu, terminStolu, widokStolu } from "../domain/stol.js";
 import { zapiszAnkiete } from "./ankiety.js";
 
 const MAKS_POLACZEN = 16; // 4 graczy, kilka kart i urządzeń na zapas
+const PROBY_KODU = 20; // tyle razy losujemy kod, gdy trafiamy na zajęty
 const LITERY_KODU = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // bez I i O, żeby nie myliły się z 1 i 0
 
 function nowyKod() {
@@ -27,7 +28,12 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/new" && request.method === "POST") {
-      return json({ kod: nowyKod() });
+      // Stół powstaje tutaj, a nie przy pierwszym połączeniu: dzięki temu literówka w kodzie to błąd, a nie pusty stół.
+      for (let i = 0; i < PROBY_KODU; i++) {
+        const kod = nowyKod();
+        if (await env.TABLES.get(env.TABLES.idFromName(kod)).utworz(kod)) return json({ kod });
+      }
+      return json({ blad: "Nie udało się utworzyć stołu" }, 503);
     }
 
     const dopasowanie = url.pathname.match(/^\/ws\/([A-Z]{4})$/);
@@ -45,12 +51,23 @@ export class Table extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.stan = null;
+    this.kod = null; // kod stołu do komunikatów
+  }
+
+  // Wołane przez /api/new. false: stół o tym kodzie już istnieje i zostaje nietknięty.
+  async utworz(kod) {
+    if (await this.ctx.storage.get("stol")) return false;
+    this.stan = nowyStanStolu();
+    this.kod = kod;
+    await Promise.all([this.ctx.storage.put("stol", this.stan), this.ctx.storage.put("kod", kod)]);
+    return true;
   }
 
   async wczytaj() {
     if (!this.stan) {
       // Stan ze starszej wersji gry wraca do lobby (patrz wczytajStanStolu).
       this.stan = wczytajStanStolu(await this.ctx.storage.get("stol"));
+      this.kod = (await this.ctx.storage.get("kod")) ?? null;
     }
     return this.stan;
   }
@@ -74,6 +91,20 @@ export class Table extends DurableObject {
     }
     const para = new WebSocketPair();
     const [klient, serwer] = Object.values(para);
+    const kod = new URL(request.url).pathname.slice(-4);
+    if (!(await this.ctx.storage.get("stol"))) {
+      // Przeglądarka nie widzi treści nieudanego połączenia, więc otwieramy je, wysyłamy błąd i zamykamy.
+      serwer.accept();
+      this.wyslijBlad(serwer, "brakStolu", `Nie ma stołu o kodzie ${kod}`);
+      serwer.close(4404, "Nie ma takiego stołu");
+      return new Response(null, { status: 101, webSocket: klient });
+    }
+    await this.wczytaj();
+    if (!this.kod) {
+      // Stół sprzed 30.12.2026 nie miał zapisanego kodu.
+      this.kod = kod;
+      await this.ctx.storage.put("kod", kod);
+    }
     this.ctx.acceptWebSocket(serwer); // Hibernation API
     return new Response(null, { status: 101, webSocket: klient });
   }
@@ -96,7 +127,7 @@ export class Table extends DurableObject {
     // 128 bitów: ziarna nie da się odgadnąć z odkrytych kart.
     const ziarno = Array.from(crypto.getRandomValues(new Uint32Array(4)));
     const ziarnoBotow = Array.from(crypto.getRandomValues(new Uint32Array(4)));
-    const wynik = akcjaStolu(stan, token, wiadomosc, { teraz: Date.now(), ziarno, ziarnoBotow });
+    const wynik = akcjaStolu(stan, token, wiadomosc, { teraz: Date.now(), ziarno, ziarnoBotow, kod: this.kod });
     await this.zapisz(wynik.stan);
     if (wynik.blad) this.wyslijBlad(ws, wynik.kod, wynik.blad);
     // Ankiety: tylko do bazy D1, nigdy do graczy. Gracz widzi „Dzięki!” niezależnie od wyniku zapisu.

@@ -1,5 +1,5 @@
 // Atrapa Cloudflare do testów serwera: worker.js importuje „cloudflare:workers”,
-// którego nie ma w Node. Tylko to, czego używa klasa Table.
+// którego nie ma w Node. Tylko to, czego używają worker i klasa Table.
 
 import { registerHooks } from "node:module";
 
@@ -11,15 +11,42 @@ registerHooks({
     nazwa === "cloudflare:workers" ? { url: ATRAPA, shortCircuit: true } : dalej(nazwa, kontekst),
 });
 
-const { Table } = await import("../../src/server/worker.js");
+// Response z Node nie pozwala na status 101 i nie zna pola webSocket.
+globalThis.Response = class {
+  constructor(tresc, { status = 200, webSocket = null } = {}) {
+    Object.assign(this, { tresc, status, webSocket });
+  }
+  async json() { return JSON.parse(this.tresc); }
+};
 
-// Stół z pamięcią zamiast Durable Object. polacz() → { wyslij(akcja), odebrane: [wiadomości] }
-export function stolSerwera() {
+// Para gniazd: co wyśle serwer, trafia do klient.odebrane.
+globalThis.WebSocketPair = class {
+  constructor() {
+    const klient = { odebrane: [], zamkniete: null };
+    let zalacznik = null;
+    const serwer = {
+      klient,
+      readyState: WebSocket.OPEN,
+      accept() {},
+      send: (tekst) => klient.odebrane.push(JSON.parse(tekst)),
+      close: (kod, powod) => { klient.zamkniete = { kod, powod }; serwer.readyState = WebSocket.CLOSED; },
+      serializeAttachment: (x) => { zalacznik = x; },
+      deserializeAttachment: () => zalacznik,
+    };
+    this[0] = klient;
+    this[1] = serwer;
+  }
+};
+
+const { default: worker, Table } = await import("../../src/server/worker.js");
+
+function obiektStolu() {
   const pamiec = new Map();
   const polaczenia = [];
   const stol = new Table({
     id: "stol-testowy",
     getWebSockets: () => polaczenia,
+    acceptWebSocket: (ws) => polaczenia.push(ws),
     storage: {
       get: async (k) => pamiec.get(k),
       put: async (k, v) => { pamiec.set(k, structuredClone(v)); },
@@ -27,19 +54,31 @@ export function stolSerwera() {
       deleteAlarm: async () => {},
     },
   }, {});
+  return { stol, pamiec, polaczenia };
+}
+
+// Cały serwer: worker + stoły w pamięci. obiekt(kod) daje wgląd w Durable Object stołu.
+export function serwer() {
+  const obiekty = new Map();
+  const obiekt = (kod) => {
+    if (!obiekty.has(kod)) obiekty.set(kod, obiektStolu());
+    return obiekty.get(kod);
+  };
+  const env = { TABLES: { idFromName: (kod) => kod, get: (kod) => obiekt(kod).stol } };
+  const zapytanie = (sciezka, { method = "GET", headers = {} } = {}) =>
+    worker.fetch({ url: `https://gra.test${sciezka}`, method, headers: new Headers(headers) }, env);
+
   return {
-    polacz(token) {
-      const odebrane = [];
-      let zalacznik = null;
-      const ws = {
-        readyState: WebSocket.OPEN,
-        send: (tekst) => odebrane.push(JSON.parse(tekst)),
-        serializeAttachment: (x) => { zalacznik = x; },
-        deserializeAttachment: () => zalacznik,
-      };
-      polaczenia.push(ws);
-      const surowe = (tekst) => stol.webSocketMessage(ws, tekst);
-      return { odebrane, surowe, wyslij: (akcja) => surowe(JSON.stringify({ token, ...akcja })) };
+    obiekt,
+    nowyStol: async () => (await (await zapytanie("/api/new", { method: "POST" })).json()).kod,
+    // → { odebrane, zamkniete, surowe(tekst), wyslij(akcja) }
+    async polacz(kod, token) {
+      const { webSocket } = await zapytanie(`/ws/${kod}`, { headers: { Upgrade: "websocket" } });
+      const { stol, polaczenia } = obiekt(kod);
+      const ws = polaczenia.find((x) => x.klient === webSocket);
+      webSocket.surowe = (tekst) => stol.webSocketMessage(ws, tekst);
+      webSocket.wyslij = (akcja) => webSocket.surowe(JSON.stringify({ token, ...akcja }));
+      return webSocket;
     },
   };
 }
