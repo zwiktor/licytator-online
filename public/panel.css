@@ -1,0 +1,81 @@
+/* Panele przy stole. Rozmiary tekstu w em: „Rozmiar tekstu: Duży” zmienia tylko --tekst. */
+.panel {
+  z-index: var(--warstwa-panel);
+  zoom: var(--k, 1);
+  grid-area: stol;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--odstep-s) var(--odstep-m) 12px;
+  border: var(--rozmiar-obrys-panel) solid var(--kolor-obrys);
+  border-radius: var(--rozmiar-promien-panel);
+  background: var(--kolor-panel);
+  color: var(--kolor-tekst-naPanelu);
+  font-size: calc(16px * var(--tekst, 1));
+}
+/* Pion: arkusz nad strefą akcji. */
+[data-uklad="pion"] .panel { align-self: end; max-height: 100%; }
+/* Poziom: z lewej, nad Blokerem (44 px i odstęp). */
+[data-uklad="poziom"] .panel { grid-area: 1 / 1 / -1 / 2; place-self: end start; width: 290px; max-height: calc(100% - 104px); margin-bottom: 52px; padding: 0 12px 4px; }
+[data-uklad="16x9"] .panel { grid-area: 2 / 1 / -1 / 2; place-self: start; width: 344px; max-height: calc(100% - 52px); }
+
+.panel-naglowek { display: flex; align-items: center; gap: var(--odstep-s); min-height: 44px; }
+.panel-tytul { flex: 1; min-width: 0; margin: 0; font: var(--typografia-tytulPanelu-waga) 1.25em / 1.15 var(--typografia-tytulPanelu-rodzina); overflow-wrap: anywhere; }
+.panel .panel-tytul:focus-visible { outline: none; }
+.panel-naglowek .przycisk[hidden] { display: none; }
+.panel-tresc { overflow-y: auto; min-height: 0; margin: 0 -8px; padding: 0 8px; line-height: 1.35; }
+.panel .przycisk { padding: 0 var(--odstep-s); }
+.panel :focus-visible { outline: var(--fokus-obrys) solid var(--fokus-kolorNaPanelu); outline-offset: -3px; }
+
+.panel-wstep { display: flex; align-items: center; gap: 12px; padding: 4px 0 8px; border-bottom: 2px solid var(--kolor-wyszarzone); }
+.panel-zakladki, .panel-kategorie { display: flex; gap: var(--odstep-s); }
+.panel-zakladki { flex: none; }
+.panel-kategorie { flex-wrap: wrap; }
+.przycisk-zakladka, .panel-ikona { background: var(--kolor-chip); border-color: var(--kolor-wyszarzone); }
+.panel-ikona { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 2px solid var(--kolor-wyszarzone); border-radius: var(--rozmiar-promien-przycisk); }
+.przycisk-zakladka[aria-selected="true"] { border-color: var(--kolor-obrys); box-shadow: 0 5px 0 -1px var(--kolor-akcent-wcisniety); }
+.panel-glowny { font-weight: 800; }
+.panel-dopisek { font-size: 0.875em; font-weight: 800; color: var(--kolor-tekst-cieply); }
+.panel-wiersze { padding: 4px 0; }
+.panel-wiersz { display: flex; justify-content: space-between; gap: var(--odstep-s); margin: 0 -6px; padding: 2px 6px; border-radius: 6px; font-weight: 700; }
+.panel-wiersz.wyrozniony { background: var(--kolor-akcent-zloto); font-weight: 800; }
+.panel-nazwa .ikona { width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
+.panel-nazwa .ikona + .ikona { margin-left: -2px; }
+.panel-kwota { flex: none; font-variant-numeric: tabular-nums; }
+.panel-gra .panel-kwota { flex: 0 1 auto; text-align: right; }
+.panel-stopka { margin-top: 4px; }
+.panel-akcje { display: grid; grid-template-columns: 1fr 1fr; gap: var(--odstep-s); padding: var(--odstep-s) 0 4px; }
+.panel-skroty .panel-wstep { border-bottom: 0; padding-bottom: 0; }
+.panel-kategorie { margin-top: var(--odstep-s); }
+.panel-przelaczniki { display: flex; gap: var(--odstep-m); margin-top: var(--odstep-s); }
+.krotko { display: none; }
+.przelacznik { display: inline-flex; align-items: center; gap: var(--odstep-s); min-height: 44px; font-weight: 800; cursor: pointer; }
+.przelacznik input { width: 24px; height: 24px; margin: 0; accent-color: var(--kolor-akcent-wcisniety); }
+
+/* Telefon w poziomie: mniej miejsca, więc bez opisu rund, a przełączniki stoją obok kategorii. */
+[data-uklad="poziom"] .panel-tresc { line-height: 1.2; }
+[data-uklad="poziom"] .panel-tytul { font-size: 1.125em; }
+[data-uklad="poziom"] .dlugo:has(+ .krotko) { display: none; }
+[data-uklad="poziom"] .krotko { display: inline; }
+[data-uklad="poziom"] .panel-akcje .przycisk { font-size: 15px; padding: 0 4px; }
+[data-uklad="poziom"] .panel-stopka { margin-top: 0; }
+[data-uklad="poziom"] .panel-skroty .panel-wstep { display: none; }
+[data-uklad="poziom"] .panel-wstep { padding: 0 0 5px; }
+[data-uklad="poziom"] .panel-wiersz { padding: 0 6px; }
+[data-uklad="poziom"] .panel-gra { display: grid; grid-template-columns: 148px 1fr; column-gap: 8px; }
+[data-uklad="poziom"] .panel-gra .panel-wstep { grid-column: 1 / -1; }
+[data-uklad="poziom"] .panel-gra :is(.panel-wiersze, .panel-stopka) { display: none; }
+[data-uklad="poziom"] .panel-gra .panel-przelaczniki { flex-direction: column; gap: var(--odstep-s); }
+[data-uklad="poziom"] .przelacznik { gap: 6px; }
+
+@media (max-height: 359px) {
+  [data-uklad="poziom"] .panel-naglowek { min-height: 40px; }
+  [data-uklad="poziom"] .panel-naglowek .przycisk { margin-top: -2px; }
+  [data-uklad="poziom"] .panel-wstep { padding-bottom: 2px; }
+  [data-uklad="poziom"] .panel-wiersze { padding: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel { animation: panel var(--ruch-msPanel) var(--ruch-krzywe-wejscie); }
+}
+@keyframes panel { from { transform: translateY(16px); opacity: 0; } }

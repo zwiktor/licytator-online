@@ -35,6 +35,7 @@
     "dzwiekIWibracje": "Dźwięk i wibracje",
     "dzwiek": "Dźwięk",
     "wibracje": "Wibracje (telefon)",
+    "wibracjeKrotko": "Wibracje",
     "rozmiar": "Rozmiar tekstu",
     "normalny": "Normalny",
     "duzy": "Duży",
@@ -107,6 +108,7 @@
   "gra": {
     "ustawienia": "Gra i ustawienia",
     "runda": "Runda {n} · {i}/{z}",
+    "rundaKrotko": "Runda {n}",
     "przebieg1": "8 kart · jawnie · 10 s",
     "przebieg2": "4 pary · w ciemno · 30 s",
     "przebieg3": "4 pary · jedna zakryta",
@@ -502,7 +504,11 @@
       "karty": "{n} {kart}",
       "nta": "{n}. karta",
       "kazda": "Każda wygrana karta",
-      "odnawia": "odnawia użytego Blokera"
+      "odnawia": "odnawia użytego Blokera",
+      "plus": "+{kwota} zł",
+      "minus": "−{kwota} zł",
+      "razyKarty": "{kwota} zł × karty",
+      "razyRzut": "{kwota} zł × rzut"
     }
   },
   "kartyGracza": {

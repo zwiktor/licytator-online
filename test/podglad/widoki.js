@@ -27,6 +27,15 @@ export const siodmaKarta = ({ karta = "egipt 1", ...opcje } = {}) => {
 
 const widok = (s, opcje = {}, reszta = {}) => ({ stan: wiadomosc(s, "litera" in opcje ? opcje.litera : "A", opcje), ...reszta });
 const bezBlokera = { bloker: {} };
+// Karty kupione naprawdę (są w historii z ceną), a potem 7. karta na stole.
+const poZakupach = (karta = "egipt 1") => {
+  const s = zakladajac({ bloker: { D: "uzyty" } });
+  for (const [co, kto, kwota] of [["egipt 5", "A", 100], ["egipt 3", "B", 200], ["orient 2", "C", 360], ["slowianie 3", "B", 150], ["inkowie 2", "D", 130], ["unikaty 2", "A", 150]]) {
+    s.ustawKarte(co).oferta(kto, kwota).mija(13_000);
+  }
+  return s.ustawKarte(karta).oferta("B", 450).mija(3_000);
+};
+const PANEL = { gra: '[aria-label="Gra i ustawienia"]', efekt: ".przycisk-efekt", kategoria: ".panel-kategorie button:nth-child(4)", karty: ".cele .cel:nth-child(2)", twoje: ".cele .cel:nth-child(1)" };
 
 export const WIDOKI = {
   "runda-1-pierwsza-oferta": () => widok(zakladajac({ karta: "egipt 5" })),
@@ -48,6 +57,13 @@ export const WIDOKI = {
     kolekcja: { A: ["egipt 5", "egipt 2", "unikaty 2", "orient 3"], B: ["egipt 3", "slowianie 3", "slowianie 1", "orient 1", "unikaty 1", "polinezja 3", "inkowie 3"] },
   }).oferta("B", 450).mija(2_000)),
   "runda-1-panel-wiedza": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { panel: "w" }),
+  "runda-1-panel-wiedza-wspolna": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { panel: [".strefa-naglowek .przycisk:nth-child(2)", ".panel-zakladki button:nth-child(2)"] }),
+  "runda-1-panel-efekt": () => widok(poZakupach(), {}, { panel: [PANEL.efekt] }),
+  "runda-1-panel-gra": () => widok(poZakupach(), {}, { panel: [PANEL.gra] }),
+  "runda-1-panel-gra-efekt": () => widok(poZakupach(), {}, { panel: [PANEL.gra, PANEL.kategoria] }),
+  "runda-1-panel-karty": () => widok(poZakupach(), {}, { panel: [PANEL.karty] }),
+  "runda-1-panel-twoje-karty": () => widok(poZakupach(), {}, { panel: [PANEL.twoje] }),
+  "runda-1-panel-skroty": () => widok(poZakupach(), { testowy: true }, { panel: [".naglowek-przyciski .przycisk:nth-child(3)"] }),
   "runda-1-wybor-celu": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { panel: "b" }),
   "runda-1-wybor-celu-duzo-kart": () => widok(siodmaKarta({
     kolekcja: { B: ["egipt 3", "slowianie 3", "orient 1", "unikaty 1", "inkowie 3"], C: ["egipt 5", "slowianie 1", "orient 2", "unikaty 2"], D: ["egipt 2", "polinezja 3", "inkowie 2", "orient 3"] },

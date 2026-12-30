@@ -68,17 +68,18 @@ body:has(> * > .uklad) { margin: 0; }
   /* Komunikat rośnie w wolnym miejscu nad czasem, więc nic nie przesuwa się pod palcem. */
   grid-template-areas: "stol komunikat" "stol czas" "stol przebicia";
 }
-[data-uklad="poziom"] .strefa-naglowek { grid-area: 1 / 1 / -1 / 2; place-self: start; max-width: 278px; } /* tytuł i plakietka testu w jednym wierszu */
-[data-uklad="poziom"] .naglowek-przyciski { width: 100%; }
+[data-uklad="poziom"] .strefa-naglowek { grid-area: 1 / 1 / -1 / 2; place-self: start; max-width: 268px; }
+/* Wszystko w jednym wierszu 44 px, żeby pod nim zmieścił się panel. */
+[data-uklad="poziom"] .naglowek-przyciski { order: -1; }
+[data-uklad="poziom"] .naglowek-przyciski .przycisk { padding: 0 12px; }
+[data-uklad="poziom"] .naglowek-przyciski .przycisk:has(> .ikona:only-child) { padding: 0; }
+[data-uklad="poziom"] .strefa-naglowek .tytul-rundy { font-size: 16px; } /* mieści się przed kartą */
 [data-uklad="poziom"] .strefa-komunikat { align-self: end; max-height: 100%; overflow: hidden; text-align: right; }
 [data-uklad="poziom"] .strefa-cena { text-align: center; }
 [data-uklad="poziom"] .strefa-bloker { grid-area: 1 / 1 / -1 / 2; place-self: end start; width: 124px; }
 
-@media (max-height: 359px) {
-  [data-uklad="poziom"] .strefa-naglowek { max-width: 260px; }
-  [data-uklad="poziom"] .naglowek-przyciski { order: -1; width: auto; }
-  [data-uklad="poziom"] .strefa-naglowek .tytul-rundy { font-size: 16px; } /* mieści się przed kartą */
-}
+/* Najniższe telefony: panel wyniku sięga nagłówka. */
+@media (max-height: 359px) { [data-uklad="poziom"].wynik-licytacji .tytul-rundy { visibility: hidden; } }
 
 /* ---------- 16:9: stół na całym ekranie, strefy w rogach ---------- */
 .uklad[data-uklad="16x9"] {

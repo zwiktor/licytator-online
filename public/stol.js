@@ -9,6 +9,7 @@ import { maksRzedu, rozmiescStol, rzedyKafelkow } from "./stol-geometria.js";
 import { opiszStol, tekstBledu, PRZEBICIA } from "./stol-model.js";
 import { utworzUklad } from "./uklad.js";
 import { utworzPanele } from "./panel.js";
+import { dzwiekZdarzen, graj } from "./dzwiek.js";
 
 const MS_KOMUNIKAT = 2_500; // tokeny: ruch.msKomunikat
 const MS_ZANIK_DYMKA = 1_500; // tokeny: ruch.msDymekZanik
@@ -34,6 +35,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   let polaczony = true;
   let zanika = null; // poprzednia oferta: { miejsce, tekst, do }
   let klatka = null;
+  let tyknieta = null; // ostatnio pokazana sekunda
   let zegarKomunikatu = null;
   let zegarRozlaczenia = null;
 
@@ -48,9 +50,13 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   // ---------- Stałe elementy ----------
   const tytul = el("div", "tytul-rundy");
   const plakietkaTestu = el("div", "plakietka-testu", t("test.plakietka"));
-  const wiedza = przycisk("drugorzedny", t("wiedza.przycisk"), { klik: () => otworzPanel("wiedza") });
-  const skroty = przycisk("drugorzedny", t("test.skroty"), { klik: () => otworzPanel("skroty") });
-  strefy.naglowek.append(tytul, plakietkaTestu, el("div", "naglowek-przyciski", wiedza, skroty));
+  const wiedza = przycisk("drugorzedny", t("wiedza.przycisk"), { klik: () => otworzPanel({ nazwa: "wiedza" }) });
+  const kolo = przycisk("drugorzedny", ikona("ustawienia"), { etykieta: t("a11y.ustawienia"), klik: () => otworzPanel({ nazwa: "gra" }) });
+  const efekt = przycisk("drugorzedny", "i", { klik: () => otworzPanel({ nazwa: "efekt", kategoria: opis.karta.kategoria }) });
+  efekt.classList.add("przycisk-efekt");
+  const miejsceEfektu = el("div", "miejsce-efektu", efekt); // przycisk rośnie z ekranem, położenie jest w px
+  const skroty = przycisk("drugorzedny", t("test.skroty"), { klik: () => otworzPanel({ nazwa: "skroty" }) });
+  strefy.naglowek.append(tytul, plakietkaTestu, el("div", "naglowek-przyciski", kolo, wiedza, skroty));
 
   const sekundy = el("div", "czas-sekundy");
   const czas = el("div", "czas", el("div", "czas-pasek"), sekundy);
@@ -83,17 +89,29 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   strefy.bloker.append(bloker);
 
   const scena = el("div", "scena"); // tu stół rysuje się od nowa
-  const cele = [0, 1, 2].map((n) => {
-    const cel = el("button", "cel", el("span", "cel-pole"), el("span", "cel-pole cel-postac"), el("span", "cel-pole"));
-    cel.type = "button";
-    cel.onclick = () => wskaz(opis.bloker.cele[n]);
-    return cel;
+  // Gracz na stole to przycisk: zwykle otwiera „Karty gracza”, a przy wyborze celu Blokera wskazuje cel.
+  const polaGraczy = [0, 1, 2, 3].map((n) => {
+    const pole = el("button", "cel", el("span", "cel-pole"), el("span", "cel-pole cel-postac"), el("span", "cel-pole"));
+    pole.type = "button";
+    pole.onclick = () => (wybieram ? wskaz(opis.bloker.cele[n - 1]) : otworzPanel({ nazwa: "karty", miejsce: opis.gracze[n].miejsce }));
+    return pole;
   });
-  const warstwaCeli = el("div", "scena cele", ...cele);
-  warstwaCeli.hidden = true;
-  strefy.stol.append(scena, warstwaCeli);
+  const cele = polaGraczy.slice(1);
+  const warstwaGraczy = el("div", "scena cele", ...polaGraczy);
+  strefy.stol.append(scena, warstwaGraczy, el("div", "scena", miejsceEfektu));
 
-  const panele = utworzPanele(ekran, { t, wyslij, stan: () => stan });
+  const panele = utworzPanele(ekran, {
+    t,
+    wyslij,
+    stan: () => stan,
+    naZmiane: (panel) => {
+      for (const [guzik, nazwa] of [[kolo, "gra"], [wiedza, "wiedza"], [skroty, "skroty"], [efekt, "efekt"]]) {
+        const otwarty = nazwa === "gra" ? panel?.nazwa === "gra" || Boolean(panel?.zGry) : panel?.nazwa === nazwa && !panel.zGry;
+        guzik.setAttribute("aria-expanded", String(otwarty));
+      }
+      if (!komunikat.classList.contains("wazny")) ustawTekst(komunikat, tekstInfo());
+    },
+  });
 
   const rozlaczenieStan = el("div", "rozlaczenie-stan");
   const rozlaczenie = el("div", "rozlaczenie",
@@ -124,7 +142,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
 
   function zakonczWybor() {
     if (!wybieram) return;
-    const mialFokus = warstwaCeli.contains(document.activeElement);
+    const mialFokus = cele.includes(document.activeElement);
     wybieram = false;
     blokadaWyslana = 0;
     koniecKomunikatu();
@@ -139,9 +157,9 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     wyslij({ typ: "blokuj", cel: cel.miejsce }); // wybór zamyka dopiero stan z serwera: ktoś mógł być szybszy
   }
 
-  function otworzPanel(nazwa) {
+  function otworzPanel(panel) {
     zakonczWybor();
-    panele.przelacz(nazwa);
+    panele.przelacz(panel);
   }
 
   function klawisz(e) {
@@ -157,12 +175,14 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       const nastepny = e.key === "ArrowRight" ? teraz + 1 : teraz < 0 ? 2 : teraz + 2;
       cele[nastepny % 3].focus({ preventScroll: true });
     }
-    else if (e.key.toUpperCase() === t("klawisze.wiedza")) otworzPanel("wiedza");
+    else if (e.key.toUpperCase() === t("klawisze.wiedza")) stan?.ty >= 0 && otworzPanel({ nazwa: "wiedza" });
     else if (e.key.toUpperCase() === t("klawisze.bloker")) wybieram ? zakonczWybor() : zacznijWybor();
   }
   document.addEventListener("keydown", klawisz);
 
-  const tekstInfo = () => (wybieram ? t("bloker.wybierz") : opis?.info ? (okno?.uklad === "poziom" ? opis.info.krotko : opis.info.tekst) : "");
+  // Otwarty panel może zasłonić dymek prowadzącego: wtedy cenę mówi komunikat (w pionie dymki są nad panelem).
+  const cenaPrzyPanelu = () => (ekran.dataset.panel && okno?.uklad !== "pion" ? opis?.cena ?? "" : "");
+  const tekstInfo = () => (wybieram ? t("bloker.wybierz") : opis?.info ? (okno?.uklad === "poziom" ? opis.info.krotko : opis.info.tekst) : cenaPrzyPanelu());
 
   function pokazKomunikat(tekst) {
     komunikat.textContent = tekst;
@@ -184,6 +204,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     ekran.classList.toggle("wynik-licytacji", Boolean(opis.wynik));
     tytul.textContent = opis.tytul;
     plakietkaTestu.hidden = !stan.testowy;
+    wiedza.hidden = stan.ty < 0; // osoba bez miejsca nic nie wie
     skroty.hidden = !(stan.testowy && stan.ty === 0);
     rysujStol(jest);
     rysujAkcje(jest("oferta"));
@@ -192,7 +213,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
 
   function rysujAkcje(nowaOferta) {
     ekran.classList.toggle("wybor-celu", wybieram);
-    warstwaCeli.hidden = !wybieram;
+    ustawPolaGraczy();
     const graj = !opis.wynik && opis.przebicia;
     strefy.przebicia.classList.toggle("ukryta", !graj);
     strefy.bloker.classList.toggle("ukryta", !graj);
@@ -211,11 +232,17 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     ustawTekst(blokerNapis, wybieram ? t("bloker.anuluj") : opis.bloker.napis);
     bloker.classList.toggle("przycisk-bloker", !wybieram);
     bloker.classList.toggle("przycisk-drugorzedny", wybieram);
-    opis.bloker.cele.forEach(({ zajety, etykieta }, n) => {
-      cele[n].setAttribute("aria-label", etykieta);
-      cele[n].setAttribute("aria-disabled", String(zajety));
-    });
     bloker.disabled = opis.bloker.wylaczony;
+  }
+
+  // Etykiety pól graczy: „Karty gracza Bartek” albo „Zablokuj: Bartek”. Siebie nie da się zablokować.
+  function ustawPolaGraczy() {
+    polaGraczy.forEach((pole, n) => {
+      const cel = wybieram ? opis.bloker.cele[n - 1] : null;
+      pole.disabled = wybieram && !cel;
+      pole.setAttribute("aria-label", cel ? cel.etykieta : t("a11y.kartyGracza", { imie: opis.gracze[n].pseudonim }));
+      pole.setAttribute("aria-disabled", String(Boolean(cel?.zajety)));
+    });
   }
 
   // „450 zł · prowadzi Bartek”: na telefonie w poziomie kwota i reszta są w osobnych wierszach.
@@ -246,6 +273,12 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     opis.gracze.forEach((gracz, i) => elementy.push(...rysujGracza(gracz, g.gracze[i], i > 0 && !g.kafelkiPrzeciwnikow, jest)));
     scena.replaceChildren(...elementy);
     ustawCele(g);
+    // „i” przy prawym górnym rogu karty: efekt jej kategorii.
+    efekt.hidden = warstwaGraczy.hidden = Boolean(opis.wynik);
+    if (!opis.wynik) {
+      efekt.setAttribute("aria-label", t("a11y.efekt", { kategoria: t(`kategoria.mianownik.${opis.karta.kategoria}`) }));
+      umiesc(miejsceEfektu, { left: g.karta.x + 378 * g.karta.skala + 6, top: g.karta.y });
+    }
 
     // Gdy „Ania (ty)” się nie mieści, zostaje „Ty” (komponenty.md, iteracja 8.1).
     for (const imie of strefy.stol.querySelectorAll(".plakietka-imie[data-krotko]")) {
@@ -257,19 +290,23 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   // i sylwetka postaci. Postacie leżą najniżej, więc przy styku dwóch graczy wygrywa kafelek albo plakietka.
   function ustawCele(g) {
     const stol = strefy.stol.getBoundingClientRect();
-    opis.gracze.slice(1).forEach(({ miejsce }, n) => {
-      const { x, stopy, postac, plakietka } = g.gracze[n + 1];
+    opis.gracze.forEach(({ miejsce }, n) => {
+      const { x, postacX = x, stopy, postac, plakietka } = g.gracze[n];
       const wysPlakietki = (okno.uklad === "pion" ? 48 : 30) * okno.k;
       const wys = Math.max(wysPlakietki, 44);
       const szer = plakietka.szer - 3 * okno.k; // w pionie plakietki stoją gęściej niż 8 px
-      const [left, top] = [x - szer / 2, plakietka.y - (wys - wysPlakietki) / 2];
-      const cel = cele[n];
+      // Zapas do 44 px: w poziomie gracz z lewej ma go nad plakietką, a dolny pod nią, bo stoją blisko siebie.
+      const zapas = wys - wysPlakietki;
+      const nad = okno.uklad === "poziom" && n === 2 ? zapas : okno.uklad === "poziom" && n === 1 ? 0 : zapas / 2;
+      const [left, top] = [x - szer / 2, plakietka.y - nad];
+      const cel = polaGraczy[n];
       cel.dataset.gracz = miejsce;
-      cel.style.setProperty("--ramka", px((wys - wysPlakietki) / 2));
+      cel.style.setProperty("--nad", px(nad));
+      cel.style.setProperty("--pod", px(zapas - nad));
       umiesc(cel, { left, top, width: szer, height: wys });
       const [, polePostaci, poleKafelkow] = cel.children;
       const w = 148 * postac;
-      umiesc(polePostaci, { left: szer / 2 - w / 2, top: stopy - 142 * postac - top, width: w, height: 142 * postac });
+      umiesc(polePostaci, { left: postacX - w / 2 - left, top: stopy - 142 * postac - top, width: w, height: 142 * postac });
       const pod = scena.querySelector(`.pod-plakietka[data-gracz="${miejsce}"]`)?.getBoundingClientRect();
       poleKafelkow.hidden = !pod;
       if (pod) umiesc(poleKafelkow, { left: pod.left - stol.left - left, top: pod.top - stol.top - top, width: pod.width, height: pod.height });
@@ -428,6 +465,9 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
         czas.style.setProperty("--zostalo", ms / l.czasMs);
         czas.classList.toggle("ostatnie", ms > 0 && ms < OSTATNIE_SEKUNDY_MS);
         czas.classList.toggle("koniec", ms === 0);
+        // Ostatnie 3 s tyka tylko temu, kto nie prowadzi.
+        if (s !== tyknieta && s > 0 && s <= 3 && tyknieta === s + 1 && l.najwyzsza?.gracz !== stan.ty) graj("tykniecie");
+        tyknieta = s;
         ustawTekst(sekundy, t("licytacja.sekundy", { s }));
         czas.setAttribute("aria-label", t("a11y.timer", { s }));
         const bufor = wBuforze();
@@ -468,13 +508,17 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       odebrany = performance.now();
       czekam = 0;
       opis = opiszStol(stan, t);
+      const nowaKarta = poprzedni?.partia.runda !== stan.partia.runda || poprzedni?.partia.indeks !== stan.partia.indeks;
       if (opis.wynik) panele.zamknij();
+      else if (nowaKarta) panele.nowaKarta(opis.karta.kategoria);
       // Koniec licytacji (także gdy od razu weszła następna karta), blokada na Tobie albo Bloker użyty.
-      const taSamaKarta = poprzedni?.partia.runda === stan.partia.runda && poprzedni?.partia.indeks === stan.partia.indeks;
-      if (!opis.bloker?.cele?.length || !taSamaKarta) zakonczWybor();
+      if (!opis.bloker?.cele?.length || nowaKarta) zakonczWybor();
       ostatnieZdarzenia = zdarzenia;
       rysuj(zdarzenia);
       panele.odswiez();
+      const dzwiek = dzwiekZdarzen(zdarzenia, stan.ty);
+      if (dzwiek) graj(dzwiek);
+      if (zdarzenia.some((z) => z.typ === "premia-inkow" && z.gracz === stan.ty)) setTimeout(graj, 500, "wgore");
       const blokada = zdarzenia.find((z) => z.typ === "blokada");
       const prowadzi = stan.partia.licytacja?.najwyzsza?.gracz;
       if (blokada && blokada.kogo === prowadzi) pokazKomunikat(t(okno?.uklad === "poziom" ? "bloker.ofertaWaznaKrotko" : "bloker.ofertaWMocy", { imie: stan.miejsca[blokada.kogo].pseudonim }));
@@ -483,7 +527,9 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       czekam = 0;
       blokadaWyslana = 0;
       pokazKomunikat(tekstBledu(wiadomosc, t));
-      if (wiadomosc.kod === "uprzedzil" && wcisniety) animuj(wcisniety, "odrzucony");
+      if (wiadomosc.kod !== "uprzedzil") return;
+      graj("odrzucenie");
+      if (wcisniety) animuj(wcisniety, "odrzucony");
     },
     // Krótkie zerwania (do 1,5 s) są niewidoczne; opóźnieniem zarządza app.js.
     polaczenie(jest) {
@@ -492,14 +538,15 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       ekran.classList.toggle("rozlaczony", !jest);
       // Pod oknem „Brak połączenia” nic nie da się wybrać, także z klawiatury.
       for (const strefa of Object.values(strefy)) strefa.inert = !jest;
+      panele.wstrzymaj(!jest);
       clearInterval(zegarRozlaczenia);
       if (jest) {
         rozlaczenie.remove();
         if (stan) tykaj();
         pokazKomunikat(t("polaczenie.wrocilo"));
+        graj("wlasne");
         return;
       }
-      panele.zamknij();
       zakonczWybor();
       cancelAnimationFrame(klatka);
       czas.classList.remove("ostatnie");
