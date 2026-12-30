@@ -11,7 +11,8 @@
     "dolacz": "Dołącz",
     "link": "Masz link od znajomego? Otwórz go, a kod wpisze się sam.",
     "ustawienia": "Ustawienia",
-    "linkKrotko": "Masz link? Otwórz go, a kod wpisze się sam."
+    "linkKrotko": "Masz link? Otwórz go, a kod wpisze się sam.",
+    "karty": ["Waza Ming", "Skarabeusz serca"]
   },
   "blad": {
     "kod": "Nie ma stołu o kodzie {kod}. Sprawdź kod.",
@@ -68,6 +69,14 @@
     "czekamyKrotko": "Czekamy, aż {imie} rozpocznie…",
     "wolne": "Wolne miejsce",
     "scenariuszKrotko": "{nr} · {nazwa}",
+    "nazwy": {
+      "1": "Biedna aukcja",
+      "2": "Klasyczna aukcja",
+      "3": "Bogata aukcja"
+    },
+    "stolTestowyKrotko": "Stół testowy",
+    "brakujeKrotko": "Brakuje {n} {graczy}",
+    "linkDoSkopiowania": "Skopiuj link do stołu:",
     "opisZNazwa": "{nazwa}: {opis}",
     "opisy": {
       "1": "Karty warte mniej niż gotówka graczy.",
@@ -92,6 +101,7 @@
     "statusGotowe": "GOTOWE",
     "statusCzeka": "czeka",
     "kategorie": "Kategorie (dotknij: efekt)",
+    "ogladasz": "Oglądasz przygotowanie. Nie siedzisz przy tym stole.",
     "tytulKrotko": "Przygotowanie · {kod}",
     "startKrotko": "Na start: {kwota} zł i gotowy Bloker."
   },

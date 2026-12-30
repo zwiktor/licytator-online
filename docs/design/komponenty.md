@@ -124,3 +124,18 @@ Te decyzje są nowsze niż mockup:
 - **Enter** w polu kwoty tylko pyta „Oferta jest ostateczna”; składa dopiero drugi Enter albo „Tak, złóż”. Przytrzymany Enter i podwójne dotknięcie nic nie składają („Tak, złóż” działa po 450 ms).
 - **„Skróty”** na stole testowym: w poziomie w prawym górnym rogu.
 
+
+## Decyzje z kroków 7–8 (30.12.2026)
+
+- **Runda 3:** wynik zaczyna się od „Odkryta karta: {nazwa}”, a odkryta karta stoi obok pierwszej (16:9 i pion).
+- **Ekrany bez stołu** (`pelny.css`): start, lobby i przygotowanie. Przewijają się tylko na najmniejszych telefonach i przy tekście „Duży”; pilnuje tego `npm run zrzuty`.
+- **Wejście do stołu:** „Utwórz stół” i „Dołącz” sadzają od razu na pierwszym wolnym miejscu. Link `/?t=KOD` otwiera start z wpisanym kodem. Kto ma link do trwającej partii i nie siedzi przy stole, ogląda ją jak dotąd.
+- **Błędy na starcie:** pseudonim i kod przy swoim polu; pełny stół, trwająca partia i brak połączenia w osobnej ramce.
+- **„Opuść stół”** ma tylko gracz, nie gospodarz (jak w mockupie).
+- **Lobby w pionie i w poziomie:** bez zdania „Jesteś gospodarzem…”, rola stoi pod imieniem.
+- **Przygotowanie:** panel Wiedza jest otwarty od razu, efekt kategorii zajmuje jego miejsce, a po zamknięciu wraca Wiedza. „Gotowe ✓” bez cofania: zasady nie znają cofnięcia gotowości.
+- **Ustawienia** z ekranu startu: pseudonim, dźwięk, wibracje, rozmiar tekstu, język (na razie tylko polski).
+- **Tekst „Duży” w poziomie:** panel szerszy (380 px), ale kończy się nad Blokerem.
+- **„jeszcze N ↓”** stoi w nagłówku panelu, gdy treść się nie mieści.
+- **Dołączanie:** gdy kilka osób siada naraz, klient ponawia prośbę dopiero na świeżym widoku stołu. Kto wpisze kod stołu z trwającą partią, zostaje na starcie z wyjaśnieniem.
+- **Telefon w poziomie, wygrana para z dwoma rzędami kafelków:** gracz z prawej i panel wyniku odsuwają się od Twojej postaci.

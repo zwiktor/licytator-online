@@ -10,92 +10,17 @@
   <link rel="stylesheet" href="/elementy.css">
   <link rel="stylesheet" href="/stol.css">
   <link rel="stylesheet" href="/panel.css">
+  <link rel="stylesheet" href="/pelny.css">
 </head>
 <body>
-  <main id="app">
-    <header>
-      <h1>Licytator</h1>
-      <p class="sub">Aukcja artefaktów dla 4 graczy</p>
-    </header>
-
-    <!-- Ekran startowy -->
-    <section id="home" hidden>
-      <button id="btn-new" class="primary">Nowy stół</button>
-      <form id="form-join" class="row">
-        <input id="join-code" maxlength="4" placeholder="Kod stołu" autocomplete="off" autocapitalize="characters">
-        <button type="submit">Dołącz</button>
-      </form>
-      <p id="home-blad" class="note" role="alert" hidden></p>
-    </section>
-
-    <!-- Lobby stołu -->
-    <section id="lobby" hidden>
-      <div class="card">
-        <div class="code-row">
-          <div>
-            <div class="label">Kod stołu</div>
-            <div id="table-code" class="code"></div>
-          </div>
-          <button id="btn-copy">Kopiuj link</button>
-        </div>
-        <div id="conn" class="conn">Łączenie…</div>
-      </div>
-
-      <label class="label" for="name">Twój pseudonim</label>
-      <input id="name" maxlength="20" placeholder="np. Ania" autocomplete="nickname">
-
-      <ol id="seats" class="seats"></ol>
-
-      <div class="card">
-        <label class="label" for="scenario">Scenariusz</label>
-        <select id="scenario">
-          <option value="1">1 · Biedna aukcja</option>
-          <option value="2">2 · Klasyczna</option>
-          <option value="3">3 · Bogata</option>
-          <option value="random">Losowy</option>
-        </select>
-        <label id="test-wrap" class="test-przelacznik" hidden>
-          <input type="checkbox" id="test-toggle"> Stół testowy (skróty dla gospodarza)
-        </label>
-        <p id="test-badge" class="test-plakietka" hidden>STÓŁ TESTOWY</p>
-        <button id="btn-start" class="primary">Start partii</button>
-        <p id="host-note" class="note"></p>
-      </div>
-    </section>
-
-    <!-- Partia: rysuje public/gra.js -->
-    <section id="game" hidden></section>
-
-    <!-- Instrukcja: otwarta w lobby, zwinięta w trakcie gry -->
-    <details id="zasady" class="card zasady" hidden>
-      <summary>Jak grać</summary>
-      <p class="fabula">Dom aukcyjny otwiera drzwi tylko dla wtajemniczonych. Pod młotek idą tajemnicze przedmioty z mitów i historii dawnych kultur: złota maska faraona, róg Światowida, lampa dżina, kryształowa czaszka… Część to bezcenne skarby, część zręczne podróbki. Każdy z was zna się tylko na kilku kolekcjach – resztę trzeba wyczytać z zachowania rywali. Licytuj z głową, blefuj odważnie i wyjdź z aukcji najbogatszy.</p>
-      <p><strong>Cel.</strong> Na koniec partii mieć najwięcej: gotówka + wartość zdobytych kart + premie. Mecz trwa do 2 wygranych partii.</p>
-      <p><strong>Start.</strong> Każdy dostaje 1000 zł, Blokera i 2 karty wiedzy. Karta wiedzy podaje wartości 5 kart jednej kategorii – resztę wartości znają inni. Masz minutę na przygotowanie; kliknij „Gotowy”.</p>
-      <h3>Trzy rundy</h3>
-      <ol>
-        <li><strong>Licytacja jawna</strong> – 8 kart po kolei. Przyciski +10, +20 i +50 zł podnoszą cenę, a timer 10 s rusza od nowa po każdej ofercie. Karta bez ofert wychodzi z gry.</li>
-        <li><strong>Licytacja w ciemno</strong> (+500 zł) – 4 pary. Każdy składa jedną ofertę w ciemno; najwyższa wygrywa obie karty. Remis najwyższych ofert to dogrywka remisujących.</li>
-        <li><strong>Para z zakrytą kartą</strong> (+500 zł) – 4 pary, druga karta leży zakryta do końca licytacji. Licytacja jawna, jedna cena za parę.</li>
-      </ol>
-      <p><strong>Bloker</strong> (raz na partię) wyklucza wybranego gracza z bieżącej licytacji. W rundach 1 i 3 odnawia timer, a oferta zablokowanego zostaje w mocy. W rundzie 2 działa tylko przed ujawnieniem ofert. Wygrana karta Słowian odnawia Blokera.</p>
-      <p><strong>Karty wiedzy</strong> widzisz tylko Ty – w rozmowie wolno blefować.</p>
-      <h3>Efekty kart</h3>
-      <table class="efekty">
-        <tr><th class="k-egipt">Egipt</th><td>Koniec gry: premia 0 / 200 / 400 / 800 / 1600 zł za 1–5 kart Egiptu.</td></tr>
-        <tr><th class="k-inkowie">Inkowie</th><td>Od razu: +50 / 100 / 200 / 400 / 800 zł za 1.–5. kartę Inków.</td></tr>
-        <tr><th class="k-slowianie">Słowianie</th><td>Od razu: użyty Bloker znów jest gotowy.</td></tr>
-        <tr><th class="k-polinezja">Polinezja</th><td>Koniec gry: każda karta w kolekcji daje 50 / 100 / 150 / 200 / 250 zł (przy 1–5 kartach Polinezji).</td></tr>
-        <tr><th class="k-orient">Orient</th><td>Od razu: każdy inny gracz traci 50 / 100 / 150 / 200 / 250 zł (1.–5. karta Orientu), nie poniżej zera.</td></tr>
-        <tr><th class="k-unikaty">Unikaty</th><td>Koniec gry: 100 / 200 / 300 / 400 / 500 zł × rzut kostką (jeden rzut dla wszystkich).</td></tr>
-      </table>
-      <p class="note">Remis wyniku: wygrywa więcej gotówki. Pełny remis: punkt meczu dla każdego z remisujących.</p>
-    </details>
+  <main id="app" hidden>
+    <!-- Koniec partii i meczu: do kroku 9 rysuje public/gra.js -->
+    <section id="game"></section>
 
     <div id="toast" class="toast" hidden></div>
   </main>
-  <!-- Ekrany designu v1 (na razie licytacja w rundzie 1) rysują się tutaj. -->
-  <div id="ekran" hidden></div>
+  <!-- Pozostałe ekrany (design v1). -->
+  <div id="ekran"></div>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

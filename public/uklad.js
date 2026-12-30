@@ -64,3 +64,26 @@ export function utworzUklad(kontener, zmiana = () => {}) {
     },
   };
 }
+
+// Ekran bez stołu (start, lobby, przygotowanie, koniec): sam wybór układu i powiększenie.
+export function utworzEkranPelny(kontener, klasa) {
+  const ekran = document.createElement("div");
+  ekran.className = `pelny ${klasa}`;
+  kontener.replaceChildren(ekran);
+  const dopasuj = () => {
+    const uklad = wybierzUklad(window.innerWidth, window.innerHeight);
+    ekran.dataset.uklad = uklad;
+    ekran.style.setProperty("--k", powiekszenie(uklad, window.innerWidth, window.innerHeight));
+  };
+  window.addEventListener("resize", dopasuj);
+  window.addEventListener("orientationchange", dopasuj);
+  dopasuj();
+  return {
+    ekran,
+    usun() {
+      window.removeEventListener("resize", dopasuj);
+      window.removeEventListener("orientationchange", dopasuj);
+      ekran.remove();
+    },
+  };
+}

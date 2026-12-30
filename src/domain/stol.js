@@ -6,7 +6,7 @@ import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "./parti
 import { generator } from "./losowosc.js";
 import { SCENARIUSZE } from "./dane/scenariusze.js";
 import { sprawdzOdpowiedzi, oczyscUrzadzenie, wersjaAnkiety } from "./ankieta.js";
-import { WYGRANE_DO_MECZU, MAKS_PARTII, KWOTA_PUSTEJ_LICYTACJI_TESTOWEJ, CZAS_BUFORA_MS } from "./dane/zasady.js";
+import { WYGRANE_DO_MECZU, MAKS_PARTII, KWOTA_PUSTEJ_LICYTACJI_TESTOWEJ, CZAS_BUFORA_MS, EFEKTY_KATEGORII } from "./dane/zasady.js";
 
 // Bot (podstawowy, do testów): na każdą kartę (R1) i parę (R2) jedna losowa oferta
 // 100–300 co 50, złożona 1–4 s po odkryciu. W R2 przycięta do gotówki. Nie blokuje,
@@ -240,6 +240,7 @@ export function widokStolu(stan, token, online, teraz) {
   const m = stan.mecz;
   return {
     ...lobby,
+    efekty: EFEKTY_KATEGORII, // kwoty do okna efektu także w lobby
     partia: stan.partia
       ? {
         ...widokPartii(stan.partia, lobby.ty, teraz),

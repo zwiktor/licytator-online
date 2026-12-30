@@ -1,237 +1,251 @@
-// Licytator online – klient. Cienki: wysyła akcje, rysuje stan od serwera.
+// Licytator online – klient. Cienki: wysyła akcje i pokazuje ekran pasujący do stanu z serwera.
 
 import { rysujGre } from "/gra.js";
+import { utworzLobby } from "/lobby.js";
+import { utworzRozlaczenie, zamknijOkna, zastosujRozmiar } from "/okno.js";
+import { utworzPrzygotowanie } from "/przygotowanie.js";
+import { utworzStart } from "/start.js";
 import { utworzEkranLicytacji } from "/stol.js";
 import { wczytajTeksty } from "/teksty.js";
+import { ustawienie, zapiszUstawienie } from "/ustawienia.js";
 
+const MS_BRAK_POLACZENIA = 1_500; // krótsze zerwania są niewidoczne
 const $ = (id) => document.getElementById(id);
 
 // Token gracza: localStorage, a gdy przeglądarka go nie daje (tryb prywatny) –
 // sessionStorage, żeby odświeżenie karty nie zabierało miejsca przy stole.
-function getToken() {
+function wezToken() {
   for (const magazyn of ["localStorage", "sessionStorage"]) {
     try {
       const m = window[magazyn];
-      let t = m.getItem("licytator-token");
-      if (!t) {
-        t = crypto.randomUUID();
-        m.setItem("licytator-token", t);
+      let token = m.getItem("licytator-token");
+      if (!token) {
+        token = crypto.randomUUID();
+        m.setItem("licytator-token", token);
       }
-      if (m.getItem("licytator-token") === t) return t;
+      if (m.getItem("licytator-token") === token) return token;
     } catch {}
   }
   return crypto.randomUUID();
 }
 
-function getName() {
-  try { return localStorage.getItem("licytator-name") || ""; } catch { return ""; }
-}
-function setName(n) {
-  try { localStorage.setItem("licytator-name", n); } catch {}
+// Pseudonim z poprzedniej wersji gry (inny klucz) przechodzi do nowej.
+function przeniesPseudonim() {
+  try {
+    const stary = localStorage.getItem("licytator-name");
+    if (stary && !ustawienie("pseudonim")) zapiszUstawienie("pseudonim", stary);
+  } catch {}
 }
 
-const token = getToken();
-const code = new URLSearchParams(location.search).get("t")?.toUpperCase() || null;
-// ?test=1: gospodarz widzi w lobby przełącznik „Stół testowy” (skróty rozgrywki).
-const trybTestowy = new URLSearchParams(location.search).get("test") === "1";
-const sufiksTestu = trybTestowy ? "&test=1" : "";
+const parametry = new URLSearchParams(location.search);
+// ?test=1: gospodarz widzi w lobby pole „Stół testowy” (skróty rozgrywki).
+const testDozwolony = parametry.get("test") === "1";
+const token = wezToken();
+let kod = parametry.get("t")?.toUpperCase() || null;
+if (kod && !/^[A-Z]{4}$/.test(kod)) kod = null;
+
+let t = null;
 let ws = null;
-let state = null;
-let retry = 0;
-
-function toast(text) {
-  const el = $("toast");
-  el.textContent = text;
-  el.hidden = false;
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (el.hidden = true), 2500);
-}
-
-function send(msg) {
-  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ...msg, token }));
-  else if (ekranLicytacji) ekranLicytacji.bezPolaczenia(); // także w pierwszych 1,5 s, zanim pojawi się okno
-  else toast("Brak połączenia z serwerem");
-}
-
-// ---------- Ekrany designu v1 ----------
-// Zastępują stare ekrany po kolei (docs/design/plan-wdrozenia.md). Na razie: cała licytacja (rundy 1–3).
-const MS_BRAK_POLACZENIA = 1500; // krótsze zerwania są niewidoczne
-const teksty = wczytajTeksty().catch(() => null); // bez napisów zostaje stary ekran
-let ekranLicytacji = null;
+let stan = null;
+let odebrany = 0;
+let proby = 0;
 let zegarPolaczenia = null;
+let siadam = false; // „Utwórz stół” albo „Dołącz”: zajmij pierwsze wolne miejsce
+let proszonyStan = null; // widok, na podstawie którego poszła prośba o miejsce: najwyżej jedna naraz
+let ekran = null; // { nazwa, api }
+let rozlaczenie = null;
 
-function pokazNowyEkran(t) {
-  const p = state.faza === "partia" ? state.partia : null;
-  const nowy = Boolean(t && p && (p.licytacja || p.wynik || p.przerwa));
-  if (nowy !== Boolean(ekranLicytacji)) {
-    $("app").hidden = nowy;
-    $("ekran").hidden = !nowy;
-    $("styl-stary").disabled = nowy; // stare style ogólne (button, body) nie mieszają się z nowymi
-    if (nowy) ekranLicytacji = utworzEkranLicytacji($("ekran"), { t, wyslij: send });
-    else {
-      ekranLicytacji.usun();
-      ekranLicytacji = null;
-    }
-    scrollTo(0, 0);
-  }
-  if (nowy) ekranLicytacji.pokaz(state);
-  return nowy;
+// ---------- Ekrany ----------
+
+const EKRANY = {
+  start: (kontener) => utworzStart(kontener, { t, kod: kod ?? "", utworz, dolacz: (nowy) => usiadzPrzy(nowy) }),
+  lobby: (kontener) => utworzLobby(kontener, { t, kod, wyslij, testDozwolony, opusc }),
+  przygotowanie: (kontener) => utworzPrzygotowanie(kontener, { t, kod, wyslij }),
+  licytacja: (kontener) => utworzEkranLicytacji(kontener, { t, wyslij }),
+  koniec: () => null, // do kroku 9 rysuje go gra.js w #app
+};
+
+function ktoryEkran() {
+  if (!stan) return "start";
+  const p = stan.partia;
+  if (stan.faza !== "partia" || !p) return stan.ty >= 0 ? "lobby" : "start";
+  if (p.przygotowanie) return "przygotowanie";
+  return p.licytacja || p.wynik || p.przerwa ? "licytacja" : "koniec";
 }
 
-let zasadyPokazane = false;
-function show(section) {
-  for (const id of ["home", "lobby", "game"]) $(id).hidden = id !== section;
-  // Instrukcja: otwarta przy pierwszym wejściu do lobby, potem gracz sam ją zwija i rozwija.
-  $("zasady").hidden = section === "home";
-  if (section === "lobby" && !zasadyPokazane) {
-    $("zasady").open = true;
-    zasadyPokazane = true;
+function przelacz(nazwa) {
+  if (ekran?.nazwa === nazwa) return ekran.api;
+  rozlaczenie?.ukryj();
+  rozlaczenie = null;
+  zamknijOkna();
+  ekran?.api?.usun();
+  const stary = nazwa === "koniec";
+  $("app").hidden = !stary;
+  $("ekran").hidden = stary;
+  $("styl-stary").disabled = !stary; // stare style ogólne (button, body) nie mieszają się z nowymi
+  ekran = { nazwa, api: EKRANY[nazwa]($("ekran")) };
+  scrollTo(0, 0);
+  return ekran.api;
+}
+
+function pokazStan() {
+  // Trwa zajmowanie miejsca: pytanie poszło, odpowiedzią będzie miejsce przy stole albo błąd.
+  if (siadam && stan.ty < 0) {
+    if (!proszonyStan) usiadz();
+    return;
   }
-  if (section === "game" && $("zasady").dataset.gra !== "1") {
-    $("zasady").open = false;
-    $("zasady").dataset.gra = "1";
+  siadam = false;
+  const nazwa = ktoryEkran();
+  const api = przelacz(nazwa);
+  if (nazwa === "koniec") rysujGre(stan, wyslij, komunikat);
+  else if (nazwa !== "start") api.pokaz(stan);
+}
+
+function komunikat(tekst) {
+  const e = $("toast");
+  e.textContent = tekst;
+  e.hidden = false;
+  clearTimeout(komunikat.zegar);
+  komunikat.zegar = setTimeout(() => (e.hidden = true), 2_500);
+}
+
+// ---------- Wejście do stołu ----------
+
+async function utworz() {
+  try {
+    const odpowiedz = await fetch("/api/new", { method: "POST" });
+    if (!odpowiedz.ok) throw new Error();
+    usiadzPrzy((await odpowiedz.json()).kod);
+  } catch {
+    bladStartu("polaczenie");
   }
 }
 
-// ---------- Ekran startowy ----------
-function initHome() {
-  show("home");
-  $("btn-new").onclick = async () => {
-    const res = await fetch("/api/new", { method: "POST" });
-    if (!res.ok) return toast("Nie udało się utworzyć stołu. Spróbuj ponownie.");
-    const { kod } = await res.json();
-    location.search = "?t=" + kod + sufiksTestu;
-  };
-  $("form-join").onsubmit = (e) => {
-    e.preventDefault();
-    const c = $("join-code").value.trim().toUpperCase();
-    if (/^[A-Z]{4}$/.test(c)) location.search = "?t=" + c + sufiksTestu;
-    else toast("Kod ma 4 litery");
-  };
+function usiadzPrzy(nowyKod) {
+  siadam = true;
+  proszonyStan = null;
+  proby = 0;
+  if (nowyKod !== kod || !stan || ws?.readyState !== WebSocket.OPEN) {
+    kod = nowyKod;
+    stan = null;
+    history.pushState(null, "", `/?t=${kod}${testDozwolony ? "&test=1" : ""}`);
+    polacz();
+  } else usiadz();
+}
+
+function usiadz() {
+  const wolne = stan.miejsca.findIndex((m) => !m);
+  proszonyStan = stan;
+  // Bez wolnego miejsca i w trakcie partii też pytamy serwer: to on mówi, dlaczego się nie da.
+  wyslij({ typ: "usiadz", miejsce: Math.max(wolne, 0), pseudonim: ustawienie("pseudonim").trim() });
+}
+
+function opusc() {
+  wyslij({ typ: "wstan" });
+  rozlacz();
+  kod = null;
+  stan = null;
+  history.pushState(null, "", testDozwolony ? "/?test=1" : "/");
+  przelacz("start");
+}
+
+function bladStartu(kodBledu) {
+  siadam = false;
+  przelacz("start").blad(kodBledu);
 }
 
 // ---------- Połączenie ze stołem ----------
-async function connect() {
-  const t = await teksty;
-  const proto = location.protocol === "https:" ? "wss" : "ws";
-  ws = new WebSocket(`${proto}://${location.host}/ws/${code}`);
-  $("conn").textContent = "Łączenie…";
+
+function wyslij(akcja) {
+  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ...akcja, token }));
+  else if (ekran?.nazwa === "licytacja") ekran.api.bezPolaczenia(); // także w pierwszych 1,5 s, zanim pojawi się okno
+}
+
+function rozlacz() {
+  clearTimeout(zegarPolaczenia);
+  if (!ws) return;
+  ws.onopen = ws.onmessage = ws.onclose = null;
+  ws.close();
+  ws = null;
+}
+
+function polacz() {
+  rozlacz();
+  const adres = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${kod}`;
+  ws = new WebSocket(adres);
   ws.onopen = () => {
-    clearTimeout(zegarPolaczenia);
-    $("conn").textContent = "Połączono";
-    send({ typ: "witaj" });
+    proszonyStan = null;
+    wyslij({ typ: "witaj" });
   };
-  ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data);
-    if (msg.typ === "blad" && msg.kod === "brakStolu") {
-      // Stołu nie ma: bez ponawiania połączenia, wracamy na ekran startowy z wyjaśnieniem.
-      ws.onclose = null;
-      initHome();
-      $("home-blad").textContent = `${msg.komunikat}. Sprawdź kod.`;
-      $("home-blad").hidden = false;
-      $("join-code").value = code;
-      return;
-    }
-    if (msg.typ === "blad") return ekranLicytacji ? ekranLicytacji.blad(msg) : toast(msg.komunikat);
-    if (msg.typ === "stan") {
-      state = msg;
-      ekranLicytacji?.polaczenie(true);
-      retry = 0;
-      if (!pokazNowyEkran(t)) render();
-    }
+  ws.onmessage = (zdarzenie) => {
+    const wiadomosc = JSON.parse(zdarzenie.data);
+    if (wiadomosc.typ === "stan") {
+      clearTimeout(zegarPolaczenia);
+      stan = wiadomosc;
+      odebrany = performance.now();
+      proby = 0;
+      polaczenie(true);
+      pokazStan();
+    } else if (wiadomosc.typ === "blad") blad(wiadomosc);
   };
   ws.onclose = () => {
-    $("conn").textContent = "Rozłączono, ponawiam…";
-    if (!retry) zegarPolaczenia = setTimeout(() => ekranLicytacji?.polaczenie(false), MS_BRAK_POLACZENIA);
-    setTimeout(connect, retry++ < 5 ? 1000 : 3000);
+    if (!proby) zegarPolaczenia = setTimeout(() => polaczenie(false), MS_BRAK_POLACZENIA);
+    setTimeout(polaczPonownie, proby++ < 5 ? 1_000 : 3_000, ws);
   };
 }
 
-function render() {
-  if (state.faza === "partia") {
-    show("game");
-    return rysujGre(state, send, toast);
+function polaczPonownie(poprzednie) {
+  if (ws !== poprzednie) return; // w międzyczasie wybrano inny stół albo wyjście
+  const zegar = zegarPolaczenia; // odliczanie do okna „Brak połączenia” biegnie od pierwszego zerwania
+  zegarPolaczenia = null;
+  polacz();
+  zegarPolaczenia = zegar;
+}
+
+function polaczenie(jest) {
+  if (ekran?.nazwa === "licytacja") return ekran.api.polaczenie(jest);
+  if (jest) {
+    rozlaczenie?.ukryj();
+    rozlaczenie = null;
+  } else if (!ekran || (ekran.nazwa === "start" && (siadam || !stan))) bladStartu("polaczenie"); // stół się nie otworzył
+  else if (ekran?.api?.ekran && !rozlaczenie) {
+    rozlaczenie = utworzRozlaczenie(ekran.api.ekran, t);
+    rozlaczenie.pokaz(odebrany);
   }
-  show("lobby");
-
-  const list = $("seats");
-  list.innerHTML = "";
-  state.miejsca.forEach((s, i) => {
-    const li = document.createElement("li");
-    li.className = "seat" + (i === state.ty ? " mine" : "");
-    const label = document.createElement("span");
-    label.className = "seat-name";
-    if (s) {
-      label.textContent = s.pseudonim + (i === 0 ? " · gospodarz" : "");
-      const dot = document.createElement("span");
-      dot.className = "dot " + (s.online ? "on" : "off");
-      dot.title = s.online ? "online" : "offline";
-      li.append(dot);
-    } else {
-      label.textContent = `Miejsce ${i + 1} wolne`;
-    }
-    li.append(label);
-
-    if (i === state.ty) {
-      const b = document.createElement("button");
-      b.textContent = "Wstań";
-      b.onclick = () => send({ typ: "wstan" });
-      li.append(b);
-    } else if (!s) {
-      const b = document.createElement("button");
-      b.textContent = "Usiądź";
-      b.onclick = () => {
-        const name = $("name").value.trim();
-        if (!name) return toast("Wpisz pseudonim");
-        setName(name);
-        send({ typ: "usiadz", miejsce: i, pseudonim: name });
-      };
-      li.append(b);
-      if (state.ty === 0 && i > 0) {
-        const bot = document.createElement("button");
-        bot.textContent = "Dosiądź bota";
-        bot.onclick = () => send({ typ: "dodaj-bota", miejsce: i });
-        li.append(bot);
-      }
-    } else if (s.bot && state.ty === 0) {
-      const b = document.createElement("button");
-      b.textContent = "Usuń bota";
-      b.onclick = () => send({ typ: "usun-bota", miejsce: i });
-      li.append(b);
-    }
-    list.append(li);
-  });
-
-  const isHost = state.ty === 0;
-  const full = state.miejsca.every(Boolean);
-  $("scenario").value = state.scenariusz;
-  $("scenario").disabled = !isHost;
-  $("btn-start").disabled = !isHost || !full;
-  $("test-wrap").hidden = !(trybTestowy && isHost);
-  $("test-toggle").checked = Boolean(state.testowy);
-  $("test-badge").hidden = !state.testowy;
-  $("host-note").textContent = isHost
-    ? full ? "Wszyscy są. Możesz startować." : "Czekamy na czterech graczy."
-    : "Scenariusz i start wybiera gospodarz (miejsce 1).";
 }
 
-function initLobby() {
-  $("table-code").textContent = code;
-  $("name").value = getName();
-  $("btn-copy").onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(location.href);
-      toast("Link skopiowany");
-    } catch {
-      toast(location.href);
+function blad(wiadomosc) {
+  if (wiadomosc.kod === "brakStolu") {
+    // Stołu nie ma: bez ponawiania połączenia, wracamy na ekran startowy z wyjaśnieniem.
+    rozlacz();
+    stan = null;
+    return bladStartu("brakStolu");
+  }
+  if (siadam) {
+    if (wiadomosc.kod === "miejsceZajete") {
+      // Ktoś był szybszy: próbujemy dalej dopiero na świeżym widoku stołu.
+      const swiezy = stan !== proszonyStan;
+      proszonyStan = null;
+      if (swiezy) usiadz();
+      return;
     }
-  };
-  $("scenario").onchange = (e) => send({ typ: "scenariusz", scenariusz: e.target.value });
-  $("btn-start").onclick = () => send({ typ: "start" });
-  $("test-toggle").onchange = (e) => send({ typ: "testowy", wlaczony: e.target.checked });
-  show("lobby");
-  connect();
+    if (wiadomosc.kod === "trwaPartia") {
+      // Zostajemy na starcie z wyjaśnieniem; partię można obejrzeć, otwierając link.
+      rozlacz();
+      stan = null;
+    }
+    return bladStartu(wiadomosc.kod);
+  }
+  if (ekran?.nazwa === "licytacja") ekran.api.blad(wiadomosc);
+  else if (ekran?.nazwa === "koniec") komunikat(wiadomosc.komunikat);
 }
 
-if (code && /^[A-Z]{4}$/.test(code)) initLobby();
-else initHome();
+// ---------- Start ----------
+
+addEventListener("popstate", () => location.reload());
+przeniesPseudonim();
+zastosujRozmiar();
+t = await wczytajTeksty();
+document.title = t("start.tytul");
+if (kod) polacz();
+else przelacz("start");
