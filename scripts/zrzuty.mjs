@@ -80,6 +80,8 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
     const skala = e.ownerSVGElement ? e.getScreenCTM().a : e.currentCSSZoom ?? 1;
     if (parseFloat(getComputedStyle(e).fontSize) * (e.ownerSVGElement ? skala : 1) < 13.9) problemy.push(`${opis(e)} ma tekst poniżej 14 px`);
   }
+  const strefaKomunikatu = document.querySelector(".strefa-komunikat");
+  if (strefaKomunikatu.scrollHeight > strefaKomunikatu.clientHeight + 1) problemy.push("komunikat się nie mieści");
   przyciski.forEach((a, i) => {
     const r = prostokat(a);
     if (r.width < CEL_MIN - E || r.height < CEL_MIN - E) problemy.push(`${opis(a)} ma ${Math.round(r.width)}×${Math.round(r.height)}, minimum ${CEL_MIN}×${CEL_MIN}`);

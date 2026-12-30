@@ -29,8 +29,8 @@ const BAZY = {
     obrus: { x: 358, y: 207, rx: 190, ry: 80 }, karta: { x: 283, y: 6, skala: 0.4 },
     wynik: { x: 366, y: 102, szer: 236, karta: { x: 168, y: 87, skala: 0.2 } },
     gracze: [
-      { x: 453, y: 292, postac: 0.5, plakietka: 298, znacznik: "zamiast", dymek: { x: 395, y: 242, od: "prawo" } },
-      { x: 223, y: 292, postac: 0.5, plakietka: 298, znacznik: "zamiast", dymek: { x: 233, y: 182, od: "dol" } },
+      { x: 453, y: 292, postac: 0.5, plakietka: 298, znacznik: "obok", dymek: { x: 395, y: 242, od: "prawo" } },
+      { x: 223, y: 292, postac: 0.5, plakietka: 298, znacznik: "obok", dymek: { x: 233, y: 182, od: "dol" } },
       { x: 93, y: 206, postac: 0.55, plakietka: 214, znacznik: "pod", dymek: { x: 93, y: 90, od: "dol" } },
       { x: 528, y: 142, postac: 0.55, plakietka: 150, znacznik: "pod", dymek: { x: 538, y: 26, od: "dol" } },
     ],
@@ -78,10 +78,10 @@ function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1] }) {
   };
 }
 
-// Szerokość rzędu kafelków: gracze na dole poziomego telefonu mają więcej miejsca niż ich plakietka.
-const maksKafelkow = (baza, i) => (baza === BAZY.poziom && i < 2 ? 220 : baza === BAZY.poziom ? 172 : 190);
+// Szerokość rzędu kafelków: gracze na dole mają więcej miejsca niż ich plakietka (stoi tam też znacznik).
+const maksKafelkow = (baza, i) => (baza === BAZY.poziom ? (i < 2 ? 224 : 172) : i < 2 ? 320 : 190);
 export function maksRzedu(uklad, i, szer, k) {
-  if (uklad === "pion") return i === 0 ? Math.min(140, (140 * szer) / 374 / k) : Math.min(120, szer / k / 3 - 4);
+  if (uklad === "pion") return i === 0 ? Math.min(146, (146 * szer) / 374 / k) : Math.min(120, szer / k / 3 - 4);
   return maksKafelkow(BAZY[uklad], i);
 }
 
@@ -108,7 +108,7 @@ function pion(szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false }) {
     stopy: twojaY + PLAKIETKA,
     postac: 0.4 * k,
     plakietka: { y: twojaY, szer: Math.min(140 * k, x(140)) },
-    kafelki: { x: x(292), y: twojaY + (rzedy[0] > 1 ? -8 : 11) * k, maks: maksRzedu("pion", 0, szer, k) * k, znacznik: "zamiast" },
+    kafelki: { x: x(297), y: twojaY + (rzedy[0] > 1 ? -8 : 11) * k, maks: maksRzedu("pion", 0, szer, k) * k, znacznik: "zamiast" },
     dymek: zKafelkami ? { x: x(292), y: twojaY + 52 * k, od: "gora" } : { x: szer - 46 * k, y: twojaY - 31 * k, od: "dol" },
   };
   const przeciwnicy = [1, 3, 5].map((n) => ({

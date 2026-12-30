@@ -75,7 +75,7 @@ cecha("Ekran licytacji: gracze", () => {
 
   scenariusz("Blokada na Tobie: wiadomo od kogo, a przebicia i Bloker są wyłączone", () => {
     const e = ekran(zakladajac().oferta("B", 250).blokuje("D", "A"));
-    oczekuj.equal(e.info, "Blokada na Tobie: Dawid. Nie licytujesz.");
+    oczekuj.deepEqual(e.info, { tekst: "Blokada na Tobie: Dawid. Nie licytujesz.", krotko: "Blokada na Tobie: Dawid" });
     oczekuj.ok(e.przebicia.every((p) => p.wylaczone));
     oczekuj.deepEqual(e.bloker, { napis: "Pod blokadą", wylaczony: true });
   });

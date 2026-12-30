@@ -30,7 +30,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Cel już zablokowany | komunikat „Ten gracz jest już zablokowany…”, Bloker niezużyty, wybór trwa | błąd akcji `blokuj` |
 | Blokada na Tobie | Twoja plakietka ze znakiem ⊘, Bloker „Zablokowano”, „Blokada na Tobie: X. Nie licytujesz tej karty.” | `blokady` |
 | Inny gracz offline | szara plakietka, znacznik „offline” | `miejsca[].online` |
-| Brak połączenia (własne) | bez okna: „Brak połączenia · łączę…”, „Twoje miejsce czeka”, przyciski nieaktywne | stan WebSocket |
+| Brak połączenia (własne) | stół przygaszony, okno na środku: `polaczenie.tytul`, `opis`, `stan` (iteracja 8), przyciski nieaktywne | stan WebSocket |
 | Panele: Wiedza, efekt („i”), karty gracza, Gra i ustawienia (na telefonie w poziomie panel zasłania Bartka i Dawida – świadomie; wspólnik jest w nagłówku Wiedzy) | panel z lewej (16:9, poziom) / arkusz od dołu (pion); cena, czas, przebicia i Bloker zostają widoczne | `mojaWiedza[].pozycje[].{nr,lot,nazwa,wartosc}`, `gracze[k].kolekcja`, `scenariusz.efekty` |
 | Wynik licytacji (3 s) | karta leci do zwycięzcy, panel wyniku, saldo po zapłacie, efekty | `wynik.{karty,zwyciezca,cena,efekty,pozostaloMs}` |
 | Karta bez ofert | „Brak ofert · [karta] wychodzi z gry”, „Dalej za 3 s” | `wynik.zwyciezca = null` |

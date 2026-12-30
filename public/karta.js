@@ -3,6 +3,7 @@
 
 const SVG = "http://www.w3.org/2000/svg";
 const KOMPAKT_PONIZEJ = 0.45;
+const PODPIS_OD = 0.28; // mniejsza karta ma samą nazwę
 const SZER_LITERY = 0.6; // średnia szerokość litery Fraunces 900 względem wielkości pisma
 
 function wezel(nazwa, atrybuty, tekst) {
@@ -44,8 +45,8 @@ export function rysujKarte({ kategoria, nazwa }, skala, t) {
   );
   if (kompakt) {
     const podpis = 14 / skala;
-    svg.append(pole(96, 414, { fill: kolor("jasny") }), ...nazwaOd(96 + (414 - (skala >= 0.3 ? podpis * 1.2 : 0)) / 2));
-    if (skala >= 0.3) {
+    svg.append(pole(96, 414, { fill: kolor("jasny") }), ...nazwaOd(96 + (414 - (skala >= PODPIS_OD ? podpis * 1.2 : 0)) / 2));
+    if (skala >= PODPIS_OD) {
       svg.append(
         wezel("rect", { x: 30, y: 510 - podpis * 1.9, width: 318, height: 3, fill: kolor("kolor"), opacity: 0.5 }),
         napis(510 - podpis * 0.55, podpis, "karta-podpis", nazwaKategorii),

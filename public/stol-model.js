@@ -77,7 +77,7 @@ function licytacja({ p, l, ty, t, imie, blokada }) {
     cena: l.cena === null ? t("licytacja.brakOfert")
       : prowadze ? t("licytacja.prowadzisz", { cena: l.cena })
         : t("licytacja.cena", { cena: l.cena, imie: imie(l.najwyzsza.gracz) }),
-    info: naMnie ? t("bloker.naTobieKrotko", { imie: imie(naMnie.kto) }) : null,
+    info: naMnie ? { tekst: t("bloker.naTobieKrotko", { imie: imie(naMnie.kto) }), krotko: t("bloker.naTobieLinia", { imie: imie(naMnie.kto) }) } : null,
     przebicia: gram && PRZEBICIA.map((o) => {
       const zaMalo = cena + o > gotowka;
       return {
@@ -118,7 +118,7 @@ function opiszWynik({ w, ty, t, imie }) {
 
 // Kontrakt błędów (implementacja.md §4): kod z serwera → napis; nieznany kod → tekst serwera.
 const TEKST_BLEDU = {
-  uprzedzil: "licytacja.uprzedzil", juzZablokowany: "bloker.juzZablokowany", zablokowany: "bloker.naTobieInfo",
+  uprzedzil: "licytacja.uprzedzil", juzZablokowany: "bloker.juzKrotko", zablokowany: "bloker.naTobieInfo",
   prowadzisz: "licytacja.prowadziszInfo", brakGotowki: "licytacja.brakGotowkiInfo",
   blokerUzyty: "bloker.uzyty", dogrywkaBezBlokad: "bloker.dogrywka",
 };

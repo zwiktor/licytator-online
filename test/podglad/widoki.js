@@ -52,6 +52,22 @@ export const WIDOKI = {
   "runda-1-stol-testowy": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), { testowy: true }),
   "runda-1-obserwator": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), { litera: null }),
   "runda-1-brak-polaczenia": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { rozlaczony: true }),
+  // Zdarzenie na żywo: komunikat o ofercie w mocy i zanikający dymek poprzedniej oferty.
+  "runda-1-oferta-w-mocy": () => {
+    const s = siodmaKarta(bezBlokera).oferta("B", 450).mija(1_000);
+    const przed = wiadomosc(s);
+    s.blokuje("D", "B");
+    return { stan: przed, potem: { ...wiadomosc(s), zdarzenia: s.zdarzenia } };
+  },
+  "runda-1-zanikajacy-dymek": () => {
+    const s = siodmaKarta().oferta("D", 440).mija(1_000);
+    const przed = wiadomosc(s);
+    s.oferta("B", 450);
+    return { stan: przed, potem: { ...wiadomosc(s), zdarzenia: s.zdarzenia } };
+  },
+  "runda-1-testowy-naprzeciw": () => widok(siodmaKarta().oferta("C", 450).mija(3_000), { testowy: true }),
+  "runda-1-blad-gotowki": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { blad: { kod: "brakGotowki", komunikat: "" } }),
+  "wynik-orient": () => widok(siodmaKarta({ karta: "orient 3" }).oferta("D", 200).mija(10_000)),
   "wynik-wygrana-innego": () => widok(siodmaKarta().oferta("B", 450).mija(10_000)),
   "wynik-twoja-wygrana": () => widok(siodmaKarta({ karta: "inkowie 1" }).oferta("A", 300).mija(10_000)),
   "wynik-odnowiony-bloker": () => widok(siodmaKarta({ karta: "slowianie 5", bloker: { A: "uzyty" } }).oferta("A", 300).mija(10_000)),
