@@ -197,6 +197,12 @@
     "takZloz": "Tak, złóż",
     "zlozona": "Twoja oferta złożona",
     "statusZlozona": "złożona ✓",
+    "kwotaOk": "{kwota} zł ✓",
+    "pole": "Twoja oferta w złotych",
+    "zl": "zł",
+    "wiecej": "+{o}",
+    "mniej": "−{o}",
+    "brakGotowki": "Nie masz gotówki na ofertę w tej parze.",
     "mysli": "myśli…",
     "czekamy": "Czekamy na: {imiona}",
     "ujawnienie": "Ujawnienie, gdy złożą wszyscy (max 30 s).",
@@ -561,7 +567,8 @@
     "efekt": "{kategoria}: {opis}",
     "para": "{karta} + {karta2}",
     "brakKart": "brak kart",
-    "tyKrotko": "Ty"
+    "tyKrotko": "Ty",
+    "i": "{lista} i {ostatni}"
   },
   "jakGracKrotko": {
     "cel": "Najwyższa suma: gotówka + wartość kart + bonusy.",

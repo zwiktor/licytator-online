@@ -49,11 +49,12 @@ function toast(text) {
 
 function send(msg) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ...msg, token }));
-  else if (!ekranLicytacji) toast("Brak połączenia z serwerem"); // nowy ekran sam pokazuje brak połączenia
+  else if (ekranLicytacji) ekranLicytacji.bezPolaczenia(); // także w pierwszych 1,5 s, zanim pojawi się okno
+  else toast("Brak połączenia z serwerem");
 }
 
 // ---------- Ekrany designu v1 ----------
-// Zastępują stare ekrany po kolei (docs/design/plan-wdrozenia.md). Na razie: licytacja i wynik w rundzie 1.
+// Zastępują stare ekrany po kolei (docs/design/plan-wdrozenia.md). Na razie: rundy 1 i 2 z komunikatem przed rundą.
 const MS_BRAK_POLACZENIA = 1500; // krótsze zerwania są niewidoczne
 const teksty = wczytajTeksty().catch(() => null); // bez napisów zostaje stary ekran
 let ekranLicytacji = null;
@@ -61,7 +62,7 @@ let zegarPolaczenia = null;
 
 function pokazNowyEkran(t) {
   const p = state.faza === "partia" ? state.partia : null;
-  const nowy = Boolean(t && p && p.runda === 1 && (p.licytacja || p.wynik));
+  const nowy = Boolean(t && p && p.runda <= 2 && (p.licytacja || p.wynik || p.przerwa));
   if (nowy !== Boolean(ekranLicytacji)) {
     $("app").hidden = nowy;
     $("ekran").hidden = !nowy;

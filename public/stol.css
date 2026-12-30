@@ -140,7 +140,7 @@
 
 .miejsce-wyniku { width: 0; height: 0; display: flex; align-items: center; justify-content: center; z-index: var(--warstwa-dymki); }
 [data-uklad="poziom"] .miejsce-wyniku { align-items: flex-end; }
-.panel-wyniku {
+.panel-wyniku { overflow-wrap: anywhere;
   flex: none;
   zoom: var(--k, 1);
   padding: 12px;
@@ -208,6 +208,8 @@
 [data-uklad="poziom"] .strefa-bloker .przycisk { width: 100%; padding: 0 4px; }
 [data-uklad="pion"] .strefa-bloker .przycisk { min-width: 130px; min-height: 48px; }
 .strefa-bloker .przycisk:disabled .ikona { display: none; }
+[data-uklad="poziom"] .strefa-bloker .przycisk:disabled { font-size: 14px; }
+[data-uklad="16x9"] .strefa-bloker .przycisk:disabled { font-size: 15px; }
 
 /* ---------- Wybór celu Blokera: dotykasz gracza (plakietka z kafelkami i postać nad nią) ---------- */
 .cel { margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
@@ -285,11 +287,13 @@
   .plakietka.drga { animation: drganie 350ms var(--ruch-krzywe-zwykla); }
   .plakietka.drga .ikona { animation: wskakiwanie var(--ruch-msPrzebicie) var(--ruch-krzywe-sprezyna); }
   .postac.szarzeje { animation: szarzenie 350ms var(--ruch-krzywe-zwykla); }
+  .plakietka.pulsuje { animation: pulsowanie 500ms 2 var(--ruch-krzywe-zwykla); }
   .status-gracza.zjezdza { animation: zjazd 350ms var(--ruch-krzywe-wejscie); }
   .strefa-przebicia .przycisk:active:not(:disabled) { transform: translateY(2px); }
 }
 @keyframes wejscie-karty { from { transform: perspective(900px) rotateY(80deg); opacity: 0; } }
 @keyframes unoszenie { 0% { transform: translateY(0); opacity: 0; } 15%, 70% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
+@keyframes pulsowanie { 50% { transform: scale(1.07); box-shadow: 0 0 0 6px var(--kolor-akcent-zloto); } }
 @keyframes drganie { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 @keyframes szarzenie { from { filter: none; opacity: 1; } }
 @keyframes zjazd { from { transform: translateY(-12px); opacity: 0; } }
@@ -298,3 +302,80 @@
 @keyframes wyjscie-karty { to { transform: translateY(-40px); opacity: 0; } }
 @keyframes wskakiwanie { from { transform: scale(0.5); } 70% { transform: scale(1.08); } }
 @keyframes poswiata { from { filter: drop-shadow(0 0 10px var(--kolor-akcent-zloto)); } }
+
+/* ---------- Dymki rundy 2 i losowanie ---------- */
+.dymek-zlozona { background: var(--kolor-obrys); color: var(--kolor-tekst-naStole); }
+.dymek-mysli { background: var(--kolor-przycisk-nieaktywny); color: var(--kolor-przycisk-nieaktywnyTekst); font-weight: 700; }
+.plakietka.wylosowany { background: var(--kolor-akcent-zloto) !important; outline: 3px solid var(--kolor-akcent-zloto); }
+.losuje :is(.strefa-przebicia, .strefa-bloker, .strefa-komunikat) { visibility: hidden; }
+.tylko-czytnik { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- Strefa akcji rundy 2 ---------- */
+.uklad:is([data-tryb="ciemno"], [data-tryb="zlozona"], [data-tryb="opis"], [data-tryb="widz"]) { --kolumna: 200px; }
+[data-uklad="poziom"]:is([data-tryb="ciemno"], [data-tryb="zlozona"], [data-tryb="opis"], [data-tryb="widz"]) { --kolumna: 190px; }
+.uklad:not([data-tryb="przebicia"]) .strefa-przebicia > .przycisk, [data-tryb="przebicia"] .oferta-opis { display: none; }
+.uklad:not([data-tryb="przebicia"]) .strefa-przebicia { grid-template-columns: minmax(0, 1fr); }
+.oferta-formularz { display: grid; gap: var(--odstep-s); }
+.oferta-rzad { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); gap: var(--odstep-s); }
+.oferta-rzad-pola { grid-template-columns: minmax(0, 1fr) 44px 44px; }
+[data-uklad="pion"] .oferta-rzad-pola { grid-template-columns: 2fr 1fr 1fr; }
+.uklad .oferta-rzad .przycisk { min-height: 44px; padding: 0; }
+.ramka-kwoty {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: var(--rozmiar-obrys-przycisk) solid var(--kolor-obrys);
+  border-radius: var(--rozmiar-promien-przycisk);
+  background: var(--kolor-chip);
+  color: var(--kolor-tekst-naPanelu);
+  font: var(--typografia-kwotaPola-waga) var(--typografia-kwotaPola-px) / 1 var(--typografia-kwotaPola-rodzina);
+  cursor: text;
+}
+.pole-kwoty { width: 4ch; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; opacity: 1; -webkit-text-fill-color: currentColor; }
+.pole-kwoty:focus { outline: none; }
+.ramka-kwoty:focus-within { outline: var(--fokus-obrys) solid var(--fokus-kolorNaStole); outline-offset: var(--fokus-odsuniecie); }
+.ramka-kwoty.ostateczna, .oferta-zlozona { border-color: var(--kolor-akcent-zloto); }
+.oferta-rzad .zmiana-50 { font-weight: 900; font-size: 20px; }
+.oferta-opis { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--odstep-s); overflow-wrap: anywhere; }
+.oferta-zlozona { min-height: 44px; display: grid; place-items: center; border: 3px solid var(--kolor-akcent-zloto); border-radius: var(--rozmiar-promien-przycisk); background: var(--kolor-chip); color: var(--kolor-tekst-naPanelu); font-weight: 800; font-size: var(--typografia-kwotaPola-px); }
+.oferta-zdanie { color: var(--kolor-tekst-pomocniczy); font-size: var(--typografia-etykieta-px); font-weight: 800; line-height: 1.3; }
+[data-uklad="pion"] .oferta-opis { gap: 4px; }
+[data-uklad="16x9"] .oferta-zdanie { text-align: center; padding: 3px 8px; border-radius: 10px; background: var(--kolor-obrys); }
+.widz { padding: 12px; border: 2px solid var(--kolor-tekst-przygaszony); border-radius: 12px; background: var(--kolor-przycisk-plus50-tlo); text-align: center; font-size: var(--typografia-etykieta-px); font-weight: 800; }
+[data-uklad="pion"] .widz { padding: 4px 8px; line-height: 1.2; }
+[data-uklad="pion"] .widz .widz-tytul { margin: 0; font-size: 14px; }
+.widz-tytul { margin-bottom: 4px; color: var(--kolor-akcent-zloto); font-size: 16px; }
+.strefa-glowna .przycisk { padding: 0 var(--odstep-s); }
+[data-uklad="pion"] .strefa-glowna .przycisk { min-height: 48px; }
+/* Pion: przy potwierdzaniu „Wróć” staje w miejscu Blokera. */
+[data-uklad="pion"].potwierdzam .strefa-bloker { display: none; }
+[data-uklad="pion"].potwierdzam .strefa-glowna { grid-column: 1 / -1; grid-auto-columns: auto; grid-template-columns: 130px 1fr; }
+.potwierdzam .komunikat { color: var(--kolor-akcent-zloto); }
+
+/* ---------- Nakładka: komunikat przed rundą ---------- */
+.nakladka {
+  position: absolute;
+  inset: 0;
+  z-index: var(--warstwa-nakladka);
+  display: grid;
+  place-items: center;
+  padding: var(--odstep-m);
+  background: color-mix(in srgb, var(--kolor-nakladka-kolor) calc(var(--kolor-nakladka-krycie) * 100%), transparent);
+}
+.nakladka-panel {
+  zoom: var(--k, 1);
+  width: min(460px, 100%);
+  box-sizing: border-box;
+  padding: var(--odstep-l) var(--odstep-m);
+  border: var(--rozmiar-obrys-panel) solid var(--kolor-obrys);
+  border-radius: var(--rozmiar-promien-panel);
+  background: var(--kolor-panel);
+  color: var(--kolor-tekst-naPanelu);
+  text-align: center;
+  font-weight: 700;
+}
+.przerwa-tytul { margin: 0 0 var(--odstep-s); font: 900 var(--typografia-tytul-px-komunikat) / 1.2 var(--typografia-tytul-rodzina); }
+.przerwa-linie { display: grid; gap: 4px; }
+.przerwa-start { margin-top: var(--odstep-m); font-weight: 800; font-size: 18px; color: var(--kolor-tekst-cieply); }

@@ -50,18 +50,18 @@ cecha("Rozmieszczenie stołu", () => {
     "740x340": ["poziom", 584, 324, 1], "844x390": ["poziom", 688, 374, 1], "844x390 z wycięciem": ["poziom", 594, 353, 1],
     "1024x768": ["16x9", 1008, 752, 1.07], "1920x1080": ["16x9", 1904, 1064, 1.5],
   };
-  const opisy = [{}, { rzedy: [2, 2, 1, 2] }, { rzedy: [1, 1, 2, 1], znacznik: true }];
+  const opisy = [{}, { rzedy: [2, 2, 1, 2] }, { rzedy: [1, 1, 2, 1], znacznik: true }, { para: true }, { para: true, znacznik: true, rzedy: [2, 1, 1, 1] }];
 
   for (const [okno, [uklad, szer, wys, k]] of Object.entries(STREFY)) {
-    scenariusz(`${okno}: karta, plakietki i kafelki mieszczą się na stole i nie nachodzą na siebie`, () => {
+    scenariusz(`${okno}: karty, plakietki i kafelki mieszczą się na stole i nie nachodzą na siebie`, () => {
       for (const opis of opisy) {
         const g = rozmiescStol(uklad, szer, wys, k, opis);
         const wysPlakietki = (uklad === "pion" ? 48 : 30) * k;
         const plakietki = g.gracze.map((x) => ({
           l: x.x - x.plakietka.szer / 2, p: x.x + x.plakietka.szer / 2, g: x.plakietka.y, d: x.plakietka.y + wysPlakietki,
         }));
-        const karta = { l: g.karta.x, p: g.karta.x + 378 * g.karta.skala, g: g.karta.y, d: g.karta.y + 528 * g.karta.skala };
-        const wszystko = [karta, ...plakietki];
+        const karty = g.karty.map((q) => ({ l: q.x, p: q.x + 378 * q.skala, g: q.y, d: q.y + 528 * q.skala }));
+        const wszystko = [...karty, ...plakietki];
         for (const r of wszystko) oczekuj.ok(r.l >= -0.5 && r.p <= szer + 0.5 && r.g >= -0.5 && r.d <= wys + 0.5, JSON.stringify(r));
         wszystko.forEach((a, i) => wszystko.slice(i + 1).forEach((b) => {
           oczekuj.ok(a.p <= b.l + 0.5 || b.p <= a.l + 0.5 || a.d <= b.g + 0.5 || b.d <= a.g + 0.5, `${JSON.stringify(a)} i ${JSON.stringify(b)}`);
@@ -81,7 +81,7 @@ cecha("Rozmieszczenie stołu", () => {
       oczekuj.equal(ty.dymek.x, ty.postacX);
       oczekuj.equal(ty.dymek.od, "dol");
       oczekuj.ok(Math.abs(ty.stopy - ty.dymek.y - (inny.stopy - inny.dymek.y)) < 0.5, "ten sam odstęp dymka od postaci");
-      oczekuj.ok(ty.dymek.x + 46 * k <= g.karta.x, "dymek obok karty");
+      oczekuj.ok(ty.dymek.x + 46 * k <= g.karty[0].x, "dymek obok karty");
       oczekuj.ok(ty.kafelki.y > ty.plakietka.y && Math.abs(ty.kafelki.x - (ty.x - ty.plakietka.szer / 2)) < 0.5);
     }
   });

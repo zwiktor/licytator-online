@@ -29,7 +29,7 @@ cecha("Ekran licytacji: cena i przebicia", () => {
     oczekuj.equal(e.cena, "450 zł · prowadzi Bartek", "dla czytnika ekranu; na ekranie mówi to dymek");
     oczekuj.equal(e.info, null);
     oczekuj.deepEqual(stany(e), [["+50", "→ 500 zł", false], ["+20", "→ 470 zł", false], ["+10", "→ 460 zł", false]]);
-    oczekuj.deepEqual(e.gracze.map((g) => g.dymek), [null, "450 zł", null, null]);
+    oczekuj.deepEqual(e.gracze.map((g) => g.dymek?.tekst ?? null), [null, "450 zł", null, null]);
   });
 
   scenariusz("Gdy prowadzisz, przebicia są wyłączone", () => {
@@ -68,7 +68,7 @@ cecha("Ekran licytacji: gracze", () => {
   scenariusz("Zablokowany prowadzący jest szary i podpisany, a jego oferta zostaje na stole", () => {
     const e = ekran(zakladajac().oferta("B", 250).blokuje("D", "B"));
     const b = e.gracze[1];
-    oczekuj.deepEqual([b.stan, b.szary, b.znacznik.tekst, b.dymek], ["zablokowany", true, "blokada: Dawid", "250 zł"]);
+    oczekuj.deepEqual([b.stan, b.szary, b.znacznik.tekst, b.dymek], ["zablokowany", true, "blokada: Dawid", { tekst: "250 zł", rodzaj: "najwyzszy" }]);
     oczekuj.equal(b.kafelki[0].stan, "przygaszony");
     oczekuj.equal(e.cena, "250 zł · prowadzi Bartek");
   });
@@ -111,6 +111,96 @@ cecha("Ekran licytacji: wybór celu Blokera", () => {
     oczekuj.deepEqual(ekran(s).bloker, { napis: "Bloker użyty", wylaczony: true, cele: [] });
     oczekuj.equal(ekran(zakladajac().oferta("B", 250), null).bloker, false);
     oczekuj.equal(ekran(zakladajac().oferta("B", 250).mija(10_000)).bloker, undefined);
+  });
+});
+
+cecha("Runda 2: oferty w ciemno", () => {
+  const r2 = (opcje) => zakladajac(opcje).doRundy2().ustawPare(["inkowie 4", "slowianie 1"]);
+
+  scenariusz("Przed złożeniem: limit z Twojej gotówki, obie karty, a przy innych „złożona ✓” albo „myśli…” bez kwot", () => {
+    const e = ekran(r2().oferta("B", 330));
+    oczekuj.equal(e.tytul, "Runda 2 · 1/4");
+    oczekuj.deepEqual(e.karty.map((k) => k.kategoria), ["inkowie", "slowianie"]);
+    oczekuj.deepEqual(e.akcja, { tryb: "ciemno", maks: 1500 });
+    oczekuj.equal(e.info.tekst, "W ciemno · max 1500 zł");
+    oczekuj.deepEqual(e.gracze.map((g) => g.dymek?.tekst ?? null), [null, "złożona ✓", "myśli…", "myśli…"]);
+    oczekuj.ok(!JSON.stringify(e).includes("330"), "cudza kwota nie trafia na ekran");
+    oczekuj.equal(e.przebicia, false);
+  });
+
+  scenariusz("Limit jest zaokrąglony w dół do 10, a bez gotówki nie ma pola oferty", () => {
+    const s = r2();
+    s.gracz("A").gotowka = 457;
+    oczekuj.equal(ekran(s).akcja.maks, 450);
+    s.gracz("A").gotowka = 5;
+    oczekuj.equal(ekran(s).akcja.tryb, "opis");
+  });
+
+  scenariusz("Po złożeniu widzisz swoją kwotę i na kogo czekamy, a Bloker dalej działa", () => {
+    const e = ekran(r2().oferta("A", 450).oferta("B", 330));
+    oczekuj.deepEqual([e.akcja.tryb, e.akcja.kwota, e.akcja.zdania[0]], ["zlozona", "450 zł ✓", "Czekamy na: Celina, Dawid"]);
+    oczekuj.equal(e.bloker.wylaczony, false);
+  });
+
+  scenariusz("Blokada na Tobie: zamiast pola wyjaśnienie, że oferta się nie liczy", () => {
+    const e = ekran(r2().oferta("A", 450).blokuje("C", "A"));
+    oczekuj.equal(e.akcja.tryb, "opis");
+    oczekuj.equal(e.akcja.zdania[0], "W tej parze Twoja oferta się nie liczy.");
+    oczekuj.equal(e.info.tekst, "Blokada na Tobie: Celina.");
+  });
+
+  scenariusz("Odsłonięcie: wszystkie kwoty, najwyższa złota, zwycięzca płaci raz za parę", () => {
+    const e = ekran(r2().oferta("A", 500).oferta("B", 200).oferta("C", 300).oferta("D", 450).ujawnij());
+    oczekuj.deepEqual(e.gracze.map((g) => [g.dymek.tekst, g.dymek.rodzaj]), [["500 zł", "najwyzszy"], ["200 zł", "zwykly"], ["300 zł", "zwykly"], ["450 zł", "zwykly"]]);
+    oczekuj.equal(e.wynik.tytul, "Wygrywasz parę");
+    oczekuj.ok(e.wynik.linie[0].endsWith("za 500 zł"));
+    oczekuj.equal(e.wynik.linie[1], "Inkowie: +50 zł");
+  });
+});
+
+cecha("Dogrywka", () => {
+  const remis = (a = 450) => zakladajac().doRundy2().ustawPare(["inkowie 4", "slowianie 1"]).oferta("A", a).oferta("B", 450).oferta("C", 300).oferta("D", 450).ujawnij();
+
+  scenariusz("Remis zapowiada dogrywkę i jej uczestników", () => {
+    const e = ekran(remis());
+    oczekuj.deepEqual([e.wynik.tytul, e.wynik.linie], ["Remis 450 zł", ["Dogrywka: Ania, Bartek i Dawid"]]);
+  });
+
+  scenariusz("W dogrywce przebijasz od kwoty remisu, Bloker nie działa, a pozostali są poza dogrywką", () => {
+    const e = ekran(remis().mija(3_000));
+    oczekuj.deepEqual(stany(e), [["+50", "→ 500 zł", false], ["+20", "→ 470 zł", false], ["+10", "→ 460 zł", false]]);
+    oczekuj.equal(e.info.tekst, "Remis 450 zł · dogrywka");
+    oczekuj.deepEqual(e.bloker, { napis: "Nie w dogrywce", wylaczony: true, cele: [] });
+    oczekuj.deepEqual([e.gracze[2].szary, e.gracze[2].znacznik.tekst], [true, "poza dogrywką"]);
+  });
+
+  scenariusz("Bez Ciebie: panel widza z uczestnikami i Twoją przegraną kwotą; po odświeżeniu strony bez kwoty", () => {
+    const s = remis(400);
+    const { oferty } = s.widok("A").wynik;
+    s.mija(3_000);
+    const e = opiszStol(wiadomosc(s), t, { oferty });
+    oczekuj.deepEqual(e.akcja, { tryb: "widz", tytul: "Dogrywka: Bartek i Dawid", przegrana: "Twoja oferta 400 zł przegrała" });
+    oczekuj.equal(e.gracze[0].dymek.tekst, "400 zł");
+    oczekuj.equal(ekran(s).akcja.przegrana, "Twoja oferta nie weszła do dogrywki");
+  });
+
+  scenariusz("Nikt nie przebił: losowanie, zwycięzca płaci kwotę remisu", () => {
+    const s = remis(400).mija(3_000).mija(10_000);
+    const e = ekran(s);
+    const imie = ["Ania", "Bartek", "Celina", "Dawid"][s.widok("A").wynik.zwyciezca];
+    oczekuj.equal(e.wynik.tytul, `Losowanie: ${imie}`);
+    oczekuj.equal(e.wynik.linie[0], "Remis 450 zł, nikt nie przebił");
+  });
+});
+
+cecha("Komunikat przed rundą", () => {
+  scenariusz("Przed rundą 2: koniec rundy 1, dopłata i opis z czasem na ofertę", () => {
+    const s = zakladajac();
+    while (!s.stan.przerwa) s.mija(1_000);
+    const e = ekran(s);
+    oczekuj.equal(e.przerwa.tytul, "Koniec rundy 1");
+    oczekuj.deepEqual(e.przerwa.linie, ["Dopłata: +500 zł dla każdego gracza", "Runda 2: pary kart, oferty w ciemno", "Czas na ofertę: 30 s", "Remis najwyższych ofert = dogrywka"]);
+    oczekuj.deepEqual([e.karty, e.akcja], [[], undefined]);
   });
 });
 
