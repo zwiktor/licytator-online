@@ -1,0 +1,282 @@
+/* Plik wygenerowany z docs/design/tokeny.json: npm run tokeny. Nie zmieniaj ręcznie. */
+
+@font-face {
+  font-family: "Fraunces";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/fraunces-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/fraunces-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-151, U+154-24F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-weight: 900;
+  font-display: swap;
+  src: url("/fonts/fraunces-latin-900-normal.woff2") format("woff2");
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-weight: 900;
+  font-display: swap;
+  src: url("/fonts/fraunces-latin-ext-900-normal.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-151, U+154-24F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/nunito-sans-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/nunito-sans-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-151, U+154-24F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/nunito-sans-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/nunito-sans-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-151, U+154-24F, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/nunito-sans-latin-800-normal.woff2") format("woff2");
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/nunito-sans-latin-ext-800-normal.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-151, U+154-24F, U+1E00-1EFF;
+}
+
+:root {
+  --kolor-stol: #4A3B2E;
+  --kolor-panel: #F4EBD9;
+  --kolor-chip: #FBF6EA;
+  --kolor-kartaPole: #F4F3EF;
+  --kolor-wyszarzone: #CDBFA6;
+  --kolor-obrys: #1B1A1F;
+  --kolor-nakladka-kolor: #1B1A1F;
+  --kolor-nakladka-krycie: 0.7;
+  --kolor-tekst-naStole: #F7EFDC;
+  --kolor-tekst-naPanelu: #1B1B1B;
+  --kolor-tekst-naWyszarzonym: #3A2F24;
+  --kolor-tekst-pomocniczy: #E4D7BF;
+  --kolor-tekst-przygaszony: #CDBFA6;
+  --kolor-tekst-cieply: #6B4A12;
+  --kolor-akcent-zloto: #F2D27A;
+  --kolor-akcent-akcja: #E0A030;
+  --kolor-akcent-akcjaNajechana: #F0B444;
+  --kolor-akcent-wcisniety: #9A6414;
+  --kolor-akcent-wcisnietyTekst: #FFFFFF;
+  --kolor-przycisk-drugorzedny: #F4EBD9;
+  --kolor-przycisk-drugorzednyNajechany: #FFFFFF;
+  --kolor-przycisk-drugorzednyWcisniety: #D9CBB0;
+  --kolor-przycisk-nieaktywny: #B8AA94;
+  --kolor-przycisk-nieaktywnyTekst: #3A2F24;
+  --kolor-przycisk-plus50-tlo: #2E2419;
+  --kolor-przycisk-plus50-tekst: #F2D27A;
+  --kolor-przycisk-plus50-obrys: #F2D27A;
+  --kolor-stan-blokada: #FF6B6B;
+  --kolor-stan-celBlokera: #F2D27A;
+  --kolor-stan-ostrzezenieCzasu: #F08A4B;
+  --kolor-stan-czasZero: #A39785;
+  --kolor-stan-minus: #FF9A8A;
+  --kolor-stan-plus: #8FD694;
+  --kolor-stan-roznicaPlus: #23662A;
+  --kolor-stan-roznicaMinus: #A1241B;
+  --kolor-bloker-tlo: #C62828;
+  --kolor-bloker-tekst: #FFFFFF;
+  --kolor-bloker-uzyty-tlo: #B8AA94;
+  --kolor-bloker-odnowiony-obrys: #F2D27A;
+  --kolor-bloker-karta-tlo: #2A1416;
+  --kolor-bloker-karta-pasek: #D32F2F;
+  --kolor-bloker-karta-jasny: #FBE3E1;
+  --kolor-kategoria-egipt-kolor: #A86B00;
+  --kolor-kategoria-egipt-ciemny: #30261A;
+  --kolor-kategoria-egipt-jasny: #F2E9D9;
+  --kolor-kategoria-inkowie-kolor: #2E7D32;
+  --kolor-kategoria-inkowie-ciemny: #1E2922;
+  --kolor-kategoria-inkowie-jasny: #E0ECE0;
+  --kolor-kategoria-slowianie-kolor: #1F5FA0;
+  --kolor-kategoria-slowianie-ciemny: #1C2432;
+  --kolor-kategoria-slowianie-jasny: #DDE7F1;
+  --kolor-kategoria-polinezja-kolor: #C0392B;
+  --kolor-kategoria-polinezja-ciemny: #341F21;
+  --kolor-kategoria-polinezja-jasny: #F6E1DF;
+  --kolor-kategoria-orient-kolor: #A3305F;
+  --kolor-kategoria-orient-ciemny: #2F1D29;
+  --kolor-kategoria-orient-jasny: #F1E0E7;
+  --kolor-kategoria-unikaty-kolor: #5B2C9E;
+  --kolor-kategoria-unikaty-ciemny: #251D32;
+  --kolor-kategoria-unikaty-jasny: #E6DFF0;
+  --typografia-tytul-rodzina: "Fraunces", Georgia, "Times New Roman", serif;
+  --typografia-tytul-waga: 900;
+  --typografia-tytul-px-16x9: 24px;
+  --typografia-tytul-px-telefon: 20px;
+  --typografia-tytul-px-komunikat: 26px;
+  --typografia-tresc-rodzina: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --typografia-tresc-waga: 700;
+  --typografia-tresc-px: 16px;
+  --typografia-etykieta-rodzina: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --typografia-etykieta-waga: 800;
+  --typografia-etykieta-px: 14px;
+  --typografia-przycisk-rodzina: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --typografia-przycisk-waga: 800;
+  --typografia-przycisk-px: 17px;
+  --typografia-kwotaPola-rodzina: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --typografia-kwotaPola-waga: 800;
+  --typografia-kwotaPola-px: 20px;
+  --typografia-nazwaKarty-rodzina: "Fraunces", Georgia, "Times New Roman", serif;
+  --typografia-nazwaKarty-waga: 900;
+  --typografia-nazwaKarty-minPx: 14px;
+  --typografia-minimum-tresc: 16px;
+  --typografia-minimum-etykieta: 14px;
+  --typografia-czcionki-wysokoscLinii-tytul: 1.15;
+  --typografia-czcionki-wysokoscLinii-tresc: 1.35;
+  --typografia-czcionki-wysokoscLinii-przycisk: 1;
+  --typografia-tytulPanelu-rodzina: "Fraunces", Georgia, "Times New Roman", serif;
+  --typografia-tytulPanelu-waga: 900;
+  --typografia-tytulPanelu-px-16x9: 22px;
+  --typografia-tytulPanelu-px-telefon: 20px;
+  --typografia-plakietka-rodzina: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --typografia-plakietka-waga: 800;
+  --typografia-plakietka-px: 16px;
+  --typografia-plakietka-saldoPion: 14px;
+  --rozmiar-celDotykuMin: 44px;
+  --rozmiar-odstepCeluMin: 8px;
+  --rozmiar-promien-przycisk: 10px;
+  --rozmiar-promien-panel: 16px;
+  --rozmiar-promien-plakietka: 15px;
+  --rozmiar-promien-kafelek: 6px;
+  --rozmiar-promien-karta: 18px;
+  --rozmiar-obrys-przycisk: 3px;
+  --rozmiar-obrys-panel: 4px;
+  --rozmiar-obrys-plakietka: 2px;
+  --rozmiar-obrys-blokada: 3px;
+  --rozmiar-kafelek-wysokosc: 26px;
+  --rozmiar-kafelek-szer1: 26px;
+  --rozmiar-kafelek-szerLiczba: 42px;
+  --rozmiar-kafelek-odstep: 4px;
+  --rozmiar-dymek-wysokosc: 32px;
+  --rozmiar-dymek-minSzer: 84px;
+  --rozmiar-plakietka-16x9-0: 190px;
+  --rozmiar-plakietka-16x9-1: 30px;
+  --rozmiar-plakietka-telefonPoziom-0: 172px;
+  --rozmiar-plakietka-telefonPoziom-1: 30px;
+  --rozmiar-plakietka-pion-0: 116px;
+  --rozmiar-plakietka-pion-1: 48px;
+  --rozmiar-przebicie-16x9-0: 180px;
+  --rozmiar-przebicie-16x9-1: 44px;
+  --rozmiar-przebicie-telefonPoziom-0: 122px;
+  --rozmiar-przebicie-telefonPoziom-1: 44px;
+  --rozmiar-przebicie-pion-0: 112px;
+  --rozmiar-przebicie-pion-1: 56px;
+  --rozmiar-bezpiecznyObszar-16x9-margines: 8px;
+  --rozmiar-bezpiecznyObszar-telefonPoziom-x-0: 47px;
+  --rozmiar-bezpiecznyObszar-telefonPoziom-x-1: 797px;
+  --rozmiar-bezpiecznyObszar-telefonPoziom-y-0: 8px;
+  --rozmiar-bezpiecznyObszar-telefonPoziom-y-1: 369px;
+  --rozmiar-bezpiecznyObszar-pion-y-0: 59px;
+  --rozmiar-bezpiecznyObszar-pion-y-1: 810px;
+  --ruch-msPrzebicie: 220ms;
+  --ruch-msDymekZanik: 1500ms;
+  --ruch-msOdnowienieCzasu: 450ms;
+  --ruch-msBlokada: 260ms;
+  --ruch-msWynik-0: 450ms;
+  --ruch-msWynik-1: 900ms;
+  --ruch-msNowaKarta: 320ms;
+  --ruch-msOdslonieciePlusMinus: 150ms;
+  --ruch-msOdkrycie: 420ms;
+  --ruch-msPanel: 260ms;
+  --ruch-msZakladka: 180ms;
+  --ruch-msLosowanie-0: 1000ms;
+  --ruch-msLosowanie-1: 1500ms;
+  --ruch-msBuforCeny: 1000ms;
+  --ruch-wibracjaMs-wlasnePrzebicie: 15ms;
+  --ruch-wibracjaMs-ostatnieSekundy: 30ms;
+  --ruch-wibracjaMs-odrzucenie-0: 20ms;
+  --ruch-wibracjaMs-odrzucenie-1: 40ms;
+  --ruch-wibracjaMs-odrzucenie-2: 20ms;
+  --ruch-dzwiek-cudzePrzebicieMinOdstepMs: 300ms;
+  --ruch-krycieBlokeraZablokowanego: 0.45;
+  --ruch-krzywe-wejscie: cubic-bezier(.2,.8,.2,1);
+  --ruch-krzywe-sprezyna: cubic-bezier(.3,.7,.3,1);
+  --ruch-krzywe-lot: cubic-bezier(.5,0,.3,1);
+  --ruch-krzywe-wyjscie: ease-in;
+  --ruch-krzywe-zwykla: ease-out;
+  --ruch-msKomunikat: 2500ms;
+  --ruch-msPokazBrakuPolaczenia: 1500ms;
+  --ruch-msKostka: 3000ms;
+  --proporcje-stol: 60;
+  --proporcje-kremowe: 30;
+  --proporcje-akcent: 10;
+  --odstep-xs: 4px;
+  --odstep-s: 8px;
+  --odstep-m: 16px;
+  --odstep-l: 24px;
+  --odstep-xl: 36px;
+  --warstwa-stol: 0;
+  --warstwa-gracze: 1;
+  --warstwa-dymki: 2;
+  --warstwa-strefaAkcji: 3;
+  --warstwa-panel: 4;
+  --warstwa-komunikatChwilowy: 5;
+  --warstwa-nakladka: 6;
+  --warstwa-nakladkaLobby: 7;
+  --fokus-obrys: 3px;
+  --fokus-odsuniecie: 3px;
+  --fokus-kolorNaStole: #F7EFDC;
+  --fokus-kolorNaPanelu: #9A6414;
+  --efekty-cienKarty-dx: 0px;
+  --efekty-cienKarty-dy: 6px;
+  --efekty-cienKarty-rozmycie: 6px;
+  --efekty-cienKarty-kolor: #000000;
+  --efekty-cienKarty-krycie: 0.45;
+  --efekty-winieta-srodek: 50% 50%;
+  --efekty-winieta-krycieBrzegu: 0.35;
+  --postac-ubranie-0: #1F6FA8;
+  --postac-ubranie-1: #B02A3A;
+  --postac-ubranie-2: #4F7A2E;
+  --postac-ubranie-3: #6B4BA8;
+  --postac-skora-0: #F2C9A0;
+  --postac-skora-1: #D9A072;
+  --postac-skora-2: #8D5A3B;
+  --postac-skora-3: #F5DCC0;
+  --postac-wlosy-0: #3B2A1E;
+  --postac-wlosy-1: #1B1A1F;
+  --postac-wlosy-2: #C9832E;
+  --postac-wlosy-3: #6B3E2E;
+  --postac-obrys: #1B1A1F;
+}
