@@ -102,7 +102,8 @@
     "wspolna": "Wspólna · {kategoria}",
     "wspolnik": "zna ją też {imie}",
     "stopkaWspolnik": "Wspólną ({kategoria}) zna też {imie}.",
-    "kafelekWspolnika": "W"
+    "kafelekWspolnika": "W",
+    "wiecej": "jeszcze {n} ↓"
   },
   "gra": {
     "ustawienia": "Gra i ustawienia",
@@ -143,7 +144,14 @@
     "nieBierzesz": "Nie bierzesz udziału",
     "dogrywkaKto": "Dogrywka: {imiona}",
     "remisTy": "Remis {cena} zł: Ty i {imie}",
-    "dogrywkaPrzebij": "Dogrywka · przebij, by prowadzić"
+    "dogrywkaPrzebij": "Dogrywka · przebij, by prowadzić",
+    "widzTytul": "Dogrywka: {imiona}",
+    "widzTytulKrotko": "{imiona}",
+    "widz": "Oglądasz · {s} s",
+    "widzPrzegrana": "Twoja oferta {kwota} zł przegrała",
+    "widzPion": "Twoja oferta nie weszła do dogrywki",
+    "widzKrotko": "dogrywka bez Ciebie",
+    "widzPrzegranaKrotko": "Twoje {kwota} zł przegrało"
   },
   "bloker": {
     "przycisk": "Bloker",
@@ -152,7 +160,7 @@
     "anuluj": "Anuluj",
     "znacznik": "blokada: {imie}",
     "ofertaWMocy": "{imie}: oferta zostaje w mocy",
-    "nieLicytujesz": "Nie licytujesz tej karty.",
+    "nieLicytujesz": "Nie licytujesz tej karty",
     "r2NieLiczy": "W tej parze Twoja oferta się nie liczy.",
     "r2Czas": "czas biegnie bez zmian",
     "odnowiony": "Słowianie: Bloker znów gotowy",
@@ -167,7 +175,15 @@
     "wybierzInnegoTelefon": "wybierz innego · {s} s",
     "naTobieInfo": "Blokada: w tej licytacji już nie przebijasz.",
     "dogrywka": "W dogrywce nie blokujesz.",
-    "zablokowanoPrzycisk": "Zablokowano"
+    "zablokowanoPrzycisk": "Zablokowano",
+    "odnowionyTwoj": "Słowianie: Twój Bloker znów gotowy",
+    "odnowionyTwojTelefon1": "Słowianie: Twój Bloker",
+    "odnowionyTwojTelefon2": "znów gotowy",
+    "maszBlokade": "Masz blokadę",
+    "celZablokowany": "Ten gracz jest już zablokowany",
+    "naTobieLinia": "Blokada na Tobie: {imie}",
+    "podBlokada": "Pod blokadą",
+    "nieWDogrywce": "Nie w dogrywce"
   },
   "ciemno": {
     "limit": "W ciemno · max {kwota} zł",
@@ -185,7 +201,8 @@
     "twojaNajwyzsza": "Twoja oferta {kwota} zł jest najwyższa",
     "blokerR2": "Czas biegnie bez zmian. Oferta zablokowanego się nie liczy.",
     "placiRaz": "płaci raz za parę",
-    "ostatecznaKrotko": "Ostateczna oferta"
+    "ostatecznaKrotko": "Ostateczna oferta",
+    "potwierdzKrotko": "Potwierdź"
   },
   "wynik": {
     "wygrywa": "{imie} wygrywa",
@@ -199,7 +216,14 @@
     "losowanie": "Losowanie: {imie}",
     "remisBez": "Remis {cena} zł, nikt nie przebił",
     "odkrytaKrotko": "Odkryta: {karta}",
-    "odkrytaZnacznik": "odkryta"
+    "odkrytaZnacznik": "odkryta",
+    "wygrywasz": "Wygrywasz",
+    "wygrywaszPare": "Wygrywasz parę",
+    "wygrywaszKwota": "Wygrywasz · {kwota} zł",
+    "wygrywaszPareKwota": "Wygrywasz parę · {kwota} zł",
+    "wygrywaszPlacisz": "Wygrywasz · płacisz raz {kwota} zł",
+    "placiszRaz": "płacisz raz za parę",
+    "sprzedane": "Sprzedane · {kwota} zł"
   },
   "polaczenie": {
     "brak": "Brak połączenia · łączę…",
@@ -209,7 +233,10 @@
     "miejsceDlugie": "Twoje miejsce czeka, gra toczy się dalej.",
     "offlineDlugie": "offline · wróci na miejsce",
     "lacze": "łączę ponownie…",
-    "brakDlugi": "Brak połączenia · łączę ponownie…"
+    "brakDlugi": "Brak połączenia · łączę ponownie…",
+    "tytul": "Brak połączenia",
+    "opis": "Łączę ponownie… Twoje miejsce czeka.",
+    "stan": "Widzisz stół sprzed {s} s."
   },
   "komunikat": {
     "koniecRundy": "Koniec rundy {n}",
@@ -260,7 +287,9 @@
     "potwierdzInfo": "{imiona} wypełniają ankietę.",
     "zacznij": "Zacznij",
     "wroc": "Wróć",
-    "remis": "Remis: {imiona} – punkt meczu dla każdego"
+    "remis": "Remis: {imiona} – punkt meczu dla każdego",
+    "tytulTy": "Koniec partii · wygrywasz",
+    "wygrywasz": "Wygrywasz"
   },
   "ankieta": {
     "pasek": "Ankieta (1 min): Jak oceniasz tę partię?",
@@ -361,7 +390,8 @@
     "zamkniecie": "Gdy gospodarz zacznie następną partię, niewysłana ankieta się zamyka – wyślij ją wcześniej.",
     "zamkniecieKrotko": "Gdy gospodarz zacznie partię, niewysłana ankieta się zamyka.",
     "jednoNaEkran": "Kolejne: tempo, zrozumienie, wpływ.",
-    "ukladStrony": "Strona 3 (wpływ, doświadczenie) ma ten sam układ."
+    "ukladStrony": "Strona 3 (wpływ, doświadczenie) ma ten sam układ.",
+    "naglowekPion": "Ankieta (1 min, nieobowiązkowa)"
   },
   "mecz": {
     "tytul": "Koniec meczu · wygrywa {imie}",
@@ -384,7 +414,9 @@
     "nowyKrotko": "Ci sami gracze wracają do lobby.",
     "nowyGracz": "Nowy mecz rozpocznie gospodarz ({imie}).",
     "nowyGraczKrotko": "Nowy mecz rozpocznie gospodarz.",
-    "wspolnaPion": "Wspólna wygrana: {imiona}"
+    "wspolnaPion": "Wspólna wygrana: {imiona}",
+    "tytulTy": "Koniec meczu · wygrywasz",
+    "pierwszaDwa": "{imie} pierwsza zdobyła 2 wygrane."
   },
   "test": {
     "plakietka": "STÓŁ TESTOWY",
@@ -520,7 +552,8 @@
     "graczKwota": "{imie} · {cena} zł",
     "efekt": "{kategoria}: {opis}",
     "para": "{karta} + {karta2}",
-    "brakKart": "brak kart"
+    "brakKart": "brak kart",
+    "tyKrotko": "Ty"
   },
   "jakGracKrotko": {
     "cel": "Najwyższa suma: gotówka + wartość kart + bonusy.",
