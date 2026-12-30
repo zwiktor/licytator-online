@@ -54,6 +54,13 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
     return b;
   };
 
+  const ikonaKategorii = (k) => {
+    const b = przycisk("zakladka", znak(k.kategoria), { etykieta: k.nazwa, klik: () => { kategoria = k.kategoria; rysuj(); } });
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(k.kategoria === kategoria));
+    return b;
+  };
+
   // ---------- Widoki ----------
 
   function rysujWynik() {
@@ -97,7 +104,7 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
     const nr = stan.partia.scenariusz.nr;
     return [
       tytul(t("koniec.wartosciTytul", { nr }), t("koniec.wartosci")),
-      el("div", "kon-zakladki tylko-pion", ...kategorie.map((k) => zakladka(znak(k.kategoria), k.kategoria === kategoria, () => { kategoria = k.kategoria; rysuj(); }, k.nazwa))),
+      rola("tablist", el("div", "kon-zakladki tylko-pion", ...kategorie.map(ikonaKategorii))),
       el("div", "panel-jasny wartosci", ...kategorie.map((k) => el("section", k.kategoria === kategoria ? "" : "bez-pionu",
         el("h2", null, znak(k.kategoria), el("span", null, ...dwa(k.nazwa, t("koniec.wartosciKat", { kategoria: k.nazwa, nr })))),
         ...k.karty.map((x) => el("div", `wartosc${x.moja ? " moja" : ""}`, el("span", null, x.nazwa), el("span", null, x.kwota)))))),

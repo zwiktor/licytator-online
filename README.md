@@ -30,7 +30,7 @@ Gra jest w pełni grywalna od lobby do końca meczu. Wygląd jest na razie prost
 |---|---|---|
 | Domena | `src/domain/` | Reguły gry jako czyste funkcje, bez sieci, zegara i `Math.random()`. `lobby.js` (miejsca, boty), `partia.js` (rozdanie, rundy, licytacje, Bloker, efekty), `punktacja.js` (wynik końcowy), `stol.js` (lobby + partia + boty + mecz), `losowosc.js` (generator z ziarnem 128-bit), `dane/` (karty, scenariusze, kwoty) |
 | Serwer | `src/server/worker.js` | Cloudflare Worker. Każdy stół to jeden Durable Object (`Table`): trzyma stan, połączenia WebSocket i alarm na najbliższy termin (koniec licytacji, ekranu wyniku, przygotowania, przerwy, oferta bota). Wysyła każdemu graczowi tylko jego widok. |
-| Klient | `public/` | HTML, CSS i JS bez kroku budowania: `app.js` (połączenie, lobby), `gra.js` (ekrany partii), `token.js` (tożsamość gracza w przeglądarce). |
+| Klient | `public/` | HTML, CSS i JS bez kroku budowania: `app.js` (połączenie i wybór ekranu), po jednym module na ekran (`start.js`, `lobby.js`, `przygotowanie.js`, `stol.js`, `koniec.js`), opisy ekranów bez DOM w `*-model.js`, napisy w `teksty.json`. |
 
 Ukryta informacja (wartości kart spoza kart wiedzy, karty odłożone, zakryta karta rundy 3, kwoty ofert w ciemno, rzut kostką) nigdy nie trafia do widoku gracza przed czasem – pilnują tego testy i symulator.
 

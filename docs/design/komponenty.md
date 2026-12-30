@@ -51,7 +51,7 @@ Tylko komunikat przed rundą, rzut kostką, ustawienia startowe: `nakladka` + kr
 
 Pasek pod tabelą wyników z pierwszym pytaniem (16:9 i telefon w poziomie: odpowiedzi słowami; pion: skala 1–5 z legendą „1 = bardzo słabo · 5 = bardzo dobrze”, bo słowa się nie mieszczą). Pierwsza odpowiedź otwiera kolejne pytania; „Pomiń ankietę” zawsze dostępne. Na 16:9 i w poziomie dwa pytania skali na stronę, w pionie jedno pytanie na ekran (licznik „pytanie n z 9”). Licznik liczy pytania widoczne dla gracza (9; 10, gdy jest pytanie o doświadczenie). Strony: 1 ocena + ponownie, 2 tempo + zrozumienie, 3 wpływ (+ doświadczenie za pierwszym razem), 4 co było niejasne (wielokrotny wybór, „Nic” odznacza resztę, kolejność losowa), 5 trzy pola otwarte do 500 znaków z licznikiem, potem „Dzięki”. Gdy gospodarz zacznie następną partię, niewysłana ankieta się zamyka (nic nie jest zapisywane – zasada w `docs/zasady-online.md`). „Następna partia” pyta o potwierdzenie, gdy ktoś jeszcze wypełnia ankietę.
 
-Pytania w kodzie klienta (`public/ankieta.js`) mają formy męskie („Czy chciałbyś…”, „rozumiałeś”, „zagrałeś”, „Co byś zmienił/dodał”) – do zamiany na neutralne z `teksty.json → ankieta.pytania`. Decyzja 30.12.2026: to nowa ankieta – wersja 2, zapisywana z numerem wersji.
+Do kroku 9 pytania w kodzie klienta (`public/ankieta.js`) miały formy męskie („Czy chciałbyś…”, „rozumiałeś”, „zagrałeś”, „Co byś zmienił/dodał”) – do zamiany na neutralne z `teksty.json → ankieta.pytania`. Decyzja 30.12.2026: to nowa ankieta – wersja 2, zapisywana z numerem wersji.
 
 ## Dźwięk i wibracje (Web Audio, bez plików; przełączniki „Dźwięk” i „Wibracje”)
 
@@ -139,3 +139,14 @@ Te decyzje są nowsze niż mockup:
 - **„jeszcze N ↓”** stoi w nagłówku panelu, gdy treść się nie mieści.
 - **Dołączanie:** gdy kilka osób siada naraz, klient ponawia prośbę dopiero na świeżym widoku stołu. Kto wpisze kod stołu z trwającą partią, zostaje na starcie z wyjaśnieniem.
 - **Telefon w poziomie, wygrana para z dwoma rzędami kafelków:** gracz z prawej i panel wyniku odsuwają się od Twojej postaci.
+
+## Decyzje z kroku 9 (30.12.2026)
+
+- **Kostka:** 1,2 s toczenia, potem wynik, razem 3 s. Tabeli nie ma w tym czasie na ekranie ani dla czytnika. Po odświeżeniu strony rzut pokazuje się jeszcze raz.
+- **Kolejność w tabeli:** zwycięzcy na górze, potem malejąco według sumy.
+- **Ostatnia partia meczu:** najpierw tabela tej partii i ankieta, a zamiast „Następna partia” wszyscy mają „Wynik meczu”. Z wyniku meczu można wrócić do tabeli.
+- **„Wyjdź do startu”** po meczu nie zwalnia miejsca przy stole (zasady nie pozwalają wstać po starcie); gospodarz może zacząć nowy mecz, a gracz wraca, otwierając link.
+- **Szczegóły bonusów:** Ty pierwszy; własne Orienty podane po kolei („Orient: inni −50 i −100”).
+- **Ankieta:** w pionie pasek ma tylko „Wypełnij ankietę” i „Pomiń”. Dotknięcie zaznaczonej odpowiedzi ją cofa. Szkic wraca po odświeżeniu na tę samą stronę.
+- **Telefon w poziomie:** „Wróć do wyniku” stoi u góry z prawej.
+- **Stary klient usunięty** (`gra.js`, `style.css`). Jedyny napis poza `teksty.json` to nazwa gry w `<title>`.

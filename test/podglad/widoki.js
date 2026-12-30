@@ -114,7 +114,7 @@ const remis = () => {
 const PRZYCISK = (n) => `.kon-przyciski .przycisk:nth-child(${n})`;
 const OCENA = ".bez-pionu .ank-ocena .przycisk:nth-child(4)"; // w pionie niewidoczny, ale klik działa tak samo
 const DALEJ = ".kon-dol .przycisk-glowny";
-const ankieta = (ile, reszta = {}) => koniec({}, { panel: [OCENA, ...Array(ile).fill(DALEJ)], ...reszta });
+const ankieta = (ile, { dalejWPionie = 0, ...reszta } = {}) => koniec({}, { panel: [OCENA, ...Array(ile).fill(DALEJ), ...Array(dalejWPionie).fill(`[data-uklad="pion"] ${DALEJ}`)], ...reszta });
 const DUZY = { ustawienia: { rozmiar: "duzy" } };
 
 export const WIDOKI = {
@@ -245,8 +245,8 @@ export const WIDOKI = {
   "ankieta-1": () => ankieta(0),
   "ankieta-2": () => ankieta(1),
   "ankieta-3": () => ankieta(2),
-  "ankieta-niejasne": () => ankieta(6), // w układach poziomych ta sama liczba kroków kończy się wcześniej
-  "ankieta-teksty": () => ankieta(7),
+  "ankieta-niejasne": () => ankieta(3, { dalejWPionie: 3 }), // w pionie jest jedno pytanie na stronę
+  "ankieta-teksty": () => ankieta(4, { dalejWPionie: 3 }),
   "ankieta-duzy": () => ankieta(1, DUZY),
   "ankieta-dzieki": () => ({ ...koniec({}, { panel: [OCENA] }), potem: null, poPanelu: koniec({ ankieta: "wyslana" }).stan }),
   "mecz-gospodarz": () => koniec({ mecz: KONIEC_MECZU }, { panel: [PRZYCISK(4)] }),

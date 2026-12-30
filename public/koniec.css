@@ -63,6 +63,7 @@
 .ank-rzad { display: flex; justify-content: space-between; align-items: center; gap: var(--odstep-m); margin-top: 6px; }
 .ank-odpowiedzi { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--odstep-s); flex: 1; }
 .ank-odpowiedzi .przycisk { min-width: 0; padding: 4px 6px; line-height: 1.15; }
+:is(.ank-odpowiedzi, .kon-przyciski) .przycisk { white-space: normal; }
 .ank-odpowiedzi.ank-niejasne { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ank-odpowiedzi.ank-doswiadczenie { grid-template-columns: repeat(4, minmax(0, 96px)); grid-auto-flow: row; }
 .ank-niejasne [aria-pressed="true"]::before { content: "✓ "; white-space: pre; }
@@ -94,7 +95,7 @@
 .kostka.toczy .ikona { transform: rotate(8deg); }
 .kostka-liczba { margin-top: 4px; font-size: 1.25em; font-weight: 900; }
 .kostka-twoje { margin-top: 6px; font-weight: 800; }
-.okno-bonusow { width: min(640px, 100%) !important; }
+.okno-bonusow { width: min(800px, 100%) !important; }
 .bonusy { display: grid; grid-template-columns: 1fr 1fr; gap: var(--odstep-m); margin-top: var(--odstep-s); }
 .bonusy h3, .bonusy p { margin: 0; font-size: 1em; font-weight: 700; }
 .bonusy h3 { font-weight: 900; }
@@ -112,17 +113,27 @@
 [data-uklad="poziom"] .wiersz.naglowek { padding-block: 0; }
 [data-uklad="poziom"] .kon-czekamy { max-width: 200px; }
 [data-uklad="poziom"] .ank-pasek .ank-rzad { margin-top: 2px; }
+[data-uklad="poziom"] .ank-pasek .ank-odpowiedzi { grid-auto-columns: auto; }
+[data-uklad="poziom"] .ank-pasek .ank-odpowiedzi .przycisk { white-space: nowrap; }
 [data-uklad="poziom"] .kon-dol .przycisk { min-height: 44px; }
 [data-uklad="poziom"] .wartosci { gap: 6px var(--odstep-m); line-height: 1.2; }
 [data-uklad="poziom"] .wartosc { padding-block: 0; }
 [data-uklad="poziom"] .ank-strona { min-height: 200px; gap: 10px; }
 [data-uklad="poziom"] .ank-strona:has(.ank-tekst) { gap: 4px; }
 [data-uklad="poziom"] .ank-tekst .pole { min-height: 44px; padding-block: 9px; max-height: 66px; }
-[data-uklad="poziom"] .mecz-gracz .postac { width: 60px; height: 58px; }
+[data-uklad="poziom"] .mecz-gracz .postac { width: 54px; height: 52px; }
 [data-uklad="poziom"] .mecz-wygrane { margin-top: 0; }
 [data-uklad="poziom"] .tab-mecz .wiersz { padding-block: 0; }
 [data-uklad="poziom"] .kostka .ikona { width: 84px; height: 84px; }
 [data-uklad="poziom"] .kostka-okno { padding: 10px; }
+
+/* „Wróć do wyniku” u góry z prawej, żeby tabela mieściła się bez przewijania. */
+[data-uklad="poziom"] :is(.kon-zakupy, .kon-wartosci) { position: relative; }
+[data-uklad="poziom"] :is(.kon-zakupy, .kon-wartosci) .kon-dol { position: absolute; top: 0; right: 4px; }
+[data-uklad="poziom"] .kon-zakupy .kon-dol { top: 28px; }
+[data-uklad="poziom"] .kon-zakupy .kon-zakladki { margin-right: 184px; flex-wrap: nowrap; }
+[data-uklad="poziom"] .kon-wartosci .kon-naglowek { min-height: 44px; align-items: center; }
+[data-uklad="poziom"] .okno-dol { margin-top: var(--odstep-s); }
 
 /* ---------- Telefon w pionie ---------- */
 [data-uklad="pion"].ekran-konca .pelny-tresc { gap: 12px; }

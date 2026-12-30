@@ -41,15 +41,22 @@ export function utworzAnkiete({ t, klucz, wyslij, otworz, odswiez }) {
   };
 
   // Przyciski odpowiedzi jednego pytania. poWyborze: w pasku pierwsza odpowiedź otwiera ankietę.
-  function odpowiedzi(pole, poWyborze = () => {}) {
+  function odpowiedzi(pole, poWyborze) {
     const kody = pole === "niejasne" ? szkic.kolejnosc : KODY[pole];
     const wybrana = (kod) => (pole === "niejasne" ? szkic.odp.niejasne.includes(kod) : szkic.odp[pole] === kod);
     const guziki = kody.map((kod) => {
       const i = KODY[pole].indexOf(kod);
       const napis = t(`ankieta.odpowiedzi.${pole}.${i}`);
       const tresc = pole === "niejasne" ? [el("span", "bez-poziomu", napis), el("span", "tylko-poziom", t(`ankieta.odpowiedzi.niejasneKrotko.${i}`))] : napis;
-      return [kod, przycisk("drugorzedny", tresc, { klik: () => { szkic.odp = zaznacz(szkic.odp, pole, kod); zapisz(); stany(); poWyborze(); } })];
+      return [kod, przycisk("drugorzedny", tresc, { klik: () => wybierz(kod) })];
     });
+    const wybierz = (kod) => {
+      // W pasku dotknięcie zaznaczonej odpowiedzi tylko wraca do ankiety; na stronach ją cofa.
+      if (!poWyborze || !wybrana(kod)) szkic.odp = zaznacz(szkic.odp, pole, kod);
+      zapisz();
+      stany();
+      poWyborze?.();
+    };
     const stany = () => guziki.forEach(([kod, b]) => b.setAttribute("aria-pressed", String(wybrana(kod))));
     stany();
     const grupa = el("div", `ank-odpowiedzi ank-${pole}`, ...guziki.map(([, b]) => b));
