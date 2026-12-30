@@ -58,7 +58,7 @@ function obiektStolu() {
       put: async (k, v) => { pamiec.set(k, structuredClone(v)); },
       setAlarm: async (kiedy) => { obiekt.alarm = kiedy; },
       deleteAlarm: async () => { obiekt.alarm = null; },
-      deleteAll: async () => { pamiec.clear(); },
+      deleteAll: async () => { pamiec.clear(); obiekt.alarm = null; },
     },
   };
   obiekt.stol = new Table(ctx, {});

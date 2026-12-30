@@ -9,7 +9,9 @@ import { zapiszAnkiete } from "./ankiety.js";
 
 const MAKS_POLACZEN = 16; // 4 graczy, kilka kart i urządzeń na zapas
 const DOBA_MS = 24 * 60 * 60 * 1_000;
-const PORZUCONY_PO_MS = 30 * DOBA_MS; // decyzja Wiktora z 30.12.2026: stół bez ruchu przez 30 dni znika
+// Decyzja Wiktora z 30.12.2026: stół bez ruchu przez 30 dni znika. Zapis ruchu może być o dobę starszy niż ruch,
+// więc doliczamy dobę: stół znika między 30. a 31. dniem, nigdy wcześniej.
+const PORZUCONY_PO_MS = 31 * DOBA_MS;
 const PROBY_KODU = 20; // tyle razy losujemy kod, gdy trafiamy na zajęty
 const LITERY_KODU = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // bez I i O, żeby nie myliły się z 1 i 0
 
@@ -86,23 +88,30 @@ export class Table extends DurableObject {
     if (terminStolu(this.stan) === null) await this.ustawAlarm();
   }
 
+  // Stół sprzed tej zmiany nie ma zapisanego ruchu: 30 dni liczy się od teraz.
+  async ostatniRuch() {
+    this.ruch ??= (await this.ctx.storage.get("ruch")) ?? null;
+    if (this.ruch === null) {
+      this.ruch = Date.now();
+      await this.ctx.storage.put("ruch", this.ruch);
+    }
+    return this.ruch;
+  }
+
   // Jeden alarm na dwie sprawy: najbliższy termin w grze, a gdy go nie ma – sprzątanie porzuconego stołu.
   async ustawAlarm() {
-    this.ruch ??= (await this.ctx.storage.get("ruch")) ?? Date.now();
-    await this.ctx.storage.setAlarm(terminStolu(this.stan) ?? this.ruch + PORZUCONY_PO_MS);
+    await this.ctx.storage.setAlarm(terminStolu(this.stan) ?? (await this.ostatniRuch()) + PORZUCONY_PO_MS);
   }
 
   // → true, gdy stół był porzucony i zniknął. Ankiety są w osobnej bazie i zostają.
   async posprzatany() {
     if (terminStolu(this.stan) !== null) return false;
-    this.ruch ??= (await this.ctx.storage.get("ruch")) ?? Date.now();
-    if (Date.now() - this.ruch < PORZUCONY_PO_MS) return false;
+    if (Date.now() - (await this.ostatniRuch()) < PORZUCONY_PO_MS) return false;
     for (const ws of this.ctx.getWebSockets()) {
       this.wyslijBlad(ws, "brakStolu", "Stół był nieużywany przez 30 dni");
       ws.close(4404, "Nie ma takiego stołu");
     }
-    await this.ctx.storage.deleteAlarm();
-    await this.ctx.storage.deleteAll();
+    await this.ctx.storage.deleteAll(); // razem z alarmem; gdyby zawiodło, Cloudflare ponowi alarm
     this.stan = this.kod = this.ruch = null;
     return true;
   }

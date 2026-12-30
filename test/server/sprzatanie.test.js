@@ -5,6 +5,7 @@ import { serwer } from "../support/cloudflare.js";
 
 const DZIEN = 24 * 60 * 60 * 1_000;
 
+// Ruch zapisuje się raz na dobę, więc serwer dolicza dobę zapasu: alarm stoi 31 dni po zapisie.
 // Serwer z zegarem: dzien(n) przestawia czas, budzik() dzwoni tak jak Cloudflare, w chwili alarmu.
 async function zZegarem(scenariusz) {
   const prawdziwy = Date.now;
@@ -34,7 +35,7 @@ cecha("Serwer: porzucone stoły", () => {
   scenariusz("Zakładając stół w lobby, gdy przez 30 dni nikt nic nie robi, wtedy stół znika, a jego kod to znowu „Nie ma stołu”", () =>
     zZegarem(async ({ s, kod, o, budzik, dniDoAlarmu }) => {
       await siada(await s.polacz(kod, "a"), 0, "Ania");
-      oczekuj.equal(dniDoAlarmu(), 30);
+      oczekuj.equal(dniDoAlarmu(), 31);
       o.uspij();
       await budzik();
       oczekuj.equal(o.pamiec.size, 0);
@@ -49,11 +50,11 @@ cecha("Serwer: porzucone stoły", () => {
       mija(20 * DZIEN);
       o.uspij();
       await (await s.polacz(kod, "a")).wyslij({ typ: "witaj" });
-      oczekuj.equal(dniDoAlarmu(), 30);
+      oczekuj.equal(dniDoAlarmu(), 31);
       mija(29 * DZIEN);
       await o.stol.alarm(); // za wcześnie
       oczekuj.equal(o.pamiec.get("stol").lobby.miejsca[0].pseudonim, "Ania");
-      oczekuj.equal(dniDoAlarmu(), 1);
+      oczekuj.equal(dniDoAlarmu(), 2);
       await budzik();
       oczekuj.equal(o.pamiec.size, 0);
     }));
@@ -67,7 +68,7 @@ cecha("Serwer: porzucone stoły", () => {
       oczekuj.ok(dniDoAlarmu() < 1, "alarm pilnuje gry, nie sprzątania");
       for (let i = 0; i < 2_000 && !o.pamiec.get("stol").partia.koniecPartii; i++) await budzik();
       oczekuj.ok(o.pamiec.get("stol").partia.koniecPartii);
-      oczekuj.ok(dniDoAlarmu() > 29 && dniDoAlarmu() <= 30);
+      oczekuj.ok(dniDoAlarmu() > 30 && dniDoAlarmu() <= 31);
       await budzik();
       oczekuj.equal(o.pamiec.size, 0);
     }));
@@ -79,6 +80,28 @@ cecha("Serwer: porzucone stoły", () => {
       await budzik();
       oczekuj.equal(ania.odebrane.at(-1).kod, "brakStolu");
       oczekuj.equal(ania.zamkniete.kod, 4404);
+    }));
+
+  scenariusz("Zakładając ruch tuż przed upływem doby od zapisu, wtedy stół i tak żyje pełne 30 dni od tego ruchu", () =>
+    zZegarem(async ({ s, kod, o, mija, budzik }) => {
+      mija(DZIEN - 1);
+      await siada(await s.polacz(kod, "a"), 0, "Ania"); // za wcześnie na nowy zapis ruchu
+      mija(30 * DZIEN - 1);
+      await o.stol.alarm();
+      oczekuj.ok(o.pamiec.has("stol"));
+      await budzik();
+      oczekuj.equal(o.pamiec.size, 0);
+    }));
+
+  scenariusz("Zakładając stół sprzed tej zmiany (bez zapisanego ruchu), wtedy pierwszy alarm zaczyna odliczanie, a stół znika mimo usypiania", () =>
+    zZegarem(async ({ o, budzik }) => {
+      o.pamiec.delete("ruch");
+      o.uspij();
+      await o.stol.alarm();
+      oczekuj.ok(o.pamiec.has("ruch"));
+      o.uspij();
+      await budzik();
+      oczekuj.equal(o.pamiec.size, 0);
     }));
 
   scenariusz("Ruch zapisuje się najwyżej raz na dobę, a nie przy każdej wiadomości", () =>
