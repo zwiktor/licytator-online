@@ -42,7 +42,7 @@ body:has(> * > .uklad) { margin: 0; }
 .strefa-stol { position: relative; min-width: 0; min-height: 0; z-index: var(--warstwa-stol); }
 
 /* Strefy rosną razem z ekranem: --k (1–1,5) ustawia uklad.js. */
-.strefa-naglowek, .strefa-czas, .strefa-komunikat, .strefa-cena, .strefa-przebicia, .strefa-bloker {
+.strefa-naglowek, .strefa-czas, .strefa-komunikat, .strefa-cena, .strefa-przebicia, .strefa-glowna, .strefa-bloker {
   position: relative;
   z-index: var(--warstwa-strefaAkcji);
   zoom: var(--k, 1);
@@ -50,11 +50,13 @@ body:has(> * > .uklad) { margin: 0; }
 .ukryta { visibility: hidden; }
 .strefa-naglowek { display: flex; flex-wrap: wrap; gap: var(--odstep-s); align-items: center; }
 .strefa-przebicia { display: grid; gap: var(--odstep-s); }
+.strefa-glowna { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--odstep-s); }
+.strefa-glowna:empty { display: none; }
 
 /* ---------- Pion: nagłówek – stół – akcje, wszystko w kolumnie ---------- */
 .uklad[data-uklad="pion"] {
-  grid-template: auto minmax(0, 1fr) repeat(4, auto) / minmax(0, 1fr);
-  grid-template-areas: "naglowek" "stol" "komunikat" "czas" "przebicia" "bloker";
+  grid-template: auto minmax(0, 1fr) repeat(4, auto) / auto minmax(0, 1fr);
+  grid-template-areas: "naglowek naglowek" "stol stol" "komunikat komunikat" "czas czas" "przebicia przebicia" "bloker glowna";
 }
 .naglowek-przyciski { display: flex; gap: var(--odstep-s); }
 [data-uklad="pion"] .strefa-naglowek .naglowek-przyciski { order: -1; }
@@ -64,9 +66,9 @@ body:has(> * > .uklad) { margin: 0; }
 
 /* ---------- Telefon w poziomie: przebicia z prawej, nagłówek i Bloker w rogach stołu (jak w 16:9) ---------- */
 .uklad[data-uklad="poziom"] {
-  grid-template: minmax(0, 1fr) repeat(2, auto) / minmax(0, 1fr) calc(132px * var(--k, 1));
+  grid-template: minmax(0, 1fr) repeat(3, auto) / minmax(0, 1fr) calc(var(--kolumna, 132px) * var(--k, 1));
   /* Komunikat rośnie w wolnym miejscu nad czasem, więc nic nie przesuwa się pod palcem. */
-  grid-template-areas: "stol komunikat" "stol czas" "stol przebicia";
+  grid-template-areas: "stol komunikat" "stol czas" "stol przebicia" "stol glowna";
 }
 [data-uklad="poziom"] .strefa-naglowek { grid-area: 1 / 1 / -1 / 2; place-self: start; max-width: 268px; }
 /* Wszystko w jednym wierszu 44 px, żeby pod nim zmieścił się panel. */
@@ -76,23 +78,37 @@ body:has(> * > .uklad) { margin: 0; }
 [data-uklad="poziom"] .strefa-naglowek .tytul-rundy { font-size: 16px; } /* mieści się przed kartą */
 [data-uklad="poziom"] .strefa-komunikat { align-self: end; max-height: 100%; overflow: hidden; text-align: right; }
 [data-uklad="poziom"] .strefa-cena { text-align: center; }
-[data-uklad="poziom"] .strefa-bloker { grid-area: 1 / 1 / -1 / 2; place-self: end start; width: 124px; }
+[data-uklad="poziom"] .strefa-bloker { grid-area: 1 / 1 / -1 / 2; place-self: end start; width: 116px; }
+
+[data-uklad="poziom"] .skroty { grid-area: 1 / 2 / 2 / 3; place-self: start end; z-index: var(--warstwa-strefaAkcji); zoom: var(--k, 1); }
+/* Pion: gospodarz stołu testowego widzi przycisk „Skróty”, więc plakietka już nic nie dodaje. */
+[data-uklad="pion"].ze-skrotami .plakietka-testu { display: none; }
+[data-uklad="pion"].ze-skrotami .tytul-rundy { font-size: 16px; }
+[data-uklad="pion"].ze-skrotami .naglowek-przyciski .przycisk:not(:has(> .ikona:only-child)) { padding: 0 10px; }
+
+/* Dwie karty zajmują więcej miejsca: tytuł schodzi pod przyciski, a otwarty panel go zasłania. */
+[data-uklad="poziom"].para .strefa-naglowek { max-width: 190px; row-gap: 2px; }
+[data-uklad="poziom"].para .plakietka-testu { display: none; }
+[data-uklad="poziom"].para .naglowek-przyciski .przycisk:not(:has(> .ikona:only-child)) { padding: 0 6px; }
+[data-uklad="poziom"].para[data-panel] .tytul-rundy { visibility: hidden; }
 
 /* Najniższe telefony: panel wyniku sięga nagłówka. */
 @media (max-height: 359px) { [data-uklad="poziom"].wynik-licytacji .tytul-rundy { visibility: hidden; } }
 
 /* ---------- 16:9: stół na całym ekranie, strefy w rogach ---------- */
 .uklad[data-uklad="16x9"] {
-  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) auto;
-  grid-template-areas: "naglowek czas" ". ." ". cena" "bloker przebicia";
+  grid-template: auto minmax(0, 1fr) repeat(3, auto) / minmax(0, 1fr) auto;
+  grid-template-areas: "naglowek czas" ". ." ". cena" "bloker przebicia" "bloker glowna";
 }
 [data-uklad="16x9"] .strefa-stol { grid-area: 1 / 1 / -1 / -1; }
 [data-uklad="16x9"] .strefa-naglowek { place-self: start; max-width: 320px; }
 [data-uklad="16x9"] .naglowek-przyciski { width: 100%; }
+[data-uklad="16x9"].para.ze-skrotami .plakietka-testu { display: none; }
+[data-uklad="16x9"].para.ze-skrotami .naglowek-przyciski .przycisk:not(:has(> .ikona:only-child)) { padding: 0 9px; }
 [data-uklad="16x9"] .strefa-czas { justify-self: end; }
 [data-uklad="16x9"] .strefa-cena { text-align: center; width: 200px; justify-self: end; }
 [data-uklad="16x9"] .strefa-komunikat { grid-area: 2 / 1 / 3 / -1; place-self: end; }
-[data-uklad="16x9"] .strefa-przebicia { width: 180px; justify-self: end; }
+[data-uklad="16x9"] .strefa-przebicia, [data-uklad="16x9"] .strefa-glowna { width: var(--kolumna, 180px); justify-self: end; align-self: end; }
 [data-uklad="16x9"] .strefa-bloker { place-self: end start; }
 
 /* Wyjątki wyżej: stół w 16:9 i nagłówek w poziomie leżą na kilku polach siatki naraz. */
@@ -103,4 +119,5 @@ body:has(> * > .uklad) { margin: 0; }
 .strefa-cena { grid-area: czas; } /* na telefonie wynik zajmuje miejsce paska czasu */
 [data-uklad="16x9"] .strefa-cena { grid-area: cena; }
 .strefa-przebicia { grid-area: przebicia; }
+.strefa-glowna { grid-area: glowna; }
 [data-uklad="pion"] .strefa-bloker, [data-uklad="16x9"] .strefa-bloker { grid-area: bloker; }

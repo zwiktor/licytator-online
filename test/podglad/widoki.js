@@ -35,6 +35,30 @@ const poZakupach = (karta = "egipt 1") => {
   }
   return s.ustawKarte(karta).oferta("B", 450).mija(3_000);
 };
+// Pierwsza para rundy 2: Inkowie i Słowianie, salda jak w mockupie.
+const rundaDruga = ({ para = ["inkowie 4", "slowianie 1"], gotowka = { A: 1200, B: 650, C: 1140, D: 1370 }, kolekcja = { A: ["egipt 5", "unikaty 2"], B: ["egipt 3", "slowianie 3"], C: ["orient 2"], D: ["inkowie 2"] }, ...opcje } = {}) => {
+  const s = zakladajac({ bloker: { D: "uzyty" }, ...opcje, kolekcja }).doRundy2().ustawPare(para);
+  for (const [litera, kwota] of Object.entries(gotowka)) s.gracz(litera).gotowka = kwota;
+  return s;
+};
+const oferty = (kwoty) => {
+  const s = rundaDruga();
+  for (const [litera, kwota] of Object.entries(kwoty)) s.oferta(litera, kwota);
+  return s.ujawnij();
+};
+// Dogrywka na żywo: klient widział wcześniej ujawnione oferty.
+const poRemisie = (kwoty, dalej = (s) => s) => {
+  const s = oferty(kwoty);
+  const przed = wiadomosc(s);
+  dalej(s.mija(3_000));
+  return { stan: przed, potem: wiadomosc(s) };
+};
+const przerwaPrzed = (runda) => {
+  const s = zakladajac();
+  if (runda === 1) return { ...s.widok("A"), licytacja: null, przerwa: { runda: 1, poprzednia: null, doplata: 0, pozostaloMs: 6_000 } };
+  while (!s.stan.przerwa) s.mija(1_000);
+  return s.widok("A");
+};
 const PANEL = { gra: '[aria-label="Gra i ustawienia"]', efekt: ".przycisk-efekt", kategoria: ".panel-kategorie button:nth-child(4)", karty: ".cele .cel:nth-child(2)", twoje: ".cele .cel:nth-child(1)" };
 
 export const WIDOKI = {
@@ -63,7 +87,7 @@ export const WIDOKI = {
   "runda-1-panel-gra-efekt": () => widok(poZakupach(), {}, { panel: [PANEL.gra, PANEL.kategoria] }),
   "runda-1-panel-karty": () => widok(poZakupach(), {}, { panel: [PANEL.karty] }),
   "runda-1-panel-twoje-karty": () => widok(poZakupach(), {}, { panel: [PANEL.twoje] }),
-  "runda-1-panel-skroty": () => widok(poZakupach(), { testowy: true }, { panel: [".naglowek-przyciski .przycisk:nth-child(3)"] }),
+  "runda-1-panel-skroty": () => widok(poZakupach(), { testowy: true }, { panel: [".skroty"] }),
   "runda-1-wybor-celu": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { panel: "b" }),
   "runda-1-wybor-celu-duzo-kart": () => widok(siodmaKarta({
     kolekcja: { B: ["egipt 3", "slowianie 3", "orient 1", "unikaty 1", "inkowie 3"], C: ["egipt 5", "slowianie 1", "orient 2", "unikaty 2"], D: ["egipt 2", "polinezja 3", "inkowie 2", "orient 3"] },
@@ -93,4 +117,23 @@ export const WIDOKI = {
   "wynik-twoja-wygrana": () => widok(siodmaKarta({ karta: "inkowie 1" }).oferta("A", 300).mija(10_000)),
   "wynik-odnowiony-bloker": () => widok(siodmaKarta({ karta: "slowianie 5", bloker: { A: "uzyty" } }).oferta("A", 300).mija(10_000)),
   "wynik-bez-ofert": () => widok(siodmaKarta({ karta: "polinezja 5" }).mija(10_000)),
+  "przerwa-1": () => { const s = zakladajac(); return { stan: { ...wiadomosc(s), partia: przerwaPrzed(1) } }; },
+  "przerwa-2": () => ({ stan: { ...wiadomosc(zakladajac()), partia: przerwaPrzed(2) } }),
+  "runda-2-ciemno": () => widok(rundaDruga().oferta("B", 300).oferta("D", 450).mija(6_000)),
+  "runda-2-ciemno-duzo-kart": () => widok(rundaDruga({ kolekcja: { A: ["egipt 5", "egipt 2", "unikaty 2", "orient 3"], B: ["egipt 3", "slowianie 3", "orient 1", "unikaty 1"], C: ["polinezja 2", "orient 2"], D: ["inkowie 2", "egipt 4", "slowianie 5"] } }).oferta("B", 300).mija(6_000)),
+  "runda-2-potwierdzenie": () => widok(rundaDruga().oferta("B", 300).mija(6_000), {}, { panel: [".oferta-formularz .zmiana-50", ".oferta-formularz .zmiana-50", ".strefa-glowna .przycisk"] }),
+  "runda-2-zlozona": () => widok(rundaDruga().oferta("B", 300).oferta("A", 450).mija(6_000)),
+  "runda-2-zablokowana": () => widok(rundaDruga({ bloker: {} }).oferta("B", 300).blokuje("C", "A").mija(6_000)),
+  "runda-2-wybor-celu": () => widok(rundaDruga().oferta("C", 300).mija(6_000), {}, { panel: "b" }),
+  "runda-2-bez-gotowki": () => widok(rundaDruga({ gotowka: { A: 0, B: 650, C: 1140, D: 1370 } }).mija(6_000)),
+  "runda-2-panel-wiedza": () => widok(rundaDruga().oferta("B", 300).mija(6_000), {}, { panel: "w" }),
+  "runda-2-testowy": () => widok(rundaDruga().oferta("C", 300).mija(6_000), { testowy: true }),
+  "runda-2-odsloniecie": () => widok(oferty({ A: 500, B: 200, C: 300, D: 450 })),
+  "runda-2-odsloniecie-innego": () => widok(oferty({ A: 100, B: 200, C: 700, D: 450 })),
+  "runda-2-bez-ofert": () => widok(rundaDruga().ujawnij()),
+  "runda-2-remis": () => widok(oferty({ A: 450, B: 450, C: 300, D: 200 })),
+  "runda-2-dogrywka": () => poRemisie({ A: 450, B: 450, C: 300, D: 200 }),
+  "runda-2-dogrywka-oferta": () => poRemisie({ A: 450, B: 450, C: 300, D: 200 }, (s) => s.oferta("A", 460).mija(2_000)),
+  "runda-2-dogrywka-bez-ciebie": () => poRemisie({ A: 400, B: 450, C: 300, D: 450 }),
+  "runda-2-losowanie": () => { const s = oferty({ A: 100, B: 450, C: 300, D: 450 }); return widok(s.mija(3_000).mija(10_000)); },
 };

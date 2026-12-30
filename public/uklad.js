@@ -17,7 +17,7 @@ export function powiekszenie(uklad, szer, wys) {
   return Math.min(Math.max(1, Math.min(szer / w, wys / h)), POWIEKSZENIE_MAKS);
 }
 
-const STREFY = ["stol", "naglowek", "czas", "komunikat", "cena", "przebicia", "bloker"];
+const STREFY = ["stol", "naglowek", "czas", "komunikat", "cena", "przebicia", "glowna", "bloker"];
 
 // Buduje strefy w kontenerze i pilnuje układu przy zmianie okna.
 // zmiana({ uklad, szer, wys, k }) woła się na starcie i po każdej zmianie: wymiary strefy stołu i powiększenie.

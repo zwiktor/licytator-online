@@ -68,8 +68,11 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
   // Okno „Brak połączenia” zasłania wszystko celowo.
   const rozlaczony = document.querySelector(".rozlaczenie");
   // Treść: elementy z własnym tekstem, przyciski i wszystko na stole.
+  // Pod nakładką (komunikat przed rundą) nic nie da się dotknąć ani przeczytać, więc liczy się tylko ona.
+  const nakladka = document.querySelector(".nakladka");
+  const podNakladka = (e) => Boolean(nakladka) && !e.closest(".nakladka");
   const cenaWidoczna = Boolean(document.querySelector(".wynik-licytacji")); // w licytacji napis tylko dla czytnika
-  const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && prostokat(e).width > 0 && !przewijane(e)
+  const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && prostokat(e).width > 0 && !przewijane(e) && !podNakladka(e)
     && (!e.closest(".strefa-cena") || cenaWidoczna));
   const zTekstem = widoczne.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
   // Panel może zasłonić to, co leży na stole (graczy, kartę, „i”), więc tych przycisków wtedy nie sprawdzamy.
@@ -80,8 +83,8 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
     return r.left < q.right + ODSTEP_MIN && q.left < r.right + ODSTEP_MIN && r.top < q.bottom + ODSTEP_MIN && q.top < r.bottom + ODSTEP_MIN;
   };
   // Pole wyboru dotyka się całą etykietą.
-  const przyciski = widoczne.filter((e) => e.matches("button, a, select, textarea, input:not([type=checkbox]), label:has(input[type=checkbox])") && !podPanelem(e));
-  const tresc = new Set([...zTekstem, ...przyciski, ...document.querySelectorAll(".plakietka, .dymek, .kafelek, .karta-stolu svg, .panel-wyniku, .panel")]);
+  const przyciski = widoczne.filter((e) => e.matches("button, a, select, textarea, input:not(label input), label:has(input)") && !podPanelem(e));
+  const tresc = new Set([...zTekstem, ...przyciski, ...(nakladka ? [] : document.querySelectorAll(".plakietka, .dymek, .kafelek, .karta-stolu svg, .panel-wyniku, .panel"))]);
   for (const e of tresc) if (poza(prostokat(e))) problemy.push(`${opis(e)} wychodzi poza bezpieczny obszar`);
 
   for (const e of zTekstem) {
@@ -116,7 +119,7 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
     if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) problemy.push(`panel zasłania ${opis(e)}`);
   }
   const pozaPanelem = (e) => !e.closest(".panel, .rozlaczenie");
-  const przeszkody = [...przyciski, ...document.querySelectorAll(".karta-stolu svg, .panel-wyniku, .plakietka, .dymek, .kafelek, .status-gracza")].filter(pozaPanelem);
+  const przeszkody = [...przyciski, ...(nakladka ? [] : document.querySelectorAll(".karta-stolu svg, .panel-wyniku, .plakietka, .dymek, .kafelek, .status-gracza"))].filter(pozaPanelem);
   // Cel Blokera leży na graczach; czy dotknięcie trafia we właściwego, sprawdza osobna kontrola niżej.
   const czyj = (e) => e.closest("[data-gracz]")?.dataset.gracz;
   const swojCel = (a, b) => (a.matches(".cel") && czyj(b)) || (b.matches(".cel") && czyj(a));
@@ -143,12 +146,13 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
   }
   // Strefy tam, gdzie w mockupie: [ułamek szerokości, ułamek wysokości] środka strefy, od–do.
   const MIEJSCA = {
-    pion: { naglowek: [0, 1, 0, 0.15], cena: [0, 1, 0.6, 0.85], czas: [0, 1, 0.65, 0.9], przebicia: [0, 1, 0.7, 0.95], bloker: [0, 1, 0.8, 1] },
-    poziom: { naglowek: [0, 0.5, 0, 0.3], bloker: [0, 0.25, 0.8, 1], cena: [0.75, 1, 0.15, 0.7], czas: [0.75, 1, 0.3, 0.6], przebicia: [0.75, 1, 0.55, 1] },
+    pion: { naglowek: [0, 1, 0, 0.15], cena: [0, 1, 0.6, 0.85], czas: [0, 1, 0.65, 0.93], przebicia: [0, 1, 0.7, 0.95], bloker: [0, 1, 0.8, 1] },
+    poziom: { naglowek: [0, 0.5, 0, 0.3], bloker: [0, 0.25, 0.8, 1], cena: [0.75, 1, 0.15, 0.7], czas: [0.75, 1, 0.3, 0.95], przebicia: [0.75, 1, 0.55, 1] },
     "16x9": { naglowek: [0, 0.3, 0, 0.2], czas: [0.8, 1, 0, 0.2], cena: [0.6, 1, 0.5, 0.85], przebicia: [0.75, 1, 0.65, 1], bloker: [0, 0.3, 0.85, 1] },
   };
   for (const [strefa, [x0, x1, y0, y1]] of Object.entries(MIEJSCA[document.querySelector(".uklad").dataset.uklad])) {
-    if (strefa === "cena" && !cenaWidoczna) continue;
+    if (nakladka || (strefa === "cena" && !cenaWidoczna) || (strefa === "czas" && cenaWidoczna)) continue;
+    if (getComputedStyle(document.querySelector(`.strefa-${strefa}`)).display === "none") continue;
     const r = prostokat(document.querySelector(`.strefa-${strefa}`));
     const x = (r.left + r.width / 2) / innerWidth, y = (r.top + r.height / 2) / innerHeight;
     if (x < x0 || x > x1 || y < y0 || y > y1) problemy.push(`strefa ${strefa} jest w złym miejscu (${Math.round(x * 100)}%, ${Math.round(y * 100)}%)`);

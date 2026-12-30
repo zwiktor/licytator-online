@@ -15,19 +15,21 @@ const PION_Z_KAFELKAMI = 436; // niższy stół w pionie chowa kafelki przeciwni
 const BAZY = {
   "16x9": {
     szer: 944, wys: 524, plakietka: 190,
-    obrus: { x: 472, y: 322, rx: 260, ry: 120 }, karta: { x: 368, y: 12, skala: 0.55 },
-    wynik: { x: 517, y: 197, szer: 330, karta: { x: 232, y: 132, skala: 0.28 } },
+    obrus: { x: 472, y: 322, rx: 260, ry: 120 }, karty: [{ x: 368, y: 12, skala: 0.55 }], para: [{ x: 247, y: 12, skala: 0.55 }, { x: 487, y: 12, skala: 0.55 }],
+    wynik: { x: 517, y: 197, szer: 330, karty: [{ x: 232, y: 132, skala: 0.28 }] },
+    wynikPary: { x: 562, y: 197, szer: 284, karty: [{ x: 210, y: 132, skala: 0.26 }, { x: 314, y: 132, skala: 0.26 }] },
     gracze: [
       { x: 592, y: 452, postac: 1, plakietka: 460, znacznik: "obok", dymek: { x: 516, y: 326, od: "prawo" } },
       { x: 262, y: 452, postac: 0.85, plakietka: 460, znacznik: "obok", dymek: { x: 326, y: 344, od: "lewo" } },
       { x: 132, y: 282, postac: 1, plakietka: 310, znacznik: "pod", dymek: { x: 132, y: 110, od: "dol" } },
-      { x: 802, y: 222, postac: 1, plakietka: 250, znacznik: "pod", dymek: { x: 772, y: 42, od: "dol" } },
+      { x: 802, y: 210, postac: 1, plakietka: 238, znacznik: "pod", dymek: { x: 772, y: 30, od: "dol" } },
     ],
   },
   poziom: {
     szer: 600, wys: 361, plakietka: 172,
-    obrus: { x: 358, y: 207, rx: 190, ry: 80 }, karta: { x: 283, y: 6, skala: 0.4 },
-    wynik: { x: 366, y: 102, szer: 236, karta: { x: 168, y: 87, skala: 0.2 } },
+    obrus: { x: 358, y: 207, rx: 190, ry: 80 }, karty: [{ x: 283, y: 6, skala: 0.4 }], para: [{ x: 206, y: 6, skala: 0.285 }, { x: 320, y: 6, skala: 0.285 }],
+    wynik: { x: 366, y: 102, szer: 236, karty: [{ x: 168, y: 87, skala: 0.2 }] },
+    wynikPary: { x: 330, y: 102, szer: 260, karty: [] }, // na dwie karty obok panelu nie ma miejsca
     gracze: [
       { x: 462, y: 292, postac: 0.5, plakietka: 298, znacznik: "obok", dymek: { x: 395, y: 242, od: "prawo" } },
       { x: 240, y: 292, postac: 0.5, plakietka: 298, znacznik: "obok", dymek: { x: 233, y: 182, od: "dol" } },
@@ -40,41 +42,45 @@ const BAZY = {
 // Kolejność graczy na ekranie: miejsce Twoje, potem następne po kolei (osoba bez miejsca patrzy z miejsca 0).
 export const kolejnoscMiejsc = (ty) => [0, 1, 2, 3].map((i) => (Math.max(ty, 0) + i) % 4);
 
-// opis: { rzedy, znacznik } – ile rzędów kafelków ma każdy gracz i czy któryś przeciwnik ma znacznik.
+// opis: { rzedy, znacznik, para, dymek } – ile rzędów kafelków ma każdy gracz, czy któryś przeciwnik ma znacznik,
+// czy na stole leżą dwie karty i czy trzeba miejsca na Twój dymek.
 export function rozmiescStol(uklad, szer, wys, k = 1, opis = {}) {
   return uklad === "pion" ? pion(szer, wys, k, opis) : zBazy(BAZY[uklad], szer, wys, k, opis);
 }
 
-function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false }) {
+function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, para = false, wynik: poLicytacji = false }) {
   const s = Math.min(szer / baza.szer, wys / baza.wys, SKALA_MAKS);
   const X = (x) => (szer - baza.szer * s) / 2 + x * s;
   const Y = (y) => (wys - baza.wys * s) / 2 + y * s;
-  const prawyBrzegKarty = X(baza.karta.x + 378 * baza.karta.skala);
+  const prawyBrzegKarty = X(baza.karty[0].x + 378 * baza.karty[0].skala);
+  const wynik = para ? baza.wynikPary : baza.wynik;
   const mala = (o) => ({ x: X(o.x), y: Y(o.y), skala: o.skala * s });
 
   return {
     s,
     obrus: { x: X(baza.obrus.x), y: Y(baza.obrus.y), rx: baza.obrus.rx * s, ry: baza.obrus.ry * s },
-    karta: mala(baza.karta),
+    karty: (para ? baza.para : baza.karty).map(mala),
     // Poziom: panel stoi dołem tuż nad plakietką gracza z prawej, bo jego wysokość zależy od tekstu.
-    wynik: { x: X(baza.wynik.x), y: baza === BAZY.poziom ? Y(baza.gracze[3].plakietka) - 5 : Y(baza.wynik.y), szer: baza.wynik.szer * (s < 1 ? s : k), karta: mala(baza.wynik.karta) },
+    wynik: { x: X(wynik.x), y: baza === BAZY.poziom ? Y(baza.gracze[3].plakietka) - 5 : Y(wynik.y), szer: wynik.szer * (s < 1 ? s : k), karty: wynik.karty.map(mala) },
     kafelkiPrzeciwnikow: true,
     gracze: baza.gracze.map((g, i) => {
       // Gracz z prawej mieści się między kartą a kolumną akcji.
-      const szerPlakietki = Math.min(baza.plakietka * Math.min(k, Math.max(s, 0.9)), i === 3 ? szer - prawyBrzegKarty - 8 : Infinity);
+      const szerPlakietki = Math.min(baza.plakietka * Math.min(k, Math.max(s, 0.9)), i === 3 && !para ? szer - prawyBrzegKarty - 8 : Infinity);
       const polowa = szerPlakietki / 2;
       const x = Math.min(Math.max(X(g.x), polowa), szer - polowa);
       // Napisy nie maleją ze stołem, więc przy dolnej krawędzi plakietka podjeżdża w górę razem z postacią.
       // Pod graczem z lewej stoi w poziomie Bloker (44 px i odstęp).
-      const podSpodem = baza === BAZY.poziom && i === 2 ? 50 + (znacznik ? 26 : 0) : 0;
-      const plakietkaY = Math.min(Y(g.plakietka), wys - (podSpodem + POD_PLAKIETKA + WYS_KAFELKOW + (rzedy[i] - 1) * RZAD_KAFELKOW) * k);
+      const podSpodem = baza === BAZY.poziom && i === 2 ? 50 + (znacznik ? (para && poLicytacji ? 38 : 26) : 0) : 0;
+      // Przy parze w poziomie karty sięgają niżej, więc gracz z prawej siada trochę niżej.
+      const nizej = para && baza === BAZY.poziom && i === 3 ? 16 * s : 0;
+      const plakietkaY = Math.min(Y(g.plakietka) + nizej, wys - (podSpodem + POD_PLAKIETKA + WYS_KAFELKOW + (rzedy[i] - 1) * RZAD_KAFELKOW) * k);
       return {
         x,
         stopy: plakietkaY - (g.plakietka - g.y) * s,
         postac: g.postac * s,
         plakietka: { y: plakietkaY, szer: szerPlakietki },
         kafelki: { x, y: plakietkaY + POD_PLAKIETKA * k, maks: maksKafelkow(baza, i) * k, znacznik: g.znacznik },
-        dymek: { x: X(g.dymek.x), y: Y(g.dymek.y) + Math.min(0, plakietkaY - Y(g.plakietka)), od: g.dymek.od },
+        dymek: { x: X(g.dymek.x + (para && baza === BAZY.poziom && i === 1 ? 14 : 0)), y: Y(g.dymek.y) + (nizej || Math.min(0, plakietkaY - Y(g.plakietka))), od: g.dymek.od },
       };
     }),
   };
@@ -87,23 +93,33 @@ export function maksRzedu(uklad, i, szer, k) {
   return maksKafelkow(BAZY[uklad], i);
 }
 
-function pion(szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false }) {
+// Niski telefon w pionie chowa kafelki przeciwników (widać je po dotknięciu gracza).
+export const kafelkiPrzeciwnikow = (wys, k) => wys >= PION_Z_KAFELKAMI * k;
+
+function pion(szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, para = false, dymek = true }) {
   const DYMEK = 42 * k; // z ogonkiem
   const PLAKIETKA = 48 * k;
   const TY_X = 50 * k; // środek Twojej postaci: mieści się nad nią dymek
   const blok = PLAKIETKA + (6 + rzedy[0] * RZAD_KAFELKOW - 4) * k; // Twoja plakietka i kafelki pod nią
-  const zKafelkami = wys >= PION_Z_KAFELKAMI * k;
+  const zKafelkami = kafelkiPrzeciwnikow(wys, k);
+  const podKartami = para && dymek ? 44 * k : 0; // przy parze Twój dymek stoi pod kartami
   const podPlakietka = (zKafelkami ? Math.max(...rzedy.slice(1)) * RZAD_KAFELKOW - 4 + (znacznik ? 28 : 0) : znacznik ? 22 : 0) * k;
-  const stale = DYMEK + 6 * k + PLAKIETKA + 6 * k + podPlakietka + (zKafelkami ? 20 : 12) * k + blok;
-  const obokKarty = (szer / 2 - TY_X - 50 * k) / 68; // Twój dymek stoi z lewej strony karty
-  const s = Math.min(Math.max((wys - stale) / 254, 0.6), SKALA_MAKS, obokKarty); // 254 = postać 64 + karta 190
+  const stale = DYMEK + 6 * k + PLAKIETKA + 6 * k + podPlakietka + (zKafelkami ? 20 : 12) * k + blok + podKartami;
+  // Twój dymek stoi z lewej strony karty; para zajmuje całą szerokość.
+  const obokKarty = para ? (szer - 24) / 280 : (szer / 2 - TY_X - 50 * k) / 68;
+  const wolne = wys - stale; // 254 = postać 64 + karta 190
+  // Para na niskim ekranie: najpierw maleją postacie, bo nazwy na dwóch wąskich kartach muszą zostać czytelne.
+  const s = Math.min(Math.max(wolne / 254 < 0.75 && para ? 0.5 : wolne / 254, para ? 0.5 : 0.6), SKALA_MAKS, obokKarty);
+  const sKarty = para ? Math.min(Math.max((wolne - 64 * s) / 190, 0.6), obokKarty) : s;
 
   const x = (v) => (v * szer) / 374; // kolumny na całą szerokość
   const stopy = DYMEK + 64 * s;
   const plakietkaY = stopy + 6 * k;
   const kafelkiY = plakietkaY + PLAKIETKA + 6 * k;
   const twojaY = wys - blok;
-  const srodekY = (kafelkiY + podPlakietka + twojaY) / 2;
+  const srodekY = (kafelkiY + podPlakietka + twojaY - podKartami) / 2;
+  const szerKarty = 378 * 0.36 * sKarty;
+  const kartyX = para ? [szer / 2 - szerKarty - 4, szer / 2 + 4] : [szer / 2 - szerKarty / 2];
   const szerPlakietki = Math.min(116 * k, (szer - 16) / 3);
 
   // Ty: postać tej samej wielkości co inne, obok niej plakietka, a pod plakietką kafelki.
@@ -130,8 +146,8 @@ function pion(szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false }) {
   return {
     s,
     obrus: { x: szer / 2, y: srodekY, rx: x(175), ry: Math.min(100 * s, (twojaY - kafelkiY - podPlakietka) / 2 + 8 * k) },
-    karta: { x: szer / 2 - (378 * 0.36 * s) / 2, y: srodekY - (528 * 0.36 * s) / 2, skala: 0.36 * s },
-    wynik: { x: szer / 2, y: srodekY, szer: Math.min(330 * k, szer - 16), karta: null },
+    karty: kartyX.map((x) => ({ x, y: srodekY - (528 * 0.36 * sKarty) / 2, skala: 0.36 * sKarty })),
+    wynik: { x: szer / 2, y: srodekY, szer: Math.min(330 * k, szer - 16), karty: [] },
     kafelkiPrzeciwnikow: zKafelkami,
     gracze: [ty, ...przeciwnicy],
   };

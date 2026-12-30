@@ -521,7 +521,7 @@ export function widokPartii(stan, gracz, teraz) {
 
   const w = stan.wynik;
   return {
-    scenariusz: { nr: stan.scenariusz, nazwa: dane.nazwa, opis: dane.opis, efekty: EFEKTY_KATEGORII, gotowkaStartowa: GOTOWKA_STARTOWA, doplata: DOPLATA },
+    scenariusz: { nr: stan.scenariusz, nazwa: dane.nazwa, opis: dane.opis, efekty: EFEKTY_KATEGORII, gotowkaStartowa: GOTOWKA_STARTOWA, doplata: DOPLATA, czasWCiemnoMs: CZAS_OFERT_W_CIEMNO_MS },
     runda: stan.runda,
     indeks: stan.indeks,
     ty: gracz,
