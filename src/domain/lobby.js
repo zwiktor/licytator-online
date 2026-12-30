@@ -11,6 +11,7 @@ export function nowyStol() {
     faza: "lobby", // lobby → partia
     scenariusz: "random",
     miejsca: Array(MIEJSCA).fill(null), // { pseudonim, token }
+    gospodarz: null, // token gospodarza, który wstał: miejsce 1 na niego czeka
   };
 }
 
@@ -44,7 +45,8 @@ export function akcjaLobby(stan, token, akcja, { kod = null } = {}) {
   switch (akcja.typ) {
     case "usiadz": {
       if (stan.faza !== "lobby") return blad(stan, "trwaPartia", `${kod ? `Na stole ${kod}` : "Na tym stole"} trwa partia`);
-      if (moje === -1 && stan.miejsca.every(Boolean)) return blad(stan, "stolPelny", `Stół ${kod ? `${kod} ` : ""}jest pełny`);
+      const czeka = Boolean(stan.gospodarz) && stan.gospodarz !== token; // miejsce 1 jest puste, ale nie dla tej osoby
+      if (moje === -1 && stan.miejsca.every((m, i) => m || (i === 0 && czeka))) return blad(stan, "stolPelny", `Stół ${kod ? `${kod} ` : ""}jest pełny`);
       const nr = akcja.miejsce;
       const pseudonim = oczyscPseudonim(akcja.pseudonim);
       if (!Number.isInteger(nr) || nr < 0 || nr >= MIEJSCA) return blad(stan, "zleMiejsce", "Złe miejsce");
@@ -56,10 +58,11 @@ export function akcjaLobby(stan, token, akcja, { kod = null } = {}) {
       if (powtorzony) return blad(stan, "pseudonimZajety", `Pseudonim „${pseudonim}” jest już zajęty przy ${kod ? `stole ${kod}` : "tym stole"}`);
       const zajete = stan.miejsca[nr];
       if (zajete && zajete.token !== token) return blad(stan, "miejsceZajete", "Miejsce zajęte");
+      if (nr === 0 && czeka) return blad(stan, "miejsceGospodarza", "To miejsce czeka na gospodarza");
       const miejsca = stan.miejsca.slice();
       if (moje !== -1) miejsca[moje] = null; // przesiadka
       miejsca[nr] = { pseudonim, token };
-      return ok({ ...stan, miejsca }, [{ typ: "usiadl", miejsce: nr, pseudonim }]);
+      return ok({ ...stan, miejsca, gospodarz: nr === 0 ? null : stan.gospodarz ?? null }, [{ typ: "usiadl", miejsce: nr, pseudonim }]);
     }
 
     case "wstan": {
@@ -67,7 +70,7 @@ export function akcjaLobby(stan, token, akcja, { kod = null } = {}) {
       if (moje === -1) return ok(stan);
       const miejsca = stan.miejsca.slice();
       miejsca[moje] = null;
-      return ok({ ...stan, miejsca }, [{ typ: "wstal", miejsce: moje }]);
+      return ok({ ...stan, miejsca, gospodarz: moje === 0 ? token : stan.gospodarz ?? null }, [{ typ: "wstal", miejsce: moje }]);
     }
 
     case "dodaj-bota": {
@@ -125,6 +128,7 @@ export function widokLobby(stan, token, online = new Set()) {
     faza: stan.faza,
     scenariusz: stan.scenariusz,
     testowy: Boolean(stan.testowy),
+    miejsceGospodarza: stan.gospodarz ? (stan.gospodarz === token ? "twoje" : "czeka") : null, // gospodarz wstał w lobby
     ty: miejsceGracza(stan, token),
     miejsca: stan.miejsca.map((m) => {
       if (!m) return null;

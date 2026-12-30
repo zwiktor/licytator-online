@@ -98,28 +98,11 @@ function pokazStan() {
 
 // ---------- Wejście do stołu ----------
 
-// Stół założony w tej przeglądarce: po wyjściu z lobby gospodarz wraca na swoje miejsce.
-const KLUCZ_GOSPODARZA = "licytator.gospodarz";
-function zapamietajGospodarza(nowyKod) {
-  try {
-    localStorage.setItem(KLUCZ_GOSPODARZA, nowyKod);
-  } catch {}
-}
-function czyMojStol(jaki) {
-  try {
-    return localStorage.getItem(KLUCZ_GOSPODARZA) === jaki;
-  } catch {
-    return false;
-  }
-}
-
 async function utworz() {
   try {
     const odpowiedz = await fetch("/api/new", { method: "POST" });
     if (!odpowiedz.ok) throw new Error();
-    const { kod: nowyKod } = await odpowiedz.json();
-    zapamietajGospodarza(nowyKod);
-    usiadzPrzy(nowyKod);
+    usiadzPrzy((await odpowiedz.json()).kod);
   } catch {
     bladStartu("polaczenie");
   }
@@ -138,7 +121,7 @@ function usiadzPrzy(nowyKod) {
 }
 
 function usiadz() {
-  const miejsce = wybierzMiejsce(stan.miejsca, czyMojStol(kod));
+  const miejsce = wybierzMiejsce(stan);
   proszonyStan = stan;
   // Bez wolnego miejsca i w trakcie partii też pytamy serwer: to on mówi, dlaczego się nie da.
   wyslij({ typ: "usiadz", miejsce, pseudonim: ustawienie("pseudonim").trim() });
@@ -232,7 +215,7 @@ function blad(wiadomosc) {
     return bladStartu("brakStolu");
   }
   if (siadam) {
-    if (wiadomosc.kod === "miejsceZajete") {
+    if (["miejsceZajete", "miejsceGospodarza"].includes(wiadomosc.kod)) {
       // Ktoś był szybszy: próbujemy dalej dopiero na świeżym widoku stołu.
       const swiezy = stan !== proszonyStan;
       proszonyStan = null;

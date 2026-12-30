@@ -216,6 +216,9 @@ body:has(> * > .pelny) { margin: 0; }
 [data-rozmiar="duzy"] [data-uklad="16x9"].ekran-przygotowania { row-gap: 4px; }
 [data-rozmiar="duzy"] [data-uklad="16x9"] .prz-gotowe .przycisk { min-height: 48px; }
 
+[data-rozmiar="duzy"] [data-uklad="poziom"].ekran-przygotowania .tytul-ekranu { font-size: 1.1em; }
+[data-rozmiar="duzy"] [data-uklad="poziom"] .prz-przyciski .przycisk { padding: 0 10px; }
+
 /* ---------- Okna ---------- */
 .nakladka-panel.okno { max-height: 100%; display: flex; flex-direction: column; padding: var(--odstep-s) var(--odstep-m) var(--odstep-m); text-align: left; font-size: calc(16px * var(--tekst, 1)); }
 .pelny > .nakladka { position: fixed; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }

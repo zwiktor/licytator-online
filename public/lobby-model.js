@@ -4,10 +4,9 @@ import { odmiana } from "./teksty.js";
 
 const SCENARIUSZE = ["1", "2", "3", "random"];
 
-// Gdzie usiąść: gospodarz wraca na swoje miejsce 1, a inni zostawiają je, dopóki jest inne wolne.
-export function wybierzMiejsce(miejsca, gospodarz) {
-  const kolejnosc = gospodarz ? [0, 1, 2, 3] : [1, 2, 3, 0];
-  return kolejnosc.find((i) => !miejsca[i]) ?? 0; // pełny stół: odpowie serwer
+// Pierwsze wolne miejsce. Miejsce 1 po gospodarzu, który wstał, jest wolne tylko dla niego.
+export function wybierzMiejsce({ miejsca, miejsceGospodarza }) {
+  return [0, 1, 2, 3].find((i) => !miejsca[i] && !(i === 0 && miejsceGospodarza === "czeka")) ?? 0; // pełny stół: odpowie serwer
 }
 
 export function opiszLobby(stan, t, { kod, testDozwolony = false }) {
