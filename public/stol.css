@@ -344,7 +344,8 @@
 [data-uklad="pion"] .oferta-opis { gap: 4px; }
 [data-uklad="16x9"] .oferta-zdanie { text-align: center; padding: 3px 8px; border-radius: 10px; background: var(--kolor-obrys); }
 .widz { padding: 12px; border: 2px solid var(--kolor-tekst-przygaszony); border-radius: 12px; background: var(--kolor-przycisk-plus50-tlo); text-align: center; font-size: var(--typografia-etykieta-px); font-weight: 800; }
-[data-uklad="pion"] .widz { padding: 6px 12px; }
+[data-uklad="pion"] .widz { padding: 4px 8px; line-height: 1.2; }
+[data-uklad="pion"] .widz .widz-tytul { margin: 0; font-size: 14px; }
 .widz-tytul { margin-bottom: 4px; color: var(--kolor-akcent-zloto); font-size: 16px; }
 .strefa-glowna .przycisk { padding: 0 var(--odstep-s); }
 [data-uklad="pion"] .strefa-glowna .przycisk { min-height: 48px; }
