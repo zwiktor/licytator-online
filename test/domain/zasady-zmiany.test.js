@@ -97,6 +97,18 @@ cecha("Wiedza: bez pokazywania kart innym", () => {
   });
 });
 
+cecha("Wiedza: osoba spoza stołu", () => {
+  scenariusz("Zakładając osobę z kodem stołu, ale bez miejsca, wtedy jej widok nie zawiera żadnej wiedzy, wartości ani wspólnika", () => {
+    const s = zakladajac().oferta("A", 100);
+    const widok = widokPartii(s.stan, -1, s.teraz);
+    oczekuj.deepEqual(widok.mojaWiedza, []);
+    JSON.stringify(widok, (klucz, v) => {
+      oczekuj.ok(!["wartosc", "wspolnik", "wiedza"].includes(klucz), klucz);
+      return v;
+    });
+  });
+});
+
 cecha("Wiedza: wspólnik wspólnej karty", () => {
   const LITERY = ["A", "B", "C", "D"];
   const wspolna = (s, litera) => s.widok(litera).mojaWiedza.find((w) => w.rodzaj === "wspolna");

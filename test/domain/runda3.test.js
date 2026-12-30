@@ -292,8 +292,8 @@ cecha("Koniec rundy 3", () => {
   scenariusz("Po końcu rundy 3 nie można licytować ani blokować", () => {
     const s = runda3();
     for (let i = 0; i < 4; i++) s.pominLicytacje();
-    oczekuj.ok(s.oferta("A", 100).blad);
-    oczekuj.ok(s.blokuje("B", "C").blad);
+    oczekuj.equal(s.oferta("A", 100).kod, "poPartii");
+    oczekuj.equal(s.blokuje("B", "C").kod, "poPartii");
     oczekuj.equal(s.gracz("B").bloker, "gotowy");
   });
 });

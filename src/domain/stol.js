@@ -10,7 +10,7 @@ import { WYGRANE_DO_MECZU, MAKS_PARTII, KWOTA_PUSTEJ_LICYTACJI_TESTOWEJ, CZAS_BU
 
 // Bot (podstawowy, do testów): na każdą kartę (R1) i parę (R2) jedna losowa oferta
 // 100–300 co 50, złożona 1–4 s po odkryciu. W R2 przycięta do gotówki. Nie blokuje,
-// nie pokazuje wiedzy, w dogrywce nie podbija (plan jest jeden na kartę lub parę).
+// w dogrywce nie podbija (plan jest jeden na kartę lub parę).
 const BOT_KWOTY = [100, 150, 200, 250, 300];
 const BOT_OPOZNIENIE_MS = [1_000, 4_000];
 

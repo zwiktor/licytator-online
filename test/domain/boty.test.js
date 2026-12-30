@@ -126,6 +126,9 @@ cecha("Bot w licytacji jawnej", () => {
   scenariusz("Bot nie licytuje, gdy jego kwota nie przebija najwyższej oferty o 50", () => {
     let stan = czekaj(stolZBotami(3), 0, P).stan;
     stan = akcjaStolu(stan, "a", { typ: "oferta", kwota: 300 }, { teraz: P + 500 }).stan;
+    const poBotach = czekaj(stan, P + 500, P + 4_000);
+    oczekuj.ok(poBotach.stan.boty.plany.every((p) => p.zrobiony), "wszystkie boty już próbowały");
+    oczekuj.equal(poBotach.stan.partia.licytacja.koniecBufora, P + 1_500, "odrzucona oferta bota nie przedłuża bufora");
     const { stan: po } = czekaj(stan, P + 500, P + 10_500);
     oczekuj.equal(ofertyBotow(czekaj(stan, P + 500, P + 10_000).zdarzenia).length, 0);
     oczekuj.equal(po.partia.gracze[0].kolekcja.length, 1, "karta przypadła Ani");
