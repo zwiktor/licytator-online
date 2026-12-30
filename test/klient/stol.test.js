@@ -193,6 +193,30 @@ cecha("Dogrywka", () => {
   });
 });
 
+cecha("Runda 3: para z zakrytą kartą", () => {
+  const r3 = (opcje) => zakladajac(opcje).doRundy3().ustawPare(["slowianie 4", "orient 5"]);
+
+  scenariusz("W licytacji druga karta jest tylko zakryta: bez nazwy, kategorii i numeru", () => {
+    const e = ekran(r3().oferta("B", 300));
+    oczekuj.equal(e.tytul, "Runda 3 · 1/4");
+    oczekuj.deepEqual(e.karty[1], { zakryta: true });
+    oczekuj.ok(!JSON.stringify(e).includes(KARTY.find((k) => k.kategoria === "orient" && k.nr === 5).nazwa));
+    oczekuj.equal(e.akcja.tryb, "przebicia");
+  });
+
+  scenariusz("Po licytacji wynik najpierw mówi, co było zakryte, potem cenę i efekty po kolei", () => {
+    const e = ekran(r3({ bloker: { A: "uzyty" } }).oferta("A", 320).mija(10_000));
+    oczekuj.deepEqual(e.wynik.linie, [`Odkryta karta: ${KARTY.find((k) => k.kategoria === "orient" && k.nr === 5).nazwa}`, "320 zł · Orient: inni −50 zł", "Słowianie: Twój Bloker znów gotowy"]);
+  });
+
+  scenariusz("Bez ofert zakryta karta też się odkrywa, a para wychodzi z gry", () => {
+    const e = ekran(r3().mija(10_000));
+    oczekuj.equal(e.wynik.tytul, "Brak ofert");
+    oczekuj.ok(e.wynik.linie[0].startsWith("Odkryta karta: "));
+    oczekuj.equal(e.wynik.linie[1], "Para wychodzi z gry");
+  });
+});
+
 cecha("Komunikat przed rundą", () => {
   scenariusz("Przed rundą 2: koniec rundy 1, dopłata i opis z czasem na ofertę", () => {
     const s = zakladajac();

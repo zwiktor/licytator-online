@@ -54,7 +54,7 @@ function send(msg) {
 }
 
 // ---------- Ekrany designu v1 ----------
-// Zastępują stare ekrany po kolei (docs/design/plan-wdrozenia.md). Na razie: rundy 1 i 2 z komunikatem przed rundą.
+// Zastępują stare ekrany po kolei (docs/design/plan-wdrozenia.md). Na razie: cała licytacja (rundy 1–3).
 const MS_BRAK_POLACZENIA = 1500; // krótsze zerwania są niewidoczne
 const teksty = wczytajTeksty().catch(() => null); // bez napisów zostaje stary ekran
 let ekranLicytacji = null;
@@ -62,7 +62,7 @@ let zegarPolaczenia = null;
 
 function pokazNowyEkran(t) {
   const p = state.faza === "partia" ? state.partia : null;
-  const nowy = Boolean(t && p && p.runda <= 2 && (p.licytacja || p.wynik || p.przerwa));
+  const nowy = Boolean(t && p && (p.licytacja || p.wynik || p.przerwa));
   if (nowy !== Boolean(ekranLicytacji)) {
     $("app").hidden = nowy;
     $("ekran").hidden = !nowy;

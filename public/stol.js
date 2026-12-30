@@ -18,6 +18,7 @@ const MS_OCZEKIWANIA = 1_000; // drugie dotknięcie przed odpowiedzią serwera n
 const MS_SALDO = 900; // tokeny: ruch.msWynik[1]
 const MS_NA_UKLAD = 100; // zmiana wysokości stołu przychodzi najpóźniej w następnej klatce
 const MS_LOSOWANIE = 1_300; // tokeny: ruch.msLosowanie
+const MS_ODKRYCIE = 420; // tokeny: ruch.msOdkrycie
 const MS_LOT = 450; // tokeny: ruch.msWynik[0]
 const OSTATNIE_SEKUNDY_MS = 3_000;
 const KRZYWA_LOTU = "cubic-bezier(.5,0,.3,1)"; // tokeny: ruch.krzywe.lot
@@ -327,7 +328,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     const g = rozmiescStol(nazwa, szer, wys, k, {
       rzedy: opis.gracze.map((x, i) => rzedyKafelkow(
         [...(i < (nazwa === "pion" ? 1 : 2) && x.znacznik ? [szerZnacznika(x, i)] : []), ...x.kafelki.map(szerKafelka)],
-        maksRzedu(nazwa, i, szer, k),
+        maksRzedu(nazwa, i, szer, k, para),
       )),
       znacznik: opis.gracze.slice(1).some(maZnacznik),
       para,
@@ -479,17 +480,20 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   }
 
   function rysujWynik(g, jest) {
-    const { tytul: naglowek, linie } = opis.wynik;
+    const { tytul: naglowek, linie: pelne, linieKrotko } = opis.wynik;
+    const linie = (okno.uklad === "poziom" && linieKrotko) || pelne;
     const panel = el("div", "panel-wyniku", el("div", "panel-wyniku-tytul", naglowek), ...linie.map((l) => el("div", null, l)));
     panel.style.width = `${g.wynik.szer / okno.k}px`;
     const elementy = [umiesc(el("div", "miejsce-wyniku", panel), { left: g.wynik.x, top: g.wynik.y })];
     const ruch = !spokojnie();
+    const odkryta = jest("odkryta-zakryta") && ruch ? 1 : null; // druga karta pary odwraca się z rewersu na awers
     opis.karty.forEach((przedmiot, i) => {
       const skad = g.karty[i];
       const dokad = g.wynik.karty[i];
       if (dokad) {
         const { x, y, skala } = dokad;
         const karta = polozKarte(przedmiot, dokad, "karta-mala");
+        if (i === odkryta) odwroc(karta, skala);
         if (ruch && (jest("wygrana") || jest("wyszla") || jest("ujawnienie"))) {
           const powrot = `translate(${skad.x - x}px, ${skad.y - y}px) scale(${skad.skala / skala})`;
           karta.animate([{ transform: powrot }, { transform: "none" }], { duration: MS_LOT, easing: KRZYWA_LOTU })
@@ -501,11 +505,24 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
         // Nie ma miejsca na kartę obok wyniku, więc leci do zwycięzcy.
         const karta = polozKarte(przedmiot, skad, "karta-mala");
         karta.style.zIndex = 3;
-        lecDoZwyciezcy(karta, g, skad, 0);
+        if (i === odkryta) odwroc(karta, skad.skala);
+        lecDoZwyciezcy(karta, g, skad, odkryta ? 2 * MS_ODKRYCIE : 0);
         elementy.push(karta);
       }
     });
     return elementy;
+  }
+
+  function odwroc(karta, skala) {
+    const awers = karta.firstElementChild;
+    const rewers = rysujKarte({ zakryta: true }, skala, t);
+    rewers.style.position = "absolute";
+    rewers.style.inset = "0";
+    karta.append(rewers);
+    const pol = MS_ODKRYCIE / 2;
+    const obrot = (stopnie) => ({ transform: `perspective(900px) rotateY(${stopnie}deg)` });
+    rewers.animate([obrot(0), obrot(90)], { duration: pol, delay: 150, fill: "both", easing: "ease-in" }).finished.then(() => rewers.remove(), () => {});
+    awers.animate([obrot(-90), obrot(0)], { duration: pol, delay: 150 + pol, fill: "backwards", easing: "ease-out" });
   }
 
   // Losowanie po dogrywce bez przebicia: obwódka krąży między remisującymi i staje na zwycięzcy.
