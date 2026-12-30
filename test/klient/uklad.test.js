@@ -73,6 +73,19 @@ cecha("Rozmieszczenie stołu", () => {
     });
   }
 
+  scenariusz("W pionie Twoja postać jest tak duża jak inne, dymek wychodzi znad jej głowy, a kafelki stoją przy niej pod plakietką", () => {
+    for (const [szer, wys, k] of [[344, 420, 1], [374, 624, 1], [396, 680, 1.05]]) {
+      const g = rozmiescStol("pion", szer, wys, k);
+      const [ty, inny] = g.gracze;
+      oczekuj.equal(ty.postac, inny.postac);
+      oczekuj.equal(ty.dymek.x, ty.postacX);
+      oczekuj.equal(ty.dymek.od, "dol");
+      oczekuj.ok(Math.abs(ty.stopy - ty.dymek.y - (inny.stopy - inny.dymek.y)) < 0.5, "ten sam odstęp dymka od postaci");
+      oczekuj.ok(ty.dymek.x + 46 * k <= g.karta.x, "dymek obok karty");
+      oczekuj.ok(ty.kafelki.y > ty.plakietka.y && Math.abs(ty.kafelki.x - (ty.x - ty.plakietka.szer / 2)) < 0.5);
+    }
+  });
+
   scenariusz("Na niskim telefonie w pionie znikają kafelki przeciwników, na wyższym zostają", () => {
     oczekuj.equal(rozmiescStol("pion", 344, 435).kafelkiPrzeciwnikow, false);
     oczekuj.equal(rozmiescStol("pion", 344, 436).kafelkiPrzeciwnikow, true);

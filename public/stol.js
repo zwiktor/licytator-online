@@ -140,7 +140,6 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     if (!komunikat.classList.contains("wazny")) ustawTekst(komunikat, tekstInfo());
     if (opis.wynik) return; // linię ceny z wynikiem i odliczaniem ustawia tykaj()
     ustawCene(opis.cena);
-    if (nowaOferta) animuj(liniaCeny, "blysk");
     if (nowaOferta) animuj(czas, "odnowiony");
     if (!graj) return;
     for (const { o, krotko, reszta, zaMalo, wylaczone } of opis.przebicia) {
@@ -165,7 +164,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     const { uklad: nazwa, szer, wys, k } = okno;
     const g = rozmiescStol(nazwa, szer, wys, k, {
       rzedy: opis.gracze.map((x, i) => rzedyKafelkow(
-        [...(nazwa !== "pion" && i < 2 && x.znacznik ? [szerZnacznika(x, i)] : []), ...x.kafelki.map(szerKafelka)],
+        [...(i < (nazwa === "pion" ? 1 : 2) && x.znacznik ? [szerZnacznika(x, i)] : []), ...x.kafelki.map(szerKafelka)],
         maksRzedu(nazwa, i, szer, k),
       )),
       znacznik: opis.gracze.slice(1).some((x) => x.znacznik),
@@ -220,7 +219,11 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     const obok = g.kafelki.znacznik === "obok";
     if (obok && status) kafelki.prepend(status);
     const pod = el("div", `pod-plakietka ${obok ? "obok" : ""}`, g.kafelki.znacznik === "pod" ? status || null : null, bezKafelkow ? null : kafelki);
-    if (pod.childElementCount) elementy.push(naSrodku(pod, g.kafelki.x, g.kafelki.y));
+    if (pod.childElementCount) {
+      const miejsce = naSrodku(pod, g.kafelki.x, g.kafelki.y);
+      miejsce.classList.toggle("od-lewej", Boolean(g.kafelki.odLewej));
+      elementy.push(miejsce);
+    }
 
     if (gracz.dymek) {
       const dymek = rysujDymek(gracz.dymek, "najwyzszy", g.dymek);

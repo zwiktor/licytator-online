@@ -20,13 +20,14 @@ cecha("Ekran licytacji: cena i przebicia", () => {
   scenariusz("Bez ofert: „Brak ofert · zacznij”, a przyciski pokazują pierwszą kwotę", () => {
     const e = ekran(zakladajac({ karta: "egipt 1" }));
     oczekuj.equal(e.tytul, "Runda 1 · 1/8");
-    oczekuj.equal(e.cena, "Brak ofert · zacznij");
+    oczekuj.equal(e.info.tekst, "Brak ofert · zacznij", "nie ma jeszcze dymka, więc mówi o tym komunikat");
     oczekuj.deepEqual(stany(e), [["+50", "→ 50 zł", false], ["+20", "→ 20 zł", false], ["+10", "→ 10 zł", false]]);
   });
 
   scenariusz("Cudza oferta: cena, kto prowadzi i cena po przebiciu", () => {
     const e = ekran(zakladajac().oferta("B", 450));
-    oczekuj.equal(e.cena, "450 zł · prowadzi Bartek");
+    oczekuj.equal(e.cena, "450 zł · prowadzi Bartek", "dla czytnika ekranu; na ekranie mówi to dymek");
+    oczekuj.equal(e.info, null);
     oczekuj.deepEqual(stany(e), [["+50", "→ 500 zł", false], ["+20", "→ 470 zł", false], ["+10", "→ 460 zł", false]]);
     oczekuj.deepEqual(e.gracze.map((g) => g.dymek), [null, "450 zł", null, null]);
   });
@@ -52,17 +53,16 @@ cecha("Ekran licytacji: cena i przebicia", () => {
 });
 
 cecha("Ekran licytacji: gracze", () => {
-  scenariusz("Każdy gracz ma saldo, Blokera i zebrane karty z liczbą, a wspólnik znak wspólnej wiedzy", () => {
+  scenariusz("Każdy gracz ma saldo, Blokera i zebrane karty z liczbą, bez znaku wspólnej wiedzy", () => {
     const s = zakladajac({ gotowka: { B: 650 }, bloker: { D: "uzyty" }, kolekcja: { B: ["egipt 1", "egipt 2", "orient 1"] } });
     const e = ekran(s);
     oczekuj.deepEqual(e.gracze.map((g) => g.imie), ["Ania (ty)", "Bartek", "Celina", "Dawid"]);
     oczekuj.equal(e.gracze[1].saldo, "650 zł");
-    const kafelki = (g) => g.kafelki.filter((k) => k.rodzaj !== "wspolnik").map((k) => [k.kategoria ?? k.rodzaj, k.n ?? k.stan]);
+    const kafelki = (g) => g.kafelki.map((k) => [k.kategoria ?? k.rodzaj, k.n ?? k.stan]);
     oczekuj.deepEqual(kafelki(e.gracze[1]), [["bloker", "gotowy"], ["egipt", 2], ["orient", 1]]);
     oczekuj.equal(e.gracze[1].kafelki.find((k) => k.kategoria === "egipt").etykieta, "Egipt: 2 karty");
     oczekuj.deepEqual(kafelki(e.gracze[3]), [["bloker", "uzyty"]]);
-    const { wspolnik } = s.widok("A").mojaWiedza[1];
-    oczekuj.deepEqual(e.gracze.filter((g) => g.kafelki.some((k) => k.rodzaj === "wspolnik")).map((g) => g.miejsce), [wspolnik]);
+    oczekuj.ok(e.gracze.every((g) => g.kafelki.every((k) => ["bloker", "karty"].includes(k.rodzaj))), "wspólnik jest tylko w panelu Wiedza");
   });
 
   scenariusz("Zablokowany prowadzący jest szary i podpisany, a jego oferta zostaje na stole", () => {

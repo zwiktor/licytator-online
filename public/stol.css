@@ -58,6 +58,8 @@
 [data-uklad="pion"] .ikona + .plakietka-imie { max-width: calc(100% - 22px); }
 
 .pod-plakietka { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.od-lewej { justify-content: flex-start; }
+.od-lewej .kafelki { justify-content: flex-start; }
 /* Znacznik w jednym rzędzie z kafelkami (gracze przy dolnej krawędzi). */
 .pod-plakietka.obok .status-gracza { line-height: 22px; align-self: center; }
 .status-gracza {
@@ -96,8 +98,6 @@
 .kafelek .ikona { width: 16px; height: 16px; }
 .kafelek-karty .ikona { color: var(--kolor); }
 .kafelek-karty:has(span) { width: var(--rozmiar-kafelek-szerLiczba); }
-.kafelek-wspolnik { border-style: dashed; }
-.kafelek-wspolnik .ikona { width: 22px; height: 22px; margin: 0 -3px; }
 .kafelek-bloker { background: var(--kolor-bloker-tlo); color: var(--kolor-bloker-tekst); }
 .kafelek-bloker.przygaszony { opacity: var(--ruch-krycieBlokeraZablokowanego); }
 .kafelek-bloker.uzyty { background: linear-gradient(135deg, transparent 45%, var(--kolor-obrys) 45% 55%, transparent 55%) var(--kolor-bloker-uzyty-tlo); color: var(--kolor-obrys); }
@@ -159,6 +159,9 @@
 .cena-reszta:not(:empty)::before { content: " · "; }
 /* 16:9: nad ceną, na ciemnym tle, bo dłuższy tekst zachodzi na kremowy obrus. */
 [data-uklad="16x9"] .komunikat:not(:empty) { padding: 3px 10px; border-radius: 12px; background: var(--kolor-obrys); }
+/* W licytacji cenę pokazują dymek i przyciski (decyzja z 30.12.2026); ten napis czyta wtedy tylko czytnik ekranu.
+   Po licytacji stoi tu „Sprzedane” i odliczanie. */
+.uklad:not(.wynik-licytacji) .strefa-cena { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Telefon w poziomie: kwota i pod nią reszta. */
 [data-uklad="poziom"] .strefa-cena { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 [data-uklad="poziom"] .linia-ceny { display: contents; }
@@ -218,7 +221,7 @@
   color: var(--kolor-tekst-naPanelu);
 }
 [data-uklad="pion"] .panel { align-self: end; max-height: 100%; }
-[data-uklad="poziom"] .panel { grid-area: 1 / 1 / -1 / 2; place-self: end start; width: 290px; max-height: calc(100% - 80px); }
+[data-uklad="poziom"] .panel { grid-area: 1 / 1 / -1 / 2; place-self: end start; width: 290px; max-height: calc(100% - 132px); margin-bottom: 52px; } /* nad Blokerem */
 [data-uklad="16x9"] .panel { grid-area: 2 / 1 / -1 / 2; place-self: start; width: 344px; max-height: calc(100% - 52px); }
 .panel-naglowek { display: flex; justify-content: space-between; align-items: center; gap: var(--odstep-s); }
 .panel-tytul { margin: 0; font: var(--typografia-tytulPanelu-waga) var(--typografia-tytulPanelu-px-telefon) / 1.2 var(--typografia-tytulPanelu-rodzina); }
@@ -278,7 +281,6 @@
   .karta-stolu.wchodzi { animation: wejscie-karty var(--ruch-msNowaKarta) var(--ruch-krzywe-wejscie); }
   .karta-stolu.wychodzi { animation: wyjscie-karty 700ms 1200ms var(--ruch-krzywe-wyjscie) forwards; }
   .wskakuje { animation: wskakiwanie var(--ruch-msPrzebicie) var(--ruch-krzywe-sprezyna); }
-  .linia-ceny.blysk, [data-uklad="poziom"] .linia-ceny.blysk .cena-kwota { animation: blysk var(--ruch-msOdnowienieCzasu) var(--ruch-krzywe-zwykla); }
   .czas.odnowiony { animation: poswiata var(--ruch-msOdnowienieCzasu) var(--ruch-krzywe-zwykla); }
   .zmiana-salda { animation: unoszenie 1500ms 300ms var(--ruch-krzywe-zwykla); }
   .przycisk.odrzucony { animation: wcisniecie 180ms var(--ruch-krzywe-zwykla); }
@@ -291,5 +293,4 @@
 @keyframes fala { from { box-shadow: 0 0 0 0 var(--kolor-akcent-zloto); } to { box-shadow: 0 0 0 16px transparent; } }
 @keyframes wyjscie-karty { to { transform: translateY(-40px); opacity: 0; } }
 @keyframes wskakiwanie { from { transform: scale(0.5); } 70% { transform: scale(1.08); } }
-@keyframes blysk { from { color: var(--kolor-akcent-zloto); } }
 @keyframes poswiata { from { filter: drop-shadow(0 0 10px var(--kolor-akcent-zloto)); } }

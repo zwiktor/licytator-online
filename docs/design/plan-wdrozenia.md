@@ -32,7 +32,7 @@ Trzy układy według `implementacja.md` §1 (progi, strefy, stół skalowany jak
 
 ## 3. Stół i licytacja jawna
 
-Postacie, plakietki, kafelki (z Blokerem i W), dymki, linia ceny, przebicia z ceną po przebiciu, timer, wynik licytacji, karta bez ofert, „Ktoś Cię uprzedził” z buforem 1 s, za mało gotówki.
+Postacie, plakietki, kafelki (z Blokerem), dymki, przebicia z ceną po przebiciu, timer, wynik licytacji, karta bez ofert, „Ktoś Cię uprzedził” z buforem 1 s, za mało gotówki.
 **Akceptacja:** ekrany z `ekrany.md` (sekcja Licytacja, runda 1) zgodne z mockupem; recenzja designu (zrzuty 360 px).
 
 ## 4. Bloker

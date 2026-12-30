@@ -18,6 +18,7 @@ const ROZMIARY = [
   { szer: 412, wys: 915 },
   { szer: 844, wys: 390 },
   { szer: 844, wys: 390, nazwa: "844x390-wyciecie", obszar: { lewo: 47, prawo: 47, dol: 21 } },
+  { szer: 932, wys: 430 }, // największe telefony: napisy powiększone
   { szer: 740, wys: 340, nazwa: "740x340-niski" }, // nagłówek w jednym wierszu
   { szer: 1024, wys: 768 },
   { szer: 1366, wys: 768 },
@@ -67,7 +68,9 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
   // Okno „Brak połączenia” zasłania wszystko celowo.
   const rozlaczony = document.querySelector(".rozlaczenie");
   // Treść: elementy z własnym tekstem, przyciski i wszystko na stole.
-  const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && prostokat(e).width > 0 && !przewijane(e));
+  const cenaWidoczna = Boolean(document.querySelector(".wynik-licytacji")); // w licytacji napis tylko dla czytnika
+  const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && prostokat(e).width > 0 && !przewijane(e)
+    && (!e.closest(".strefa-cena") || cenaWidoczna));
   const zTekstem = widoczne.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
   const przyciski = widoczne.filter((e) => e.matches("button, a, input, select, textarea"));
   const tresc = new Set([...zTekstem, ...przyciski, ...document.querySelectorAll(".plakietka, .dymek, .kafelek, .karta-stolu svg, .panel-wyniku, .panel")]);
@@ -117,10 +120,11 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
   // Strefy tam, gdzie w mockupie: [ułamek szerokości, ułamek wysokości] środka strefy, od–do.
   const MIEJSCA = {
     pion: { naglowek: [0, 1, 0, 0.15], cena: [0, 1, 0.6, 0.85], czas: [0, 1, 0.65, 0.9], przebicia: [0, 1, 0.7, 0.95], bloker: [0, 1, 0.8, 1] },
-    poziom: { naglowek: [0, 0.5, 0, 0.3], bloker: [0.75, 1, 0, 0.4], cena: [0.75, 1, 0.15, 0.6], czas: [0.75, 1, 0.3, 0.6], przebicia: [0.75, 1, 0.55, 1] },
+    poziom: { naglowek: [0, 0.5, 0, 0.3], bloker: [0, 0.25, 0.8, 1], cena: [0.75, 1, 0.15, 0.7], czas: [0.75, 1, 0.3, 0.6], przebicia: [0.75, 1, 0.55, 1] },
     "16x9": { naglowek: [0, 0.3, 0, 0.2], czas: [0.8, 1, 0, 0.2], cena: [0.6, 1, 0.5, 0.85], przebicia: [0.75, 1, 0.65, 1], bloker: [0, 0.3, 0.85, 1] },
   };
   for (const [strefa, [x0, x1, y0, y1]] of Object.entries(MIEJSCA[document.querySelector(".uklad").dataset.uklad])) {
+    if (strefa === "cena" && !cenaWidoczna) continue;
     const r = prostokat(document.querySelector(`.strefa-${strefa}`));
     const x = (r.left + r.width / 2) / innerWidth, y = (r.top + r.height / 2) / innerHeight;
     if (x < x0 || x > x1 || y < y0 || y > y1) problemy.push(`strefa ${strefa} jest w złym miejscu (${Math.round(x * 100)}%, ${Math.round(y * 100)}%)`);
