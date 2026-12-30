@@ -105,4 +105,5 @@ Te decyzje są nowsze niż mockup:
 - **Telefon w poziomie:** Bloker w lewym dolnym rogu, tak samo jak w 16:9. Panele otwierają się nad nim.
 - **Pion:** Twoja postać ma tę samą wielkość co inne, kafelki stoją przy niej pod plakietką, a dymek wychodzi znad głowy.
 - **Bez linii ceny w licytacji** (we wszystkich układach): dymek i przyciski mówią to samo.
+- **Wybór celu Blokera (krok 4):** dotykasz gracza na stole (postać, plakietka, kafelki). „Anuluj” stoi w miejscu Blokera, a „Wybierz gracza do blokady” w miejscu komunikatu. Otwarcie Wiedzy zamyka wybór. Wybór kończy dopiero odpowiedź serwera: gdy ktoś był szybszy, można wskazać innego gracza.
 - **Bez kafelka wspólnika:** kto zna Twoją wspólną kartę, widać tylko w panelu Wiedza.

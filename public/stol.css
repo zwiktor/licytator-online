@@ -19,7 +19,9 @@
 }
 
 /* ---------- Stół ---------- */
-.strefa-stol > * { position: absolute; }
+.scena { display: contents; }
+.scena[hidden] { display: none; }
+.scena > * { position: absolute; }
 .obrus { border-radius: 50%; background: var(--kolor-panel); }
 .postac { display: block; overflow: visible; }
 .postac.szara { filter: saturate(0); opacity: 0.5; }
@@ -206,6 +208,16 @@
 [data-uklad="pion"] .strefa-bloker .przycisk { min-width: 130px; min-height: 48px; }
 .strefa-bloker .przycisk:disabled .ikona { display: none; }
 
+/* ---------- Wybór celu Blokera: dotykasz gracza (plakietka z kafelkami i postać nad nią) ---------- */
+.cel { z-index: var(--warstwa-dymki); margin: 0; padding: 0; border: 0; border-radius: var(--rozmiar-promien-plakietka); background: none; cursor: pointer; touch-action: manipulation; }
+.cel::before { content: ""; position: absolute; left: calc(50% - var(--postac-szer) / 2); bottom: 100%; width: var(--postac-szer); height: var(--postac-wys); }
+.cel::after { content: ""; position: absolute; left: 15%; right: 15%; top: 100%; height: var(--pod-wys); }
+.cel[aria-disabled="true"] { cursor: not-allowed; }
+.cel:focus-visible { outline: var(--fokus-obrys) solid var(--fokus-kolorNaStole); outline-offset: var(--fokus-odsuniecie); }
+.wybor-celu .plakietka-cel:not(.plakietka-zablokowany) { outline: 3px dashed var(--kolor-stan-celBlokera); outline-offset: -1px; }
+.wybor-celu .komunikat { color: var(--kolor-akcent-zloto); font-size: 16px; line-height: 20px; }
+.wybor-celu .strefa-bloker .ikona { display: none; }
+
 /* ---------- Panele (przejściowe do kroku 5): cena, czas, przebicia i Bloker zostają widoczne ---------- */
 .panel {
   z-index: var(--warstwa-panel);
@@ -227,7 +239,7 @@
 .panel-tytul { margin: 0; font: var(--typografia-tytulPanelu-waga) var(--typografia-tytulPanelu-px-telefon) / 1.2 var(--typografia-tytulPanelu-rodzina); }
 .panel-tytul:focus { outline: none; }
 .panel-tresc { margin-top: var(--odstep-s); overflow-y: auto; }
-.panel-bloker, .panel-skroty { display: grid; gap: var(--odstep-s); }
+.panel-skroty { display: grid; gap: var(--odstep-s); }
 .panel-skroty { grid-template-columns: 1fr 1fr; }
 .panel-skroty .panel-dopisek { grid-column: 1 / -1; }
 .panel .przycisk { padding: 0 var(--odstep-s); }
@@ -285,10 +297,17 @@
   .zmiana-salda { animation: unoszenie 1500ms 300ms var(--ruch-krzywe-zwykla); }
   .przycisk.odrzucony { animation: wcisniecie 180ms var(--ruch-krzywe-zwykla); }
   .kafelek-bloker.odnowiony { animation: fala 700ms var(--ruch-krzywe-zwykla); }
+  .plakietka.drga { animation: drganie 350ms var(--ruch-krzywe-zwykla); }
+  .plakietka.drga .ikona { animation: wskakiwanie var(--ruch-msPrzebicie) var(--ruch-krzywe-sprezyna); }
+  .postac.szarzeje { animation: szarzenie 350ms var(--ruch-krzywe-zwykla); }
+  .status-gracza.zjezdza { animation: zjazd 350ms var(--ruch-krzywe-wejscie); }
   .strefa-przebicia .przycisk:active:not(:disabled) { transform: translateY(2px); }
 }
 @keyframes wejscie-karty { from { transform: perspective(900px) rotateY(80deg); opacity: 0; } }
 @keyframes unoszenie { 0% { transform: translateY(0); opacity: 0; } 15%, 70% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
+@keyframes drganie { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+@keyframes szarzenie { from { filter: none; opacity: 1; } }
+@keyframes zjazd { from { transform: translateY(-12px); opacity: 0; } }
 @keyframes wcisniecie { 50% { transform: translateY(3px) scale(0.97); } }
 @keyframes fala { from { box-shadow: 0 0 0 0 var(--kolor-akcent-zloto); } to { box-shadow: 0 0 0 16px transparent; } }
 @keyframes wyjscie-karty { to { transform: translateY(-40px); opacity: 0; } }

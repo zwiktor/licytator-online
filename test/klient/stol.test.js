@@ -77,13 +77,40 @@ cecha("Ekran licytacji: gracze", () => {
     const e = ekran(zakladajac().oferta("B", 250).blokuje("D", "A"));
     oczekuj.deepEqual(e.info, { tekst: "Blokada na Tobie: Dawid. Nie licytujesz.", krotko: "Blokada na Tobie: Dawid" });
     oczekuj.ok(e.przebicia.every((p) => p.wylaczone));
-    oczekuj.deepEqual(e.bloker, { napis: "Pod blokadą", wylaczony: true });
+    oczekuj.deepEqual(e.bloker, { napis: "Pod blokadą", wylaczony: true, cele: [] });
   });
 
   scenariusz("Gracz offline ma znacznik, a użyty Bloker – napis na przycisku", () => {
     const e = ekran(zakladajac({ bloker: { A: "uzyty" } }), "A", { offline: ["C"] });
     oczekuj.deepEqual([e.gracze[2].stan, e.gracze[2].znacznik.tekst], ["offline", "offline"]);
-    oczekuj.deepEqual(e.bloker, { napis: "Bloker użyty", wylaczony: true });
+    oczekuj.deepEqual(e.bloker, { napis: "Bloker użyty", wylaczony: true, cele: [] });
+  });
+});
+
+cecha("Ekran licytacji: wybór celu Blokera", () => {
+  const cele = (e) => e.bloker.cele.map((c) => [c.miejsce, c.zajety, c.etykieta]);
+
+  scenariusz("Z gotowym Blokerem można wskazać każdego poza sobą, w kolejności siedzenia od Ciebie", () => {
+    const s = zakladajac().oferta("B", 250);
+    oczekuj.deepEqual(cele(ekran(s, "A")), [[1, false, "Zablokuj: Bartek"], [2, false, "Zablokuj: Celina"], [3, false, "Zablokuj: Dawid"]]);
+    oczekuj.deepEqual(cele(ekran(s, "C")).map(([m]) => m), [3, 0, 1]);
+  });
+
+  scenariusz("Gracz już zablokowany zostaje na liście jako zajęty, żeby dało się powiedzieć dlaczego", () => {
+    const e = ekran(zakladajac().oferta("B", 250).blokuje("D", "B"));
+    oczekuj.deepEqual(cele(e)[0], [1, true, "Bartek: Już zablokowany"]);
+    oczekuj.equal(cele(e)[1][1], false);
+  });
+
+  scenariusz("Gracza offline też można zablokować", () => {
+    oczekuj.deepEqual(cele(ekran(zakladajac(), "A", { offline: ["C"] }))[1], [2, false, "Zablokuj: Celina"]);
+  });
+
+  scenariusz("Po własnej blokadzie nie ma już celów, a po licytacji i dla osoby bez miejsca nie ma Blokera", () => {
+    const s = zakladajac().oferta("B", 250).blokuje("A", "B");
+    oczekuj.deepEqual(ekran(s).bloker, { napis: "Bloker użyty", wylaczony: true, cele: [] });
+    oczekuj.equal(ekran(zakladajac().oferta("B", 250), null).bloker, false);
+    oczekuj.equal(ekran(zakladajac().oferta("B", 250).mija(10_000)).bloker, undefined);
   });
 });
 

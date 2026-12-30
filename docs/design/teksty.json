@@ -617,6 +617,8 @@
     "ustawienia": "Gra i ustawienia",
     "wiedza": "Twoja wiedza",
     "kartyGracza": "Karty gracza {imie}",
+    "celBlokera": "Zablokuj: {imie}",
+    "celZajety": "{imie}: Już zablokowany",
     "blokerGotowy": "Bloker gotowy",
     "blokerUzyty": "Bloker użyty",
     "blokerPrzygaszony": "Bloker gotowy, ale w tej licytacji zablokowany",

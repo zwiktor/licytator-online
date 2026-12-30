@@ -109,10 +109,13 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
   }
   const pozaPanelem = (e) => !e.closest(".panel, .rozlaczenie");
   const przeszkody = [...przyciski, ...document.querySelectorAll(".karta-stolu svg, .panel-wyniku, .plakietka, .dymek, .kafelek, .status-gracza")].filter(pozaPanelem);
+  // Cel Blokera leży na swoim graczu; na nikogo innego nie może nachodzić.
+  const czyj = (e) => e.closest("[data-gracz]")?.dataset.gracz;
+  const swojCel = (a, b) => (a.matches(".cel") || b.matches(".cel")) && czyj(a) === czyj(b);
   for (const e of new Set([...zTekstem, ...przeszkody].filter(pozaPanelem))) {
     const r = prostokat(e);
     for (const p of przeszkody) {
-      if (p === e || p.contains(e) || e.contains(p)) continue;
+      if (p === e || p.contains(e) || e.contains(p) || swojCel(e, p)) continue;
       const q = prostokat(p);
       if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) problemy.push(`${opis(e)} nachodzi na ${opis(p)}`);
     }

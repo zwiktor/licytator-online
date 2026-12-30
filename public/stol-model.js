@@ -72,6 +72,18 @@ function licytacja({ p, l, ty, t, imie, blokada }) {
   const naMnie = gram ? blokada(ty) : null;
   const bloker = gram ? p.gracze[ty].bloker : null;
   const info = (tekst, krotko = tekst) => ({ tekst, krotko });
+  const opiszBloker = () => {
+    const wylaczony = bloker === "uzyty" || Boolean(naMnie);
+    return {
+      napis: t(`bloker.${bloker === "uzyty" ? "uzyty" : naMnie ? "podBlokada" : "przycisk"}`),
+      wylaczony,
+      // Zajęty cel też jest na liście: po dotknięciu ekran mówi, że ktoś już zablokował tego gracza.
+      cele: wylaczony ? [] : kolejnoscMiejsc(ty).slice(1).map((i) => {
+        const zajety = Boolean(blokada(i));
+        return { miejsce: i, zajety, etykieta: t(zajety ? "a11y.celZajety" : "a11y.celBlokera", { imie: imie(i) }) };
+      }),
+    };
+  };
   return {
     // Najwyższą ofertę pokazują dymek i przyciski; ten napis jest dla czytnika ekranu.
     cena: l.cena === null ? t("licytacja.brakOfert")
@@ -89,10 +101,7 @@ function licytacja({ p, l, ty, t, imie, blokada }) {
         wylaczone: zaMalo || prowadze || Boolean(naMnie),
       };
     }),
-    bloker: gram && {
-      napis: t(`bloker.${bloker === "uzyty" ? "uzyty" : naMnie ? "podBlokada" : "przycisk"}`),
-      wylaczony: bloker === "uzyty" || Boolean(naMnie),
-    },
+    bloker: gram && opiszBloker(),
   };
 }
 
