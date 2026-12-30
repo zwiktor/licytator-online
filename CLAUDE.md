@@ -6,6 +6,7 @@ Aukcyjna gra karciana dla 4 graczy, wersja online do testów. Źródła prawdy o
 - Scenariusze 1–3: https://claude.ai/code/artifact/7f2b6b6d-d607-4b96-82eb-23bcd9fd32a4
 - Słownik pojęć: `docs/slownik.md`
 - Zasady w wersji online (z decyzjami): `docs/zasady-online.md` – aktualizuj przy każdej zmianie zasad
+- Design v1 (tokeny, teksty, ekrany, plan wdrożenia): `docs/design/` – kod bierze liczby i napisy stamtąd
 
 Gdy kod i instrukcja się różnią, wygrywa instrukcja. Wątpliwość w zasadach to pytanie do Wiktora, nie decyzja w kodzie.
 
@@ -39,7 +40,7 @@ Nigdy nie pushujemy prosto na `main`. Jedna zmiana = jedna gałąź = jeden PR, 
 |---|---|---|
 | Reguły i silnik | strażnik zasad (świeży agent, czyta instrukcję, nie kod) | symulator |
 | Serwer, ukryta informacja, timery | implementujący | recenzent serwera (świeży agent) |
-| Ekrany i UX | implementujący | recenzent designu (zrzuty 360 px, Styl A) |
+| Ekrany i UX | implementujący | recenzent designu (zrzuty z `npm run zrzuty`, design v1 „Ciepły stół”, `docs/design/`) |
 | Dane i balans | implementujący | symulator |
 | Drobna poprawka | – | testy w CI |
 

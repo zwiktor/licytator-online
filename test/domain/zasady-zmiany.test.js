@@ -59,6 +59,6 @@ cecha("Licytacja: bufor 1 s po zmianie ceny", () => {
     "Zakładając bufor po przebiciu, wtedy widok podaje, do kiedy trwa bufor, żeby ekran mógł przygasić przyciski na 1 s"
   );
   doZrobienia(
-    "Zakładając, że cena zmieniła się przez blokadę prowadzącego, wtedy bufor 1 s też obowiązuje"
+    "Zakładając blokadę prowadzącego (cena się nie zmienia), wtedy bufor nie startuje; nie startuje też przy nowej karcie ani starcie dogrywki"
   );
 });
