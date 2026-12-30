@@ -56,7 +56,7 @@ cecha("Lobby stołu", () => {
     const s = stol()
       .gdy("a", { typ: "usiadz", miejsce: 0, pseudonim: "Ania" })
       .gdy("b", { typ: "usiadz", miejsce: 1, pseudonim: "ania" });
-    oczekuj.equal(s.blad, "Ten pseudonim jest już przy stole");
+    oczekuj.equal(s.blad, "Pseudonim „ania” jest już zajęty przy tym stole");
     s.gdy("b", { typ: "usiadz", miejsce: 1, pseudonim: "Bar\u202Etek\u0007" });
     oczekuj.equal(s.stan.miejsca[1].pseudonim, "Bartek");
     s.gdy("a", { typ: "usiadz", miejsce: 2, pseudonim: "Ania" });

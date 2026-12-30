@@ -5,7 +5,7 @@ import { nowyStol, akcjaLobby, widokLobby, miejsceGracza } from "./lobby.js";
 import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "./partia.js";
 import { generator } from "./losowosc.js";
 import { SCENARIUSZE } from "./dane/scenariusze.js";
-import { sprawdzOdpowiedzi, oczyscUrzadzenie } from "./ankieta.js";
+import { sprawdzOdpowiedzi, oczyscUrzadzenie, wersjaAnkiety } from "./ankieta.js";
 import { WYGRANE_DO_MECZU, MAKS_PARTII, KWOTA_PUSTEJ_LICYTACJI_TESTOWEJ, CZAS_BUFORA_MS } from "./dane/zasady.js";
 
 // Bot (podstawowy, do testów): na każdą kartę (R1) i parę (R2) jedna losowa oferta
@@ -20,7 +20,7 @@ const SKROTY_TESTOWE = new Set(["test-dalej", "test-runda", "test-koniec"]);
 const MAKS_KROKOW_TESTU = 500;
 
 // Podbijamy przy każdej zmianie kształtu zapisanego stanu.
-export const WERSJA_STANU = 8; // 3: runda 3 i koniec partii; 4: mecz; 5: gotowość i przerwy; 6: przebicia +10/+20/+50, kwoty co 10; 7: bufor 1 s, efekty w historii; 8: oferta zablokowanego w mocy, bez pokazywania wiedzy
+export const WERSJA_STANU = 9; // 3: runda 3 i koniec partii; 4: mecz; 5: gotowość i przerwy; 6: przebicia +10/+20/+50, kwoty co 10; 7: bufor 1 s, efekty w historii; 8: oferta zablokowanego w mocy, bez pokazywania wiedzy; 9: lista losowanych w wyniku dogrywki
 
 export function nowyStanStolu() {
   return { wersja: WERSJA_STANU, lobby: nowyStol(), partia: null, mecz: null };
@@ -121,8 +121,9 @@ function wykonajBota(stan, zdarzenia, teraz) {
 }
 
 // srodowisko: { teraz, ziarno } – ziarno potrzebne tylko przy starcie partii.
+// srodowisko.kod (opcjonalnie): kod stołu do komunikatów błędów.
 // srodowisko.ziarnoBotow (opcjonalnie): osobne 128 bitów dla botów, niezależne od talii.
-export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: ziarnoDlaBotow }) {
+export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: ziarnoDlaBotow, kod }) {
   const czas = uplywStolu(stan, teraz);
   let s = czas.stan;
   const zdarzenia = [...czas.zdarzenia];
@@ -186,7 +187,7 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
   }
 
   if (AKCJE_LOBBY.has(akcja?.typ)) {
-    const wynik = akcjaLobby(s.lobby, token, akcja);
+    const wynik = akcjaLobby(s.lobby, token, akcja, { kod });
     if (wynik.blad) return blad(wynik.kod, wynik.blad);
     s = { ...s, lobby: wynik.stan };
     zdarzenia.push(...wynik.zdarzenia);
@@ -225,7 +226,7 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
     zdarzenia.push({
       typ: "ankieta",
       prywatne: true, // tylko do bazy, nigdy do graczy
-      rekord: { ...kontekstAnkiety(s, gracz, teraz), urzadzenie: oczyscUrzadzenie(akcja.urzadzenie), pominieta: !odpowiedzi, odpowiedzi },
+      rekord: { ...kontekstAnkiety(s, gracz, teraz), wersjaAnkiety: wersjaAnkiety(akcja.wersja), urzadzenie: oczyscUrzadzenie(akcja.urzadzenie), pominieta: !odpowiedzi, odpowiedzi },
     });
     return { stan: s, blad: null, zdarzenia };
   }

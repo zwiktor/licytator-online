@@ -1,6 +1,8 @@
 // Ankieta po partii: sprawdzenie odpowiedzi i rekord do zapisu w bazie.
 // Wszystkie pytania są nieobowiązkowe; brak odpowiedzi = null.
 
+// 2: pytania neutralne płciowo (decyzja 30.12.2026). Zmiana pytań = nowa wersja, żeby nie mieszać wyników.
+export const WERSJA_ANKIETY = 2;
 export const DOSWIADCZENIE = ["0", "1-2", "3-5", "wiecej"];
 export const NIEJASNE = ["licytacja", "runda2", "runda3", "bloker", "wiedza", "efekty", "punktacja"];
 export const SKALE = ["ocena", "ponownie", "tempo", "zrozumienie", "wplyw"];
@@ -46,6 +48,11 @@ function oczyscTekst(v) {
   if (typeof v !== "string") return null;
   const t = v.replace(/[\p{Cc}\p{Cf}]/gu, " ").trim().slice(0, MAKS_TEKSTU).trim();
   return t || null;
+}
+
+// Wersja pytań, które gracz naprawdę widział. Strona otwarta przed zmianą nie podaje jej wcale: to wersja 1.
+export function wersjaAnkiety(v) {
+  return v === WERSJA_ANKIETY ? WERSJA_ANKIETY : 1;
 }
 
 // Anonimowy identyfikator urządzenia z klienta (nie token, nie pseudonim).

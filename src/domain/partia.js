@@ -126,6 +126,11 @@ function blad(stan, kod, komunikat) {
   return { stan, blad: komunikat, kod, zdarzenia: [] };
 }
 
+// W dogrywce nikt nie używa Blokera: oferty są już ujawnione.
+function blokadyDozwolone(licytacja) {
+  return licytacja.rodzaj !== "dogrywka";
+}
+
 function trwa(stan, teraz) {
   return stan.licytacja && teraz < stan.licytacja.koniec;
 }
@@ -227,7 +232,7 @@ function kompletOfert(s, teraz) {
 function blokuj(stan, gracz, cel, teraz) {
   const l = stan.licytacja;
   if (!trwa(stan, teraz)) return blad(stan, "brakLicytacji", "Blokować można tylko w trakcie licytacji");
-  if (l.rodzaj === "dogrywka") return blad(stan, "dogrywkaBezBlokad", "Po ogłoszeniu ofert nie można blokować");
+  if (!blokadyDozwolone(l)) return blad(stan, "dogrywkaBezBlokad", "Po ogłoszeniu ofert nie można blokować");
   if (stan.gracze[gracz].bloker !== "gotowy") return blad(stan, "blokerUzyty", "Twój Bloker jest już użyty");
   if (!Number.isInteger(cel) || cel < 0 || cel >= LICZBA_GRACZY) return blad(stan, "nieznanyGracz", "Nieznany gracz");
   if (cel === gracz) return blad(stan, "blokadaSiebie", "Nie możesz zablokować siebie");
@@ -312,7 +317,7 @@ function zakonczLicytacje(s, chwila, zdarzenia) {
       zdarzenia.push({ typ: "remis", gracze: remis, kwota: maks });
       s.wynik = {
         karty: l.karty, zwyciezca: null, cena: null, efekty: [], oferty: wazne,
-        remis, losowanie: false, dogrywka: { uczestnicy: remis, prog: maks }, koniec: chwila + CZAS_WYNIKU_MS,
+        remis, losowanie: false, losowani: null, dogrywka: { uczestnicy: remis, prog: maks }, koniec: chwila + CZAS_WYNIKU_MS,
       };
       return;
     }
@@ -330,7 +335,7 @@ function zakonczLicytacje(s, chwila, zdarzenia) {
       const losuj = generator([z0 ^ (s.runda * 97 + s.indeks), z1, z2, z3]);
       const gracz = l.uczestnicy[Math.floor(losuj() * l.uczestnicy.length)];
       zdarzenia.push({ typ: "losowanie", gracze: l.uczestnicy, zwyciezca: gracz });
-      rozlicz(s, l.karty, { gracz, kwota: l.prog }, chwila, zdarzenia, { losowanie: true });
+      rozlicz(s, l.karty, { gracz, kwota: l.prog }, chwila, zdarzenia, { losowani: l.uczestnicy });
     }
     return;
   }
@@ -366,7 +371,8 @@ function rozlicz(s, karty, wygrana, chwila, zdarzenia, dodatki) {
     efekty,
     oferty: dodatki.oferty ?? null,
     remis: null,
-    losowanie: dodatki.losowanie ?? false,
+    losowanie: Boolean(dodatki.losowani),
+    losowani: dodatki.losowani ?? null, // remisujący, między którymi rozstrzygnął los
     dogrywka: null,
     koniec: chwila + CZAS_WYNIKU_MS,
   };
@@ -470,6 +476,7 @@ function widokLicytacji(l, gracze, gracz, teraz) {
     // Zakryta karta rundy 3: tylko znacznik, bez LOT, nazwy i kategorii.
     karty: l.karty.map((lot, i) => (i === l.zakryta ? { zakryta: true } : publicznaKarta(lot))),
     blokady: l.blokady.map((b) => ({ kto: b.kto, kogo: b.kogo })),
+    blokadyDozwolone: blokadyDozwolone(l),
     czasMs: l.rodzaj === "ciemno" ? CZAS_OFERT_W_CIEMNO_MS : CZAS_LICYTACJI_MS, // pełne odliczanie
     pozostaloMs: Math.max(0, l.koniec - teraz),
   };
@@ -492,6 +499,20 @@ function widokLicytacji(l, gracze, gracz, teraz) {
     buforMs: n?.gracz === gracz ? 0 : buforMs(l, teraz), // tylko po cudzej ofercie
     ...(l.rodzaj === "dogrywka" ? { uczestnicy: l.uczestnicy, prog: l.prog } : {}),
   };
+}
+
+// Rozliczona licytacja. Wartości kart i różnica „wartość minus cena” (dla pary łącznie)
+// dopiero po partii: dane = scenariusz albo null, gdy partia jeszcze trwa.
+function widokHistorii(h, dane) {
+  if (!dane) return { ...h, karty: h.karty.map(publicznaKarta) };
+  const karty = h.karty.map((lot) => ({ ...publicznaKarta(lot), wartosc: wartoscKarty(dane, lot) }));
+  const roznica = h.zwyciezca === null ? null : karty.reduce((s, x) => s + x.wartosc, 0) - h.cena;
+  return { ...h, karty, roznica };
+}
+
+function wartoscKarty(dane, lot) {
+  const { kategoria, nr } = karta(lot);
+  return dane.wartosci[kategoria][nr - 1];
 }
 
 export function widokPartii(stan, gracz, teraz) {
@@ -519,7 +540,7 @@ export function widokPartii(stan, gracz, teraz) {
     wynikKoncowy: stan.koniecPartii ? stan.wynikKoncowy : null,
     // Po rundzie 3: wartości wszystkich 30 kart (bez informacji, które były odłożone).
     tabelaWartosci: stan.koniecPartii
-      ? KARTY.map((x) => ({ ...publicznaKarta(x.lot), wartosc: dane.wartosci[x.kategoria][x.nr - 1] }))
+      ? KARTY.map((x) => ({ ...publicznaKarta(x.lot), wartosc: wartoscKarty(dane, x.lot) }))
       : null,
     gracze: stan.gracze.map((g) => ({
       gotowka: g.gotowka,
@@ -540,8 +561,9 @@ export function widokPartii(stan, gracz, teraz) {
       oferty: w.oferty && w.oferty.map((o) => ({ gracz: o.gracz, kwota: o.kwota })),
       remis: w.remis,
       losowanie: w.losowanie,
+      losowani: w.losowani,
       pozostaloMs: Math.max(0, w.koniec - teraz),
     },
-    historia: stan.historia.map((h) => ({ ...h, karty: h.karty.map(publicznaKarta) })),
+    historia: stan.historia.map((h) => widokHistorii(h, stan.koniecPartii ? dane : null)),
   };
 }
