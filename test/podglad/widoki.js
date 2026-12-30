@@ -41,6 +41,7 @@ const rundaDruga = ({ para = ["inkowie 4", "slowianie 1"], gotowka = { A: 1200, 
   for (const [litera, kwota] of Object.entries(gotowka)) s.gracz(litera).gotowka = kwota;
   return s;
 };
+const DLUGIE = ["Maksymilian Kowalski", "AleksandraWiśniewska", "Bardzodługiepseudoni", "Ktoś Bardzo Znajomy"];
 const oferty = (kwoty) => {
   const s = rundaDruga();
   for (const [litera, kwota] of Object.entries(kwoty)) s.oferta(litera, kwota);
@@ -75,7 +76,7 @@ export const WIDOKI = {
   // Najdłuższe teksty: kwoty czterocyfrowe, pseudonimy na 20 znaków, najdłuższa nazwa karty.
   "runda-1-dlugie-teksty": () => widok(
     siodmaKarta({ gotowka: { A: 5_000, B: 5_000, C: 1_000, D: 1_000 }, karta: "inkowie 1" }).oferta("B", 1_250).mija(1_500),
-    { imiona: ["Konstancja Malinowsk", "Maksymilian Kowalski", "Bardzo Długi Pseudon", "WWWWWWWWWWWWWWWWWWWW"] },
+    { imiona: ["Konstancja Malinowsk", "Maksymilian Kowalski", "Bardzo Długi Pseudon", "AleksandraWiśniewska"] },
   ),
   "runda-1-duzo-kart": () => widok(siodmaKarta({
     kolekcja: { A: ["egipt 5", "egipt 2", "unikaty 2", "orient 3"], B: ["egipt 3", "slowianie 3", "slowianie 1", "orient 1", "unikaty 1", "polinezja 3", "inkowie 3"] },
@@ -135,5 +136,8 @@ export const WIDOKI = {
   "runda-2-dogrywka": () => poRemisie({ A: 450, B: 450, C: 300, D: 200 }),
   "runda-2-dogrywka-oferta": () => poRemisie({ A: 450, B: 450, C: 300, D: 200 }, (s) => s.oferta("A", 460).mija(2_000)),
   "runda-2-dogrywka-bez-ciebie": () => poRemisie({ A: 400, B: 450, C: 300, D: 450 }),
+  "runda-2-dlugie-imiona": () => widok(rundaDruga().oferta("A", 10).mija(6_000), { imiona: DLUGIE }),
+  "runda-2-dlugie-imiona-remis": () => widok(oferty({ A: 100, B: 450, C: 450, D: 450 }), { imiona: DLUGIE }),
+  "runda-2-dlugie-imiona-widz": () => widok(oferty({ A: 100, B: 450, C: 450, D: 450 }).mija(3_000), { imiona: DLUGIE }),
   "runda-2-losowanie": () => { const s = oferty({ A: 100, B: 450, C: 300, D: 450 }); return widok(s.mija(3_000).mija(10_000)); },
 };

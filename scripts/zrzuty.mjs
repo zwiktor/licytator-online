@@ -72,7 +72,7 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
   const nakladka = document.querySelector(".nakladka");
   const podNakladka = (e) => Boolean(nakladka) && !e.closest(".nakladka");
   const cenaWidoczna = Boolean(document.querySelector(".wynik-licytacji")); // w licytacji napis tylko dla czytnika
-  const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && prostokat(e).width > 0 && !przewijane(e) && !podNakladka(e)
+  const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && prostokat(e).width > 0 && !przewijane(e) && !podNakladka(e) && !e.matches(".tylko-czytnik")
     && (!e.closest(".strefa-cena") || cenaWidoczna));
   const zTekstem = widoczne.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
   // Panel może zasłonić to, co leży na stole (graczy, kartę, „i”), więc tych przycisków wtedy nie sprawdzamy.

@@ -49,7 +49,8 @@ function toast(text) {
 
 function send(msg) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ...msg, token }));
-  else if (!ekranLicytacji) toast("Brak połączenia z serwerem"); // nowy ekran sam pokazuje brak połączenia
+  else if (ekranLicytacji) ekranLicytacji.bezPolaczenia(); // także w pierwszych 1,5 s, zanim pojawi się okno
+  else toast("Brak połączenia z serwerem");
 }
 
 // ---------- Ekrany designu v1 ----------

@@ -79,6 +79,9 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   liniaCeny.setAttribute("aria-live", "polite");
   strefy.komunikat.append(komunikat);
   strefy.cena.append(liniaCeny);
+  const ogloszenie = el("div", "tylko-czytnik"); // wynik licytacji dla czytnika ekranu, raz
+  ogloszenie.setAttribute("role", "status");
+  ekran.append(ogloszenie);
 
   const przebicia = Object.fromEntries(PRZEBICIA.map((o) => {
     const krotko = el("span", "przebicie-o");
@@ -138,7 +141,10 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   const przerwaLinie = el("div", "przerwa-linie");
   const przerwaStart = el("div", "przerwa-start");
   const przerwa = el("div", "nakladka", el("div", "nakladka-panel", przerwaTytul, przerwaLinie, przerwaStart));
+  przerwaTytul.id = "przerwa-tytul";
+  przerwaTytul.tabIndex = -1;
   przerwa.setAttribute("role", "dialog");
+  przerwa.setAttribute("aria-labelledby", przerwaTytul.id);
 
   const rozlaczenieStan = el("div", "rozlaczenie-stan");
   const rozlaczenie = el("div", "rozlaczenie",
@@ -192,7 +198,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   function klawisz(e) {
     // Przytrzymany Enter nie klika kolejnych przycisków: nie zablokuje gracza ani nie potwierdzi oferty.
     if (e.repeat && e.key === "Enter" && e.target.closest?.(".uklad button")) e.preventDefault();
-    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !polaczony) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !polaczony || opis?.przerwa) return;
     if (!wybieram && oferta.klawisz(e)) return;
     if (e.target.matches?.("input[type=text]") && e.key !== "Escape") return; // pisanie kwoty to nie skróty
     const o = PRZEBICIA.find((x) => t(`klawisze.plus${x}`) === e.key);
@@ -243,9 +249,21 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     if (opis.przerwa) {
       ustawTekst(przerwaTytul, opis.przerwa.tytul);
       przerwaLinie.replaceChildren(...opis.przerwa.linie.map((l) => el("div", null, l)));
-      if (!przerwa.isConnected) ekran.append(przerwa);
-    } else przerwa.remove();
+      if (!przerwa.isConnected) {
+        ekran.append(przerwa);
+        ustawBezczynnosc();
+        przerwaTytul.focus({ preventScroll: true });
+      }
+    } else if (przerwa.isConnected) {
+      przerwa.remove();
+      ustawBezczynnosc();
+    }
     tykaj();
+  }
+
+  // Pod oknem „Brak połączenia” i pod komunikatem przed rundą nic nie da się wybrać, także z klawiatury.
+  function ustawBezczynnosc() {
+    for (const strefa of Object.values(strefy)) strefa.inert = !polaczony || przerwa.isConnected;
   }
 
   function rysujAkcje(nowaOferta) {
@@ -253,9 +271,10 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     ustawPolaGraczy();
     const trwa = Boolean(opis.akcja);
     // W czasie wyniku układ strefy akcji zostaje, tylko znika: stół nie skacze.
-    if (trwa) {
+    const klucz = `${stan.partia.runda}:${stan.partia.indeks}`;
+    if (!trwa) oferta.pokaz({ tryb: null }, klucz, false);
+    else {
       ekran.dataset.tryb = opis.akcja.tryb ?? "";
-      const klucz = `${stan.partia.runda}:${stan.partia.indeks}`;
       if (oferta.pokaz(opis.akcja, klucz, wybieram) && opis.akcja.tryb === "opis") pokazKomunikat(t("bloker.naTobieInfo"));
     }
     ekran.classList.toggle("potwierdzam", oferta.potwierdzam);
@@ -263,6 +282,8 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     strefy.glowna.classList.toggle("ukryta", !trwa);
     strefy.bloker.classList.toggle("ukryta", !trwa || !opis.bloker);
     if (!komunikat.classList.contains("wazny")) ustawTekst(komunikat, tekstInfo());
+    liniaCeny.setAttribute("aria-live", trwa ? "polite" : "off"); // odliczania po licytacji czytnik nie powtarza co sekundę
+    ustawTekst(ogloszenie, opis.wynik ? [opis.wynik.tytul, ...opis.wynik.linie].join(". ") : "");
     if (!trwa) return; // linię ceny z wynikiem i odliczaniem ustawia tykaj()
     ustawCene(opis.cena);
     if (nowaOferta) animuj(czas, "odnowiony");
@@ -386,7 +407,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     if (gracz.krotko !== gracz.imie) imie.dataset.krotko = gracz.krotko;
     const saldo = el("span", "plakietka-saldo", gracz.saldo);
     const wlasnieZablokowany = jest("blokada")?.kogo === gracz.miejsce;
-    const plakietka = el("div", `plakietka plakietka-${gracz.stan}${gracz.miejsce === stan.ty ? "" : " plakietka-cel"}${wlasnieZablokowany ? " drga" : ""}`, gracz.stan === "zablokowany" ? ikona("blokada") : null, imie, saldo);
+    const plakietka = el("div", `plakietka plakietka-${gracz.stan}${gracz.miejsce === stan.ty ? "" : " plakietka-cel"}${jest("dogrywka")?.gracze.includes(gracz.miejsce) ? " pulsuje" : ""}${wlasnieZablokowany ? " drga" : ""}`, gracz.stan === "zablokowany" ? ikona("blokada") : null, imie, saldo);
     plakietka.style.width = `${g.plakietka.szer / okno.k}px`;
     plakietka.title = gracz.imie;
     plakietka.dataset.gracz = gracz.miejsce;
@@ -463,11 +484,6 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     panel.style.width = `${g.wynik.szer / okno.k}px`;
     const elementy = [umiesc(el("div", "miejsce-wyniku", panel), { left: g.wynik.x, top: g.wynik.y })];
     const ruch = !spokojnie();
-    const los = jest("losowanie") && ruch ? MS_LOSOWANIE : 0;
-    if (los) {
-      panel.animate([{ opacity: 0 }, { opacity: 0 }], { duration: los });
-      losuj(jest("losowanie"));
-    }
     opis.karty.forEach((przedmiot, i) => {
       const skad = g.karty[i];
       const dokad = g.wynik.karty[i];
@@ -477,7 +493,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
         if (ruch && (jest("wygrana") || jest("wyszla") || jest("ujawnienie"))) {
           const powrot = `translate(${skad.x - x}px, ${skad.y - y}px) scale(${skad.skala / skala})`;
           karta.animate([{ transform: powrot }, { transform: "none" }], { duration: MS_LOT, easing: KRZYWA_LOTU })
-            .finished.then(() => jest("wygrana") && lecDoZwyciezcy(karta, g, dokad, 700 + los), () => {});
+            .finished.then(() => jest("wygrana") && lecDoZwyciezcy(karta, g, dokad, 700), () => {});
         }
         if (jest("wyszla")) karta.classList.add("wychodzi");
         elementy.push(karta);
@@ -485,7 +501,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
         // Nie ma miejsca na kartę obok wyniku, więc leci do zwycięzcy.
         const karta = polozKarte(przedmiot, skad, "karta-mala");
         karta.style.zIndex = 3;
-        lecDoZwyciezcy(karta, g, skad, los);
+        lecDoZwyciezcy(karta, g, skad, 0);
         elementy.push(karta);
       }
     });
@@ -493,17 +509,16 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   }
 
   // Losowanie po dogrywce bez przebicia: obwódka krąży między remisującymi i staje na zwycięzcy.
-  function losuj({ gracze, zwyciezca }) {
-    zegaryLosowania.forEach(clearTimeout);
+  // Dopiero potem (dalej) rysuje się wynik, więc nic nie zdradza zwycięzcy wcześniej.
+  function losuj({ gracze, zwyciezca }, dalej) {
     const KROKI = 9;
     const n = gracze.length;
     ekran.classList.add("losuje");
     zegaryLosowania = Array.from({ length: KROKI + 1 }, (_, i) => setTimeout(() => {
-      const koniec = i === KROKI;
-      const kto = koniec ? null : gracze[(gracze.indexOf(zwyciezca) + (KROKI - 1 - i) * (n - 1)) % n];
+      if (i === KROKI) return dalej();
+      const kto = gracze[(gracze.indexOf(zwyciezca) + (KROKI - 1 - i) * (n - 1)) % n];
       for (const p of scena.querySelectorAll(".plakietka")) p.classList.toggle("wylosowany", Number(p.dataset.gracz) === kto);
-      if (koniec) ekran.classList.remove("losuje");
-      graj(koniec ? "wygrana" : "losowanie");
+      graj("losowanie");
     }, (i / KROKI) ** 1.6 * MS_LOSOWANIE));
   }
 
@@ -583,39 +598,55 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   }
   const ustawTekst = (e, tekst) => { if (e.textContent !== tekst) e.textContent = tekst; };
 
+  function przyjmij(nowy) {
+    const zdarzenia = polaczony && stan ? nowy.zdarzenia ?? [] : [];
+    const poprzednia = stan?.partia.licytacja?.najwyzsza;
+    const przebicie = zdarzenia.find((z) => z.typ === "oferta");
+    if (przebicie && poprzednia && poprzednia.gracz !== przebicie.gracz) {
+      zanika = { miejsce: poprzednia.gracz, tekst: t("wspolne.kwota", { kwota: poprzednia.kwota }), do: performance.now() + MS_ZANIK_DYMKA };
+    } else if (!nowy.partia.licytacja) zanika = null;
+    poprzedni = stan;
+    stan = nowy;
+    odebrany = performance.now();
+    czekam = 0;
+    const para = `${stan.partia.runda}:${stan.partia.indeks}`;
+    if (stan.partia.wynik?.oferty) ujawnione = { para, oferty: stan.partia.wynik.oferty };
+    opis = opiszStol(stan, t, { oferty: ujawnione?.para === para ? ujawnione.oferty : null });
+    const nowaKarta = poprzedni?.partia.runda !== stan.partia.runda || poprzedni?.partia.indeks !== stan.partia.indeks;
+    if (!opis.akcja) panele.zamknij();
+    else if (nowaKarta) panele.nowaKarta(opis.karty[0].kategoria);
+    // Koniec licytacji (także gdy od razu weszła następna karta), blokada na Tobie albo Bloker użyty.
+    if (!opis.bloker?.cele?.length || nowaKarta) zakonczWybor();
+    ostatnieZdarzenia = zdarzenia;
+    rysuj(zdarzenia);
+    panele.odswiez();
+    const dzwiek = dzwiekZdarzen(zdarzenia, stan.ty);
+    if (dzwiek) graj(dzwiek);
+    if (zdarzenia.some((z) => z.typ === "premia-inkow" && z.gracz === stan.ty)) setTimeout(graj, 500, "wgore");
+    const blokada = zdarzenia.find((z) => z.typ === "blokada");
+    const prowadzi = stan.partia.licytacja?.najwyzsza?.gracz;
+    if (blokada && blokada.kogo === prowadzi) pokazKomunikat(t(okno?.uklad === "poziom" ? "bloker.ofertaWaznaKrotko" : "bloker.ofertaWMocy", { imie: stan.miejsca[blokada.kogo].pseudonim }));
+  }
+
   uklad.start();
 
   return {
     // Nowy stan z serwera. Zdarzenia (animacje) tylko na żywo: po powrocie połączenia rysuje się stan końcowy.
     pokaz(nowy) {
-      const zdarzenia = polaczony && stan ? nowy.zdarzenia ?? [] : [];
-      const poprzednia = stan?.partia.licytacja?.najwyzsza;
-      const przebicie = zdarzenia.find((z) => z.typ === "oferta");
-      if (przebicie && poprzednia && poprzednia.gracz !== przebicie.gracz) {
-        zanika = { miejsce: poprzednia.gracz, tekst: t("wspolne.kwota", { kwota: poprzednia.kwota }), do: performance.now() + MS_ZANIK_DYMKA };
-      } else if (!nowy.partia.licytacja) zanika = null;
-      poprzedni = stan;
-      stan = nowy;
-      odebrany = performance.now();
-      czekam = 0;
-      const para = `${stan.partia.runda}:${stan.partia.indeks}`;
-      if (stan.partia.wynik?.oferty) ujawnione = { para, oferty: stan.partia.wynik.oferty };
-      opis = opiszStol(stan, t, { oferty: ujawnione?.para === para ? ujawnione.oferty : null });
-      const nowaKarta = poprzedni?.partia.runda !== stan.partia.runda || poprzedni?.partia.indeks !== stan.partia.indeks;
-      if (!opis.akcja) panele.zamknij();
-      else if (nowaKarta) panele.nowaKarta(opis.karty[0].kategoria);
-      // Koniec licytacji (także gdy od razu weszła następna karta), blokada na Tobie albo Bloker użyty.
-      if (!opis.bloker?.cele?.length || nowaKarta) zakonczWybor();
-      ostatnieZdarzenia = zdarzenia;
-      rysuj(zdarzenia);
-      panele.odswiez();
-      const dzwiek = dzwiekZdarzen(zdarzenia, stan.ty);
-      if (dzwiek) graj(dzwiek);
-      if (zdarzenia.some((z) => z.typ === "premia-inkow" && z.gracz === stan.ty)) setTimeout(graj, 500, "wgore");
-      const blokada = zdarzenia.find((z) => z.typ === "blokada");
-      const prowadzi = stan.partia.licytacja?.najwyzsza?.gracz;
-      if (blokada && blokada.kogo === prowadzi) pokazKomunikat(t(okno?.uklad === "poziom" ? "bloker.ofertaWaznaKrotko" : "bloker.ofertaWMocy", { imie: stan.miejsca[blokada.kogo].pseudonim }));
+      zegaryLosowania.forEach(clearTimeout); // nowszy stan przerywa krążenie
+      ekran.classList.remove("losuje");
+      const los = polaczony && stan && nowy.zdarzenia?.find((z) => z.typ === "losowanie");
+      if (!los || spokojnie()) return przyjmij(nowy);
+      const od = performance.now();
+      cancelAnimationFrame(klatka);
+      losuj(los, () => {
+        ekran.classList.remove("losuje");
+        const { wynik } = nowy.partia;
+        const pozostaloMs = Math.max(0, wynik.pozostaloMs - (performance.now() - od));
+        przyjmij({ ...nowy, partia: { ...nowy.partia, wynik: { ...wynik, pozostaloMs } } });
+      });
     },
+    bezPolaczenia: () => pokazKomunikat(t("polaczenie.brak")),
     blad(wiadomosc) {
       czekam = 0;
       blokadaWyslana = 0;
@@ -629,8 +660,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       if (jest === polaczony) return;
       polaczony = jest;
       ekran.classList.toggle("rozlaczony", !jest);
-      // Pod oknem „Brak połączenia” nic nie da się wybrać, także z klawiatury.
-      for (const strefa of Object.values(strefy)) strefa.inert = !jest;
+      ustawBezczynnosc();
       panele.wstrzymaj(!jest);
       clearInterval(zegarRozlaczenia);
       if (jest) {

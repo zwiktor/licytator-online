@@ -118,9 +118,9 @@ Te decyzje są nowsze niż mockup:
 
 ## Decyzje z kroku 6 (30.12.2026)
 
-- **Dogrywka i odsłonięcie:** kwoty przegranych zostają w dymkach także w dogrywce. Pamięta je klient; po odświeżeniu strony panel widza mówi tylko „Twoja oferta nie weszła do dogrywki”.
+- **Dogrywka i odsłonięcie:** kwoty przegranych zostają w dymkach do pierwszego przebicia w dogrywce, potem dymek ma tylko prowadzący. Pamięta je klient; po odświeżeniu strony panel widza mówi tylko „Twoja oferta nie weszła do dogrywki”.
 - **Para kart:** bez przycisku „i” (jak w mockupie); efekty są w „Gra i ustawienia”. W poziomie tytuł rundy stoi pod przyciskami, a wynik nie pokazuje małych kart (lecą od razu do zwycięzcy).
 - **Niski telefon w pionie (< 436 px stołu):** poza dogrywką mówi sama szara postać, bez znacznika.
-- **Enter** w polu kwoty tylko pyta „Oferta jest ostateczna”; składa dopiero drugi Enter albo „Tak, złóż”. Przytrzymany Enter nic nie składa.
+- **Enter** w polu kwoty tylko pyta „Oferta jest ostateczna”; składa dopiero drugi Enter albo „Tak, złóż”. Przytrzymany Enter i podwójne dotknięcie nic nie składają („Tak, złóż” działa po 450 ms).
 - **„Skróty”** na stole testowym: w poziomie w prawym górnym rogu.
 

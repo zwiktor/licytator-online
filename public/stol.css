@@ -140,7 +140,7 @@
 
 .miejsce-wyniku { width: 0; height: 0; display: flex; align-items: center; justify-content: center; z-index: var(--warstwa-dymki); }
 [data-uklad="poziom"] .miejsce-wyniku { align-items: flex-end; }
-.panel-wyniku {
+.panel-wyniku { overflow-wrap: anywhere;
   flex: none;
   zoom: var(--k, 1);
   padding: 12px;
@@ -287,11 +287,13 @@
   .plakietka.drga { animation: drganie 350ms var(--ruch-krzywe-zwykla); }
   .plakietka.drga .ikona { animation: wskakiwanie var(--ruch-msPrzebicie) var(--ruch-krzywe-sprezyna); }
   .postac.szarzeje { animation: szarzenie 350ms var(--ruch-krzywe-zwykla); }
+  .plakietka.pulsuje { animation: pulsowanie 500ms 2 var(--ruch-krzywe-zwykla); }
   .status-gracza.zjezdza { animation: zjazd 350ms var(--ruch-krzywe-wejscie); }
   .strefa-przebicia .przycisk:active:not(:disabled) { transform: translateY(2px); }
 }
 @keyframes wejscie-karty { from { transform: perspective(900px) rotateY(80deg); opacity: 0; } }
 @keyframes unoszenie { 0% { transform: translateY(0); opacity: 0; } 15%, 70% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
+@keyframes pulsowanie { 50% { transform: scale(1.07); box-shadow: 0 0 0 6px var(--kolor-akcent-zloto); } }
 @keyframes drganie { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 @keyframes szarzenie { from { filter: none; opacity: 1; } }
 @keyframes zjazd { from { transform: translateY(-12px); opacity: 0; } }
@@ -304,9 +306,9 @@
 /* ---------- Dymki rundy 2 i losowanie ---------- */
 .dymek-zlozona { background: var(--kolor-obrys); color: var(--kolor-tekst-naStole); }
 .dymek-mysli { background: var(--kolor-przycisk-nieaktywny); color: var(--kolor-przycisk-nieaktywnyTekst); font-weight: 700; }
-.losuje .plakietka { background: var(--kolor-panel); }
 .plakietka.wylosowany { background: var(--kolor-akcent-zloto) !important; outline: 3px solid var(--kolor-akcent-zloto); }
-.losuje :is(.status-gracza, .strefa-cena) { visibility: hidden; }
+.losuje :is(.strefa-przebicia, .strefa-bloker, .strefa-komunikat) { visibility: hidden; }
+.tylko-czytnik { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---------- Strefa akcji rundy 2 ---------- */
 .uklad:is([data-tryb="ciemno"], [data-tryb="zlozona"], [data-tryb="opis"], [data-tryb="widz"]) { --kolumna: 200px; }
@@ -336,9 +338,10 @@
 .ramka-kwoty:focus-within { outline: var(--fokus-obrys) solid var(--fokus-kolorNaStole); outline-offset: var(--fokus-odsuniecie); }
 .ramka-kwoty.ostateczna, .oferta-zlozona { border-color: var(--kolor-akcent-zloto); }
 .oferta-rzad .zmiana-50 { font-weight: 900; font-size: 20px; }
-.oferta-opis { display: grid; gap: var(--odstep-s); }
+.oferta-opis { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--odstep-s); overflow-wrap: anywhere; }
 .oferta-zlozona { min-height: 44px; display: grid; place-items: center; border: 3px solid var(--kolor-akcent-zloto); border-radius: var(--rozmiar-promien-przycisk); background: var(--kolor-chip); color: var(--kolor-tekst-naPanelu); font-weight: 800; font-size: var(--typografia-kwotaPola-px); }
 .oferta-zdanie { color: var(--kolor-tekst-pomocniczy); font-size: var(--typografia-etykieta-px); font-weight: 800; line-height: 1.3; }
+[data-uklad="pion"] .oferta-opis { gap: 4px; }
 [data-uklad="16x9"] .oferta-zdanie { text-align: center; padding: 3px 8px; border-radius: 10px; background: var(--kolor-obrys); }
 .widz { padding: 12px; border: 2px solid var(--kolor-tekst-przygaszony); border-radius: 12px; background: var(--kolor-przycisk-plus50-tlo); text-align: center; font-size: var(--typografia-etykieta-px); font-weight: 800; }
 [data-uklad="pion"] .widz { padding: 6px 12px; }

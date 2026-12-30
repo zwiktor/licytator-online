@@ -109,7 +109,7 @@ function pion(szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, para = fal
   const obokKarty = para ? (szer - 24) / 280 : (szer / 2 - TY_X - 50 * k) / 68;
   const wolne = wys - stale; // 254 = postać 64 + karta 190
   // Para na niskim ekranie: najpierw maleją postacie, bo nazwy na dwóch wąskich kartach muszą zostać czytelne.
-  const s = Math.min(Math.max(wolne / 254 < 0.75 && para ? 0.5 : wolne / 254, para ? 0.5 : 0.6), SKALA_MAKS, obokKarty);
+  const s = Math.min(Math.max(wolne / 254 < 0.75 && para ? (wolne < 160 ? 0.35 : 0.5) : wolne / 254, para ? 0.35 : 0.6), SKALA_MAKS, obokKarty);
   const sKarty = para ? Math.min(Math.max((wolne - 64 * s) / 190, 0.6), obokKarty) : s;
 
   const x = (v) => (v * szer) / 374; // kolumny na całą szerokość
