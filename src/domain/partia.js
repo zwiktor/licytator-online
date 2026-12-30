@@ -18,7 +18,7 @@ import { wynikPartii } from "./punktacja.js";
 import { KARTY, karta } from "./dane/karty.js";
 import { SCENARIUSZE } from "./dane/scenariusze.js";
 import {
-  GOTOWKA_STARTOWA, DOPLATA, CENA_WYWOLAWCZA, MIN_PODBICIE, KROK_KWOTY,
+  GOTOWKA_STARTOWA, DOPLATA, MIN_OFERTA, MIN_PODBICIE, KROK_KWOTY, PRZEBICIA, DOMYSLNE_PRZEBICIE,
   CZAS_PRZYGOTOWANIA_MS, CZAS_PRZERWY_MS, CZAS_LICYTACJI_MS, CZAS_OFERT_W_CIEMNO_MS, CZAS_WYNIKU_MS,
   LICZBA_ODLOZONYCH, KART_W_RUNDZIE, PREMIA_INKOW, STRATA_ORIENTU,
 } from "./dane/zasady.js";
@@ -135,7 +135,7 @@ export function akcjaPartii(stan, gracz, akcja, teraz) {
   if (stan.koniecPartii) return blad(stan, "Partia się skończyła");
   switch (akcja?.typ) {
     case "oferta": return oferta(stan, gracz, akcja.kwota, teraz);
-    case "przebij": return przebij(stan, gracz, akcja.nad ?? null, teraz);
+    case "przebij": return przebij(stan, gracz, akcja.nad ?? null, akcja.podbicie ?? DOMYSLNE_PRZEBICIE, teraz);
     case "gotowy": return gotowy(stan, gracz, teraz);
     case "blokuj": return blokuj(stan, gracz, akcja.cel, teraz);
     case "pokaz-wiedze": return pokazWiedze(stan, gracz, akcja.karta, akcja.komu);
@@ -145,7 +145,7 @@ export function akcjaPartii(stan, gracz, akcja, teraz) {
 
 function sprawdzKwote(stan, gracz, kwota) {
   if (!Number.isInteger(kwota) || kwota % KROK_KWOTY !== 0) return `Kwota musi być wielokrotnością ${KROK_KWOTY}`;
-  if (kwota < CENA_WYWOLAWCZA) return `Najniższa oferta to ${CENA_WYWOLAWCZA}`;
+  if (kwota < MIN_OFERTA) return `Najniższa oferta to ${MIN_OFERTA}`;
   if (kwota > stan.gracze[gracz].gotowka) return "Nie masz tyle gotówki";
   return null;
 }
@@ -178,17 +178,18 @@ function oferta(stan, gracz, kwota, teraz) {
   return { stan: nowy, blad: null, zdarzenia: [{ typ: "oferta", gracz, kwota }] };
 }
 
-// Przycisk „Przebij”: +50 od najwyższej oferty (pierwsza oferta 50, w dogrywce kwota
-// remisowa + 50). „nad” to najwyższa oferta, którą widział gracz: gdy ktoś był szybszy,
-// oferta jest odrzucana, żeby nikt nie przebił niechcący o 100.
-function przebij(stan, gracz, nad, teraz) {
+// Przyciski przebicia +10 / +20 / +50: kwota = najwyższa oferta + przebicie (pierwsza oferta
+// to samo przebicie, w dogrywce kwota remisowa + przebicie). „nad” to najwyższa oferta, którą
+// widział gracz: gdy ktoś był szybszy, oferta jest odrzucana, żeby nikt nie przebił niechcący.
+function przebij(stan, gracz, nad, podbicie, teraz) {
   const l = stan.licytacja;
   if (!trwa(stan, teraz)) return blad(stan, "Teraz nie trwa licytacja");
   if (l.rodzaj === "ciemno") return blad(stan, "W ofertach w ciemno wpisz kwotę");
+  if (!PRZEBICIA.includes(podbicie)) return blad(stan, `Przebicie może wynosić ${PRZEBICIA.join(", ")} zł`);
   const aktualna = cena(l);
   if (nad !== aktualna) return blad(stan, "Ktoś Cię uprzedził");
-  const kwota = aktualna !== null ? aktualna + MIN_PODBICIE : l.rodzaj === "dogrywka" ? l.prog + MIN_PODBICIE : CENA_WYWOLAWCZA;
-  return oferta(stan, gracz, kwota, teraz);
+  const podstawa = aktualna !== null ? aktualna : l.rodzaj === "dogrywka" ? l.prog : 0;
+  return oferta(stan, gracz, podstawa + podbicie, teraz);
 }
 
 // Przygotowanie: gracz zgłasza gotowość; gdy gotowi są wszyscy, gra rusza od razu.
@@ -201,14 +202,14 @@ function gotowy(stan, gracz, teraz) {
   return { stan: nowy, blad: null, zdarzenia: [{ typ: "gotowy", gracz }] };
 }
 
-// Runda 2: gdy ofertę złożyli wszyscy, którzy mogą (niezablokowani, z co najmniej 50),
+// Runda 2: gdy ofertę złożyli wszyscy, którzy mogą (niezablokowani, z co najmniej MIN_OFERTA),
 // zbieranie kończy się od razu.
 function kompletOfert(s, teraz) {
   const l = s.licytacja;
   if (l?.rodzaj !== "ciemno") return;
   const wykluczeni = zablokowani(l);
   const zlozyli = new Set(l.oferty.map((o) => o.gracz));
-  const czekamy = s.gracze.some((g, i) => !wykluczeni.has(i) && g.gotowka >= CENA_WYWOLAWCZA && !zlozyli.has(i));
+  const czekamy = s.gracze.some((g, i) => !wykluczeni.has(i) && g.gotowka >= MIN_OFERTA && !zlozyli.has(i));
   if (!czekamy) l.koniec = Math.min(l.koniec, teraz);
 }
 
