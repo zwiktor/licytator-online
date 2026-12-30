@@ -175,3 +175,14 @@
   [data-uklad="pion"].ekran-konca .pelny-tresc { gap: 8px; }
   [data-uklad="pion"] .mecz-gracz .postac { width: 56px; height: 55px; }
 }
+
+/* ---------- Ruch: tylko za pierwszym razem ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .pierwszy .tab-wynik .wiersz.zloty, .pierwszy .kon-mecz > :first-child, .pierwszy .mecz-gracz.zloty .mecz-wygrane { animation: wyskok 320ms 200ms var(--ruch-krzywe-sprezyna) backwards; }
+  .pierwszy :is(.tab-mecz .wiersz, .mecz-partie > div) { animation: wiersz-wchodzi 260ms var(--ruch-krzywe-wejscie) backwards; }
+  .pierwszy :is(.tab-mecz .wiersz, .mecz-partie > div):nth-child(2) { animation-delay: 250ms; }
+  .pierwszy :is(.tab-mecz .wiersz, .mecz-partie > div):nth-child(3) { animation-delay: 500ms; }
+  .pierwszy :is(.tab-mecz .wiersz, .mecz-partie > div):nth-child(n + 4) { animation-delay: 750ms; }
+}
+@keyframes wyskok { from { transform: scale(0.94); opacity: 0; } 70% { transform: scale(1.02); } }
+@keyframes wiersz-wchodzi { from { transform: translateY(10px); opacity: 0; } }

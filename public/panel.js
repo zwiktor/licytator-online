@@ -1,6 +1,7 @@
 // Panele przy stole: Wiedza, efekt kategorii, karty gracza, „Gra i ustawienia”, skróty testowe.
 // Rysuje opis z panel-model.js. Niemodalne: licytacja działa dalej (docs/design/implementacja.md §5).
 
+import { wyprobuj } from "./dzwiek.js";
 import { el, ikona, przycisk } from "./elementy.js";
 import { opiszPanel } from "./panel-model.js";
 import { wlaczone, zapiszUstawienie } from "./ustawienia.js";
@@ -144,6 +145,9 @@ export function przelacznik(nazwa, napis) {
   const pole = el("input");
   pole.type = "checkbox";
   pole.checked = wlaczone(nazwa);
-  pole.onchange = () => zapiszUstawienie(nazwa, pole.checked);
+  pole.onchange = () => {
+    zapiszUstawienie(nazwa, pole.checked);
+    if (pole.checked) wyprobuj(nazwa);
+  };
   return el("label", "przelacznik", pole, napis);
 }

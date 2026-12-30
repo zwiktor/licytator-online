@@ -1,6 +1,7 @@
 // Licytator online – klient. Cienki: wysyła akcje i pokazuje ekran pasujący do stanu z serwera.
 
 import { utworzKoniec } from "/koniec.js";
+import { graj } from "/dzwiek.js";
 import { utworzLobby } from "/lobby.js";
 import { wybierzMiejsce } from "/lobby-model.js";
 import { utworzRozlaczenie, zamknijOkna, zastosujRozmiar } from "/okno.js";
@@ -198,6 +199,7 @@ function polaczPonownie(poprzednie) {
 function polaczenie(jest) {
   if (ekran?.nazwa === "licytacja") return ekran.api.polaczenie(jest);
   if (jest) {
+    if (rozlaczenie) graj("wlasne"); // powrót połączenia, tak jak przy stole
     rozlaczenie?.ukryj();
     rozlaczenie = null;
   } else if (!ekran || (ekran.nazwa === "start" && (siadam || !stan))) bladStartu("polaczenie"); // stół się nie otworzył
