@@ -4,7 +4,7 @@ Uzupełnienie `komponenty.md` i `ekrany.md` o to, czego mockup (sztywne plansze 
 
 ## 1. Responsywność
 
-**Model:** klient buduje układ w CSS (flex/grid), **nie skaluje całej planszy**. Mockup podaje kolejność, proporcje i odstępy; minima z `tokeny.json` (tekst 16/14 px, cel 44 px, odstęp 8 px) obowiązują zawsze. Jako jeden blok skaluje się tylko **stół** (obrus, karta/karty, postacie, dymki): `transform: scale(s)` w dostępnej przestrzeni, `s = min(szer/W, wys/H)` dla bazy stołu danego układu, s ≤ 1,5. Plakietki, kafelki i strefa akcji mają stałe rozmiary px z tokenów.
+**Model:** klient buduje układ w CSS (flex/grid), **nie skaluje całej planszy**. Mockup podaje kolejność, proporcje i odstępy; minima z `tokeny.json` (tekst 16/14 px, cel 44 px, odstęp 8 px) obowiązują zawsze. Jako jeden blok skaluje się tylko **stół** (obrus, karta/karty, postacie, dymki): `transform: scale(s)` w dostępnej przestrzeni, `s = min(szer/W, wys/H)` dla bazy stołu danego układu, s ≤ 1,5. Plakietki, kafelki i strefa akcji mają stałe rozmiary px z tokenów. **Powiększenie z ekranem (decyzja Wiktora 30.12.2026):** w oknie większym niż wzorcowe (960×540, 844×390, 390×844) napisy, plakietki i przyciski też rosną, do 1,5 raza (`uklad.js → powiekszenie`); w mniejszym nie maleją.
 
 **Wybór układu** (sprawdzany przy `resize` i `orientationchange`, okno viewport, nie ekran):
 
@@ -14,7 +14,7 @@ Uzupełnienie `komponenty.md` i `ekrany.md` o to, czego mockup (sztywne plansze 
 | szerokość ≥ wysokość i wysokość < 500 px | **poziom** (telefon) |
 | pozostałe | **16:9** (komputer, tablet; przy 4:3 dodatkowa wysokość idzie na stół, strefy zostają w rogach) |
 
-**Pion:** trzy strefy w kolumnie: pasek górny (koło, tytuł) – stół (`flex: 1`) – strefa akcji (stała: linia ceny, pasek czasu, rząd przebić, rząd Blokera; w mockupie 156 px plus dolny bezpieczny obszar). Wysokość to `100dvh`, nie 844. Gdy na stół zostaje < 380 px (przeglądarka z paskiem adresu, np. 360×640): kafelki przeciwników chowają się (widać je po dotknięciu gracza), dymek zostaje. Poniżej 560 px wysokości w pionie: komunikat „Obróć telefon” nie jest pokazywany – zamiast tego strefa akcji zostaje, stół s ≥ 0,6.
+**Pion:** trzy strefy w kolumnie: pasek górny (koło, tytuł) – stół (`flex: 1`) – strefa akcji (stała: linia ceny, pasek czasu, rząd przebić, rząd Blokera; w mockupie 156 px plus dolny bezpieczny obszar). Wysokość to `100dvh`, nie 844. Gdy na stół zostaje < 436 px (przeglądarka z paskiem adresu, np. 360×640): kafelki przeciwników chowają się (widać je po dotknięciu gracza), dymek zostaje. Poniżej 560 px wysokości w pionie: komunikat „Obróć telefon” nie jest pokazywany – zamiast tego strefa akcji zostaje, stół s ≥ 0,6.
 **Poziom:** kolumna akcji z prawej (szer. 132 px + margines), reszta to stół. Wysokość < 360 px: tytuł i koło w jednym wierszu 44 px.
 **16:9:** strefy w rogach jak w mockupie (tytuł/koło/Wiedza lewy górny, timer prawy górny, akcje prawy dolny, Bloker lewy dolny), stół wyśrodkowany.
 

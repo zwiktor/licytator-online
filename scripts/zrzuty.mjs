@@ -52,25 +52,41 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
     prawo: innerWidth - (obszar.prawo ?? 0) - MARGINES, dol: innerHeight - (obszar.dol ?? 0) - MARGINES,
   };
   const opis = (e) => `„${(e.getAttribute("aria-label") ?? e.textContent).trim() || e.className}”`;
-  const prostokat = (e) => e.getBoundingClientRect();
+  // Tekst ucięty wielokropkiem kończy się tam, gdzie ucina go rodzic.
+  const prostokat = (e) => {
+    const ucina = e.parentElement && getComputedStyle(e).display === "inline" && getComputedStyle(e.parentElement).textOverflow === "ellipsis" ? e.parentElement : e;
+    return ucina.getBoundingClientRect();
+  };
   const poza = (r) => r.left < granice.lewo - E || r.top < granice.gora - E || r.right > granice.prawo + E || r.bottom > granice.dol + E;
 
+  // Treść wysunięta poza przewijany panel jest dostępna po przewinięciu.
+  const przewijane = (e) => {
+    const okno = e.closest(".panel-tresc");
+    return okno && okno !== e && (prostokat(e).bottom > prostokat(okno).bottom + 1 || prostokat(e).top < prostokat(okno).top - 1);
+  };
+  // Okno „Brak połączenia” zasłania wszystko celowo.
+  const rozlaczony = document.querySelector(".rozlaczenie");
   // Treść: elementy z własnym tekstem, przyciski i wszystko na stole.
-  const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility() && prostokat(e).width > 0);
+  const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility({ visibilityProperty: true }) && prostokat(e).width > 0 && !przewijane(e));
   const zTekstem = widoczne.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
   const przyciski = widoczne.filter((e) => e.matches("button, a, input, select, textarea"));
-  const tresc = new Set([...zTekstem, ...przyciski, ...document.querySelectorAll(".stol-blok > *")]);
+  const tresc = new Set([...zTekstem, ...przyciski, ...document.querySelectorAll(".plakietka, .dymek, .kafelek, .karta-stolu svg, .panel-wyniku, .panel")]);
   for (const e of tresc) if (poza(prostokat(e))) problemy.push(`${opis(e)} wychodzi poza bezpieczny obszar`);
 
   for (const e of zTekstem) {
-    if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline") problemy.push(`${opis(e)} nie mieści tekstu`);
-    if (parseFloat(getComputedStyle(e).fontSize) < 14) problemy.push(`${opis(e)} ma tekst poniżej 14 px`);
+    if (!e.ownerSVGElement && !e.matches(".dymek") && e.scrollWidth > e.clientWidth + 1 && !["inline", "contents"].includes(getComputedStyle(e).display) && getComputedStyle(e).textOverflow !== "ellipsis") problemy.push(`${opis(e)} nie mieści tekstu`);
+    // Pismo na ekranie: SVG karty skaluje się przez viewBox, strefy przez zoom.
+    if (e.closest(".karta-mala")) continue; // lecąca karta przy wyniku: nazwa jest obok w panelu
+    const skala = e.ownerSVGElement ? e.getScreenCTM().a : e.currentCSSZoom ?? 1;
+    if (parseFloat(getComputedStyle(e).fontSize) * (e.ownerSVGElement ? skala : 1) < 13.9) problemy.push(`${opis(e)} ma tekst poniżej 14 px`);
   }
+  const strefaKomunikatu = document.querySelector(".strefa-komunikat");
+  if (strefaKomunikatu.scrollHeight > strefaKomunikatu.clientHeight + 1) problemy.push("komunikat się nie mieści");
   przyciski.forEach((a, i) => {
     const r = prostokat(a);
     if (r.width < CEL_MIN - E || r.height < CEL_MIN - E) problemy.push(`${opis(a)} ma ${Math.round(r.width)}×${Math.round(r.height)}, minimum ${CEL_MIN}×${CEL_MIN}`);
     // Na wierzchu: dotknięcie środka i rogów trafia w ten przycisk.
-    for (const [x, y] of [[0.5, 0.5], [0.1, 0.2], [0.9, 0.8]]) {
+    if (!rozlaczony) for (const [x, y] of [[0.5, 0.5], [0.1, 0.2], [0.9, 0.8]]) {
       const trafiony = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
       if (!a.contains(trafiony)) { problemy.push(`${opis(a)} jest zasłonięty`); break; }
     }
@@ -81,8 +97,16 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
     }
   });
   // Napisy stref nie nachodzą na przyciski ani na kartę.
-  const przeszkody = [...przyciski, ...document.querySelectorAll(".miejsce-karty")];
-  for (const e of [...zTekstem, ...przyciski]) {
+  // Panel (Wiedza, wybór celu) może zasłonić stół, ale nigdy ceny, czasu, przebić i Blokera.
+  const panel = document.querySelector(".panel");
+  const strefy = zTekstem.filter((e) => e.closest(".strefa-cena, .strefa-czas, .strefa-przebicia, .strefa-bloker, .strefa-naglowek"));
+  if (panel) for (const e of strefy) {
+    const r = prostokat(e), q = prostokat(panel);
+    if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) problemy.push(`panel zasłania ${opis(e)}`);
+  }
+  const pozaPanelem = (e) => !e.closest(".panel, .rozlaczenie");
+  const przeszkody = [...przyciski, ...document.querySelectorAll(".karta-stolu svg, .panel-wyniku, .plakietka, .dymek, .kafelek, .status-gracza")].filter(pozaPanelem);
+  for (const e of new Set([...zTekstem, ...przeszkody].filter(pozaPanelem))) {
     const r = prostokat(e);
     for (const p of przeszkody) {
       if (p === e || p.contains(e) || e.contains(p)) continue;

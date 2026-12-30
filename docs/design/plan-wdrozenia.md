@@ -4,7 +4,7 @@ Każdy krok = jedna gałąź = jeden PR (zasady z `CLAUDE.md`: scenariusze → b
 
 ## Decyzje dla całego planu
 
-- **Klient przebudowywany stopniowo**, ekran po ekranie: nowe moduły w `public/` (`ukladu.js`, `stol.js`, `panele.js`…), stary kod usuwany razem z ekranem, który zastępują. `pokazanaWiedza` znika z klienta w kroku 0a razem z serwerem.
+- **Klient przebudowywany stopniowo**, ekran po ekranie: nowe moduły w `public/` (`uklad.js`, `stol.js`, `panel.js`…), stary kod usuwany razem z ekranem, który zastępują. `pokazanaWiedza` znika z klienta w kroku 0a razem z serwerem.
 - **Czcionki:** pakiety `@fontsource/fraunces` i `@fontsource/nunito-sans` (devDependencies); `npm run tokeny` kopiuje potrzebne woff2 (latin, latin-ext, wagi z `tokeny.json`) do `public/fonts`.
 - **Zmienne CSS:** ścieżka w `tokeny.json` złączona myślnikami: `kolor.stol` → `--kolor-stol`, `kolor.kategoria.egipt.ciemny` → `--kolor-kategoria-egipt-ciemny`; tablice z indeksem (`--postac-ubranie-0`). Klucze z `$` pomijane.
 - **Podgląd stanów do zrzutów:** `public/podglad.html?widok=<nazwa>` ładuje widok gracza z `test/podglad/widoki.js` (stany budowane domeną, więc zawsze z aktualnym kształtem; podaje je `npm run zrzuty`) i rysuje go tym samym kodem co gra; zdarzenia z pliku odtwarza na żądanie. Każdy ekran z `ekrany.md` ma tam swój wpis. `npm run zrzuty` (Playwright jako devDependency, poza `npm test`) robi zrzuty wszystkich plików we wszystkich rozmiarach z `implementacja.md` §1.

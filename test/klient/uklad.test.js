@@ -2,7 +2,8 @@
 // bezpieczne obszary i cele dotyku sprawdza w przeglądarce `npm run zrzuty`.
 
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
-import { STOLY, wybierzUklad, skalaStolu, kafelkiPrzeciwnikow } from "../../public/uklad.js";
+import { wybierzUklad, powiekszenie } from "../../public/uklad.js";
+import { kolejnoscMiejsc, maksRzedu, rozmiescStol, rzedyKafelkow } from "../../public/stol-geometria.js";
 
 cecha("Wybór układu według okna", () => {
   scenariusz("Rozmiary akceptacyjne dostają pion, poziom albo 16:9", () => {
@@ -24,23 +25,63 @@ cecha("Wybór układu według okna", () => {
   });
 });
 
-cecha("Skala stołu", () => {
-  scenariusz("Stół mieści się w wolnym miejscu z zachowaniem proporcji", () => {
-    const { szer, wys } = STOLY["16x9"];
-    oczekuj.equal(skalaStolu("16x9", szer, wys), 1);
-    oczekuj.equal(skalaStolu("16x9", szer * 1.2, wys * 2), 1.2);
-    oczekuj.equal(skalaStolu("16x9", szer * 2, wys * 0.8), 0.8);
+cecha("Powiększenie razem z ekranem (decyzja z 30.12.2026)", () => {
+  scenariusz("Na oknie wzorcowym i mniejszym napisy i przyciski mają rozmiar z designu, na większym rosną do 1,5 raza", () => {
+    oczekuj.equal(powiekszenie("16x9", 960, 540), 1);
+    oczekuj.equal(powiekszenie("pion", 360, 640), 1);
+    oczekuj.equal(powiekszenie("16x9", 1440, 810), 1.5);
+    oczekuj.equal(powiekszenie("16x9", 3840, 2160), 1.5);
+    oczekuj.equal(powiekszenie("16x9", 1200, 2000), 1.25, "decyduje ciaśniejszy wymiar");
+  });
+});
+
+cecha("Rozsadzenie graczy", () => {
+  scenariusz("Ty na dole, dalej kolejne miejsca zgodnie z ruchem wskazówek zegara", () => {
+    oczekuj.deepEqual(kolejnoscMiejsc(0), [0, 1, 2, 3]);
+    oczekuj.deepEqual(kolejnoscMiejsc(2), [2, 3, 0, 1]);
+    oczekuj.deepEqual(kolejnoscMiejsc(-1), [0, 1, 2, 3], "osoba bez miejsca patrzy z miejsca 1");
+  });
+});
+
+cecha("Rozmieszczenie stołu", () => {
+  // Strefa stołu w oknach akceptacyjnych: [układ, szerokość, wysokość, powiększenie].
+  const STREFY = {
+    "360x640": ["pion", 344, 392, 1], "390x844": ["pion", 374, 596, 1], "412x915": ["pion", 396, 650, 1.05],
+    "740x340": ["poziom", 584, 324, 1], "844x390": ["poziom", 688, 374, 1], "844x390 z wycięciem": ["poziom", 594, 353, 1],
+    "1024x768": ["16x9", 1008, 752, 1.07], "1920x1080": ["16x9", 1904, 1064, 1.5],
+  };
+  const opisy = [{}, { rzedy: [2, 2, 1, 2] }, { rzedy: [1, 1, 2, 1], znacznik: true }];
+
+  for (const [okno, [uklad, szer, wys, k]] of Object.entries(STREFY)) {
+    scenariusz(`${okno}: karta, plakietki i kafelki mieszczą się na stole i nie nachodzą na siebie`, () => {
+      for (const opis of opisy) {
+        const g = rozmiescStol(uklad, szer, wys, k, opis);
+        const wysPlakietki = (uklad === "pion" ? 48 : 30) * k;
+        const plakietki = g.gracze.map((x) => ({
+          l: x.x - x.plakietka.szer / 2, p: x.x + x.plakietka.szer / 2, g: x.plakietka.y, d: x.plakietka.y + wysPlakietki,
+        }));
+        const karta = { l: g.karta.x, p: g.karta.x + 378 * g.karta.skala, g: g.karta.y, d: g.karta.y + 528 * g.karta.skala };
+        const wszystko = [karta, ...plakietki];
+        for (const r of wszystko) oczekuj.ok(r.l >= -0.5 && r.p <= szer + 0.5 && r.g >= -0.5 && r.d <= wys + 0.5, JSON.stringify(r));
+        wszystko.forEach((a, i) => wszystko.slice(i + 1).forEach((b) => {
+          oczekuj.ok(a.p <= b.l + 0.5 || b.p <= a.l + 0.5 || a.d <= b.g + 0.5 || b.d <= a.g + 0.5, `${JSON.stringify(a)} i ${JSON.stringify(b)}`);
+        }));
+        const [ty] = g.gracze;
+        const rzedy = opis.rzedy?.[0] ?? 1;
+        oczekuj.ok(ty.kafelki.y + (rzedy * 30 - 4) * k <= wys + 0.5, "Twoje kafelki nie wychodzą dołem");
+      }
+    });
+  }
+
+  scenariusz("Na niskim telefonie w pionie znikają kafelki przeciwników, na wyższym zostają", () => {
+    oczekuj.equal(rozmiescStol("pion", 344, 435).kafelkiPrzeciwnikow, false);
+    oczekuj.equal(rozmiescStol("pion", 344, 436).kafelkiPrzeciwnikow, true);
   });
 
-  scenariusz("Stół nie rośnie ponad 1,5, a w pionie nie maleje poniżej 0,6", () => {
-    oczekuj.equal(skalaStolu("16x9", 5_000, 5_000), 1.5);
-    oczekuj.equal(skalaStolu("pion", 344, 100), 0.6);
-    oczekuj.ok(skalaStolu("poziom", 300, 100) < 0.6, "minimum dotyczy tylko pionu");
-  });
-
-  scenariusz("W pionie kafelki przeciwników znikają, gdy na stół zostaje mniej niż 380 px", () => {
-    oczekuj.equal(kafelkiPrzeciwnikow("pion", 379), false);
-    oczekuj.equal(kafelkiPrzeciwnikow("pion", 380), true);
-    oczekuj.equal(kafelkiPrzeciwnikow("poziom", 200), true);
+  scenariusz("Kafelki zawijają się do następnego rzędu, gdy brakuje szerokości", () => {
+    oczekuj.equal(rzedyKafelkow([26, 26, 26, 26], 116), 1);
+    oczekuj.equal(rzedyKafelkow([26, 26, 26, 26], 115), 2);
+    oczekuj.equal(rzedyKafelkow([26], 10), 1);
+    oczekuj.ok(maksRzedu("pion", 1, 344, 1) < 120);
   });
 });

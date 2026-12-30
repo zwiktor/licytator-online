@@ -1,6 +1,8 @@
 // Licytator online – klient. Cienki: wysyła akcje, rysuje stan od serwera.
 
 import { rysujGre } from "/gra.js";
+import { utworzEkranLicytacji } from "/stol.js";
+import { wczytajTeksty } from "/teksty.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -47,7 +49,32 @@ function toast(text) {
 
 function send(msg) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ...msg, token }));
-  else toast("Brak połączenia z serwerem");
+  else if (!ekranLicytacji) toast("Brak połączenia z serwerem"); // nowy ekran sam pokazuje brak połączenia
+}
+
+// ---------- Ekrany designu v1 ----------
+// Zastępują stare ekrany po kolei (docs/design/plan-wdrozenia.md). Na razie: licytacja i wynik w rundzie 1.
+const MS_BRAK_POLACZENIA = 1500; // krótsze zerwania są niewidoczne
+const teksty = wczytajTeksty().catch(() => null); // bez napisów zostaje stary ekran
+let ekranLicytacji = null;
+let zegarPolaczenia = null;
+
+function pokazNowyEkran(t) {
+  const p = state.faza === "partia" ? state.partia : null;
+  const nowy = Boolean(t && p && p.runda === 1 && (p.licytacja || p.wynik));
+  if (nowy !== Boolean(ekranLicytacji)) {
+    $("app").hidden = nowy;
+    $("ekran").hidden = !nowy;
+    $("styl-stary").disabled = nowy; // stare style ogólne (button, body) nie mieszają się z nowymi
+    if (nowy) ekranLicytacji = utworzEkranLicytacji($("ekran"), { t, wyslij: send });
+    else {
+      ekranLicytacji.usun();
+      ekranLicytacji = null;
+    }
+    scrollTo(0, 0);
+  }
+  if (nowy) ekranLicytacji.pokaz(state);
+  return nowy;
 }
 
 let zasadyPokazane = false;
@@ -83,12 +110,13 @@ function initHome() {
 }
 
 // ---------- Połączenie ze stołem ----------
-function connect() {
+async function connect() {
+  const t = await teksty;
   const proto = location.protocol === "https:" ? "wss" : "ws";
   ws = new WebSocket(`${proto}://${location.host}/ws/${code}`);
   $("conn").textContent = "Łączenie…";
   ws.onopen = () => {
-    retry = 0;
+    clearTimeout(zegarPolaczenia);
     $("conn").textContent = "Połączono";
     send({ typ: "witaj" });
   };
@@ -103,15 +131,18 @@ function connect() {
       $("join-code").value = code;
       return;
     }
-    if (msg.typ === "blad") return toast(msg.komunikat);
+    if (msg.typ === "blad") return ekranLicytacji ? ekranLicytacji.blad(msg) : toast(msg.komunikat);
     if (msg.typ === "stan") {
       state = msg;
-      render();
+      ekranLicytacji?.polaczenie(true);
+      retry = 0;
+      if (!pokazNowyEkran(t)) render();
     }
   };
   ws.onclose = () => {
     $("conn").textContent = "Rozłączono, ponawiam…";
-    setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000));
+    if (!retry) zegarPolaczenia = setTimeout(() => ekranLicytacji?.polaczenie(false), MS_BRAK_POLACZENIA);
+    setTimeout(connect, retry++ < 5 ? 1000 : 3000);
   };
 }
 

@@ -1,57 +1,419 @@
-// Ekran licytacji w designie v1. Na razie szkielet (krok 2): strefy, stół i przyciski w trzech układach.
-// Gracze, karta, wyniki i działanie przycisków dochodzą w kroku 3 – do tego czasu gra używa gra.js.
+// Ekran licytacji w designie v1 (krok 3: runda 1). Rysuje opis z stol-model.js w układzie z uklad.js.
+// Stół rysuje się od nowa przy każdym stanie, a strefa akcji ma stałe przyciski: stan, który przyjdzie
+// w trakcie dotknięcia, nie może podmienić przycisku pod palcem.
 
 import { el, ikona, przycisk } from "./elementy.js";
-import { STOLY } from "./uklad.js";
+import { rysujKarte } from "./karta.js";
+import { maksRzedu, rozmiescStol, rzedyKafelkow } from "./stol-geometria.js";
+import { opiszStol, tekstBledu, PRZEBICIA } from "./stol-model.js";
+import { utworzUklad } from "./uklad.js";
+import { utworzPanele } from "./panel.js";
 
-const PRZEBICIA = [50, 20, 10]; // kolejność na ekranie: +10 najbliżej kciuka
+const MS_KOMUNIKAT = 2_500; // tokeny: ruch.msKomunikat
+const MS_ZANIK_DYMKA = 1_500; // tokeny: ruch.msDymekZanik
+const MS_OCZEKIWANIA = 1_000; // drugie dotknięcie przed odpowiedzią serwera nic nie wysyła
+const MS_SALDO = 900; // tokeny: ruch.msWynik[1]
+const MS_NA_UKLAD = 100; // zmiana wysokości stołu przychodzi najpóźniej w następnej klatce
+const MS_LOT = 450; // tokeny: ruch.msWynik[0]
+const OSTATNIE_SEKUNDY_MS = 3_000;
+const KRZYWA_LOTU = "cubic-bezier(.5,0,.3,1)"; // tokeny: ruch.krzywe.lot
+const spokojnie = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// stan: wiadomość „stan” z serwera; t: napisy; uklad: "pion" | "poziom" | "16x9".
-export function rysujStol(strefy, stan, t, uklad) {
-  const { partia: p, miejsca, ty } = stan;
-  const l = p.licytacja;
+export function utworzEkranLicytacji(kontener, { wyslij, t }) {
+  let stan = null;
+  let poprzedni = null; // poprzedni stan: salda do odliczania
+  let wcisniety = null; // ostatnio dotknięte przebicie
+  let opis = null;
+  let okno = null; // { uklad, szer, wys, k }
+  let odebrany = 0; // chwila nadejścia stanu: od niej liczą się czas i bufor
+  let ostatnieZdarzenia = [];
+  let czekam = 0; // do kiedy czekamy na odpowiedź po własnym przebiciu
+  let polaczony = true;
+  let zanika = null; // poprzednia oferta: { miejsce, tekst, do }
+  let klatka = null;
+  let zegarKomunikatu = null;
+  let zegarRozlaczenia = null;
 
-  strefy.naglowek.replaceChildren(
-    przycisk("drugorzedny", ikona("ustawienia"), { etykieta: t("a11y.ustawienia") }),
-    przycisk("drugorzedny", t("wiedza.przycisk")),
-    el("div", "tytul-rundy", t("gra.runda", { n: p.runda, i: p.indeks + 1, z: p.runda === 1 ? 8 : 4 })),
-  );
-  strefy.stol.replaceChildren(...obrusIKarta(uklad));
+  const uklad = utworzUklad(kontener, (nowe) => {
+    okno = nowe;
+    // Nowy stan może zmienić wysokość stołu (pion: po wygranej znikają przyciski). Rysujemy wtedy drugi raz
+    // z tymi samymi zdarzeniami, żeby nie skasować animacji, które właśnie ruszyły.
+    if (stan) rysuj(performance.now() - odebrany < MS_NA_UKLAD ? ostatnieZdarzenia : []);
+  });
+  const { strefy, ekran } = uklad;
 
-  const sekundy = Math.ceil(l.pozostaloMs / 1000);
-  const czas = el("div", "czas", el("div", "czas-pasek"), el("div", "czas-sekundy", t("licytacja.sekundy", { s: sekundy })));
-  czas.style.setProperty("--zostalo", l.pozostaloMs / l.czasMs);
-  strefy.czas.replaceChildren(czas);
+  // ---------- Stałe elementy ----------
+  const tytul = el("div", "tytul-rundy");
+  const plakietkaTestu = el("div", "plakietka-testu", t("test.plakietka"));
+  const wiedza = przycisk("drugorzedny", t("wiedza.przycisk"), { klik: () => panele.przelacz("wiedza") });
+  const skroty = przycisk("drugorzedny", t("test.skroty"), { klik: () => panele.przelacz("skroty") });
+  strefy.naglowek.append(tytul, plakietkaTestu, el("div", "naglowek-przyciski", wiedza, skroty));
 
-  strefy.cena.replaceChildren(el("div", "linia-ceny", liniaCeny(l, miejsca, ty, t)));
-  strefy.przebicia.replaceChildren(...PRZEBICIA.map((o) => {
-    const zmienne = { o, cena: (l.cena ?? 0) + o };
-    const b = przycisk("glowny", [
-      el("span", null, t("licytacja.przebijPion1", zmienne)),
-      el("span", "po-przebiciu", t("licytacja.przebijPion2", zmienne)),
-    ]);
-    if (o === 50) b.classList.add("przebicie-50");
-    return b;
+  const sekundy = el("div", "czas-sekundy");
+  const czas = el("div", "czas", el("div", "czas-pasek"), sekundy);
+  czas.setAttribute("role", "timer");
+  strefy.czas.append(czas);
+
+  const komunikat = el("div", "komunikat");
+  komunikat.setAttribute("role", "status");
+  komunikat.setAttribute("aria-live", "polite");
+  const cenaKwota = el("span", "cena-kwota");
+  const cenaReszta = el("span", "cena-reszta");
+  const liniaCeny = el("div", "linia-ceny", cenaKwota, cenaReszta);
+  liniaCeny.setAttribute("aria-live", "polite");
+  strefy.komunikat.append(komunikat);
+  strefy.cena.append(liniaCeny);
+
+  const przebicia = Object.fromEntries(PRZEBICIA.map((o) => {
+    const krotko = el("span", "przebicie-o");
+    const reszta = el("span", "przebicie-reszta");
+    const guzik = przycisk("glowny", [krotko, reszta], { klik: () => przebij(o) });
+    guzik.classList.add(`przebicie-${o}`);
+    guzik.title = t(`klawisze.plus${o}`);
+    strefy.przebicia.append(guzik);
+    return [o, { guzik, krotko, reszta }];
   }));
-  strefy.bloker.replaceChildren(przycisk("bloker", [ikona("bloker"), t("bloker.przycisk")]));
-}
 
-function liniaCeny(l, miejsca, ty, t) {
-  if (l.cena === null) return t("licytacja.brakOfert");
-  if (l.najwyzsza.gracz === ty) return t("licytacja.prowadzisz", { cena: l.cena });
-  return t("licytacja.cena", { cena: l.cena, imie: miejsca[l.najwyzsza.gracz].pseudonim });
-}
+  const blokerNapis = el("span");
+  const bloker = przycisk("bloker", [ikona("bloker"), blokerNapis], { klik: () => panele.przelacz("bloker") });
+  bloker.title = t("klawisze.bloker");
+  strefy.bloker.append(bloker);
 
-function obrusIKarta(uklad) {
-  const { obrus, karta } = STOLY[uklad];
-  const elipsa = el("div", "obrus");
-  Object.assign(elipsa.style, {
-    left: `${obrus.x - obrus.rx}px`, top: `${obrus.y - obrus.ry}px`, width: `${2 * obrus.rx}px`, height: `${2 * obrus.ry}px`,
-  });
-  // Miejsce na kartę 378×528 w skali układu; samą kartę rysuje krok 3.
-  const miejsce = el("div", "miejsce-karty");
-  Object.assign(miejsce.style, {
-    left: `${karta.x}px`, top: `${karta.y}px`, width: `${378 * karta.skala}px`, height: `${528 * karta.skala}px`,
-  });
-  return [elipsa, miejsce];
+  const panele = utworzPanele(ekran, { t, wyslij, stan: () => stan });
+
+  const rozlaczenieStan = el("div", "rozlaczenie-stan");
+  const rozlaczenie = el("div", "rozlaczenie",
+    el("div", "rozlaczenie-okno", el("div", "rozlaczenie-tytul", t("polaczenie.tytul")), el("div", null, t("polaczenie.opis")), rozlaczenieStan));
+  rozlaczenie.setAttribute("role", "alert");
+
+  // ---------- Akcje ----------
+  const zostaloMs = (ms) => Math.max(0, ms - (performance.now() - odebrany));
+  const wBuforze = () => zostaloMs(stan.partia.licytacja?.buforMs ?? 0) > 0;
+
+  function przebij(o) {
+    const l = stan?.partia.licytacja;
+    if (!l || !polaczony || przebicia[o].guzik.disabled || wBuforze() || performance.now() < czekam) return;
+    wcisniety = przebicia[o].guzik;
+    czekam = performance.now() + MS_OCZEKIWANIA;
+    wyslij({ typ: "przebij", nad: l.cena, podbicie: o });
+  }
+
+  function klawisz(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !polaczony) return;
+    const o = PRZEBICIA.find((x) => t(`klawisze.plus${x}`) === e.key);
+    if (o) przebij(o);
+    else if (e.key === "Escape") panele.zamknij();
+    else if (e.key.toUpperCase() === t("klawisze.wiedza")) panele.przelacz("wiedza");
+    else if (e.key.toUpperCase() === t("klawisze.bloker") && !bloker.disabled && stan?.partia.licytacja) panele.przelacz("bloker");
+  }
+  document.addEventListener("keydown", klawisz);
+
+  const tekstInfo = () => (opis?.info ? (okno?.uklad === "poziom" ? opis.info.krotko : opis.info.tekst) : "");
+
+  function pokazKomunikat(tekst) {
+    komunikat.textContent = tekst;
+    komunikat.classList.add("wazny");
+    clearTimeout(zegarKomunikatu);
+    zegarKomunikatu = setTimeout(() => {
+      komunikat.classList.remove("wazny");
+      komunikat.textContent = tekstInfo();
+    }, MS_KOMUNIKAT);
+  }
+
+  // ---------- Rysowanie ----------
+  function rysuj(zdarzenia = []) {
+    if (!okno) return;
+    const jest = (typ) => zdarzenia.find((z) => z.typ === typ);
+    ekran.classList.toggle("wynik-licytacji", Boolean(opis.wynik));
+    tytul.textContent = opis.tytul;
+    plakietkaTestu.hidden = !stan.testowy;
+    skroty.hidden = !(stan.testowy && stan.ty === 0);
+    rysujStol(jest);
+    rysujAkcje(jest("oferta"));
+    tykaj();
+  }
+
+  function rysujAkcje(nowaOferta) {
+    const graj = !opis.wynik && opis.przebicia;
+    strefy.przebicia.classList.toggle("ukryta", !graj);
+    strefy.bloker.classList.toggle("ukryta", !graj);
+    if (!komunikat.classList.contains("wazny")) ustawTekst(komunikat, tekstInfo());
+    if (opis.wynik) return; // linię ceny z wynikiem i odliczaniem ustawia tykaj()
+    ustawCene(opis.cena);
+    if (nowaOferta) animuj(liniaCeny, "blysk");
+    if (nowaOferta) animuj(czas, "odnowiony");
+    if (!graj) return;
+    for (const { o, krotko, reszta, zaMalo, wylaczone } of opis.przebicia) {
+      const p = przebicia[o];
+      p.krotko.textContent = krotko;
+      p.reszta.textContent = reszta;
+      p.guzik.classList.toggle("za-malo", zaMalo);
+      p.guzik.disabled = wylaczone;
+    }
+    blokerNapis.textContent = opis.bloker.napis;
+    bloker.disabled = opis.bloker.wylaczony;
+  }
+
+  // „450 zł · prowadzi Bartek”: na telefonie w poziomie kwota i reszta są w osobnych wierszach.
+  function ustawCene(tekst) {
+    const [kwota, ...reszta] = tekst.split(t("wspolne.sep"));
+    ustawTekst(cenaKwota, kwota); // bez zmian nic nie wpisujemy: czytnik ekranu by to powtarzał
+    ustawTekst(cenaReszta, reszta.join(t("wspolne.sep")));
+  }
+
+  function rysujStol(jest) {
+    const { uklad: nazwa, szer, wys, k } = okno;
+    const g = rozmiescStol(nazwa, szer, wys, k, {
+      rzedy: opis.gracze.map((x, i) => rzedyKafelkow(
+        [...(nazwa !== "pion" && i < 2 && x.znacznik ? [szerZnacznika(x, i)] : []), ...x.kafelki.map(szerKafelka)],
+        maksRzedu(nazwa, i, szer, k),
+      )),
+      znacznik: opis.gracze.slice(1).some((x) => x.znacznik),
+    });
+    const elementy = [umiesc(el("div", "obrus"), { left: g.obrus.x - g.obrus.rx, top: g.obrus.y - g.obrus.ry, width: 2 * g.obrus.rx, height: 2 * g.obrus.ry })];
+
+    opis.gracze.forEach((gracz, i) => elementy.push(rysujPostac(gracz, g.gracze[i])));
+    if (opis.wynik) elementy.push(...rysujWynik(g, jest));
+    else {
+      const karta = umiesc(el("div", "karta-stolu", rysujKarte(opis.karta, g.karta.skala, t)), { left: g.karta.x, top: g.karta.y });
+      if (jest("odkryta")) karta.classList.add("wchodzi");
+      elementy.push(karta);
+    }
+    opis.gracze.forEach((gracz, i) => elementy.push(...rysujGracza(gracz, g.gracze[i], i > 0 && !g.kafelkiPrzeciwnikow, jest)));
+    strefy.stol.replaceChildren(...elementy);
+
+    // Gdy „Ania (ty)” się nie mieści, zostaje „Ty” (komponenty.md, iteracja 8.1).
+    for (const imie of strefy.stol.querySelectorAll(".plakietka-imie[data-krotko]")) {
+      if (imie.scrollWidth > imie.clientWidth) imie.textContent = imie.dataset.krotko;
+    }
+  }
+
+  function rysujPostac({ miejsce, szary }, g) {
+    const postac = ikona("postac");
+    postac.setAttribute("class", `postac${szary ? " szara" : ""}`);
+    for (const co of ["ubranie", "skora", "wlosy"]) postac.style.setProperty(`--${co}`, `var(--postac-${co}-${miejsce})`);
+    const w = 148 * g.postac;
+    return umiesc(postac, { left: (g.postacX ?? g.x) - w / 2, top: g.stopy - 142 * g.postac, width: w, height: 144 * g.postac });
+  }
+
+  function rysujGracza(gracz, g, bezKafelkow, jest) {
+    const wygrana = jest("wygrana")?.gracz === gracz.miejsce ? jest("wygrana") : null;
+    const imie = el("span", "plakietka-imie", gracz.imie);
+    if (gracz.krotko !== gracz.imie) imie.dataset.krotko = gracz.krotko;
+    const saldo = el("span", "plakietka-saldo", gracz.saldo);
+    const plakietka = el("div", `plakietka plakietka-${gracz.stan}`, gracz.stan === "zablokowany" ? ikona("blokada") : null, imie, saldo);
+    plakietka.style.width = `${g.plakietka.szer / okno.k}px`;
+    plakietka.title = gracz.imie;
+    const elementy = [naSrodku(plakietka, g.x, g.plakietka.y)];
+    const przedtem = poprzedni?.partia.gracze[gracz.miejsce].gotowka;
+    if ((jest("wygrana") || jest("wyszla")) && przedtem !== undefined && przedtem !== gracz.gotowka) odliczSaldo(saldo, przedtem, gracz.gotowka);
+    const zmiana = zmianaZEfektu(gracz.miejsce, jest);
+    if (zmiana && !spokojnie()) {
+      elementy.push(naSrodku(el("div", `zmiana-salda ${zmiana < 0 ? "minus" : ""}`,
+        `${zmiana < 0 ? "−" : "+"}${t("wspolne.kwota", { kwota: Math.abs(zmiana) })}`), g.x, g.plakietka.y - 26 * okno.k));
+    }
+
+    const { znacznik } = gracz;
+    const status = maZnacznik(gracz) && el("div", "status-gracza", tekstZnacznika(znacznik));
+    const kafelki = el("div", "kafelki", ...gracz.kafelki.map((x) => rysujKafelek(x, Boolean(wygrana))));
+    kafelki.style.maxWidth = `${g.kafelki.maks / okno.k}px`;
+    const obok = g.kafelki.znacznik === "obok";
+    if (obok && status) kafelki.prepend(status);
+    const pod = el("div", `pod-plakietka ${obok ? "obok" : ""}`, g.kafelki.znacznik === "pod" ? status || null : null, bezKafelkow ? null : kafelki);
+    if (pod.childElementCount) elementy.push(naSrodku(pod, g.kafelki.x, g.kafelki.y));
+
+    if (gracz.dymek) {
+      const dymek = rysujDymek(gracz.dymek, "najwyzszy", g.dymek);
+      if (jest("oferta")) dymek.classList.add("wskakuje");
+      elementy.push(dymek);
+    } else if (zanika?.miejsce === gracz.miejsce && performance.now() < zanika.do && !opis.wynik) {
+      elementy.push(rysujDymek(zanika.tekst, "zanika", g.dymek));
+    }
+    return elementy;
+  }
+
+  // Własna blokada na telefonie jest już opisana w komunikacie, więc nie powtarzamy jej pod plakietką.
+  const maZnacznik = ({ znacznik, miejsce, stan: s }) => Boolean(znacznik) && !(s === "zablokowany" && miejsce === stan.ty && okno.uklad !== "16x9");
+  const tekstZnacznika = (z) => (z.dlugi && okno.uklad === "16x9" ? z.dlugi : z.tekst);
+  const szerZnacznika = (gracz) => (maZnacznik(gracz) ? Math.min(220, tekstZnacznika(gracz.znacznik).length * 7.4 + 20) : 0);
+
+  // Ile gracz dostał albo stracił przez efekt kupionej karty: napis unosi się nad plakietką.
+  function zmianaZEfektu(miejsce, jest) {
+    const inkowie = jest("premia-inkow");
+    if (inkowie?.gracz === miejsce) return inkowie.kwota;
+    return -(jest("strata-orientu")?.straty.find((x) => x.gracz === miejsce)?.kwota ?? 0);
+  }
+
+  const szerKafelka = ({ rodzaj, n }) => (rodzaj === "karty" && n > 1 ? 42 : 26); // tokeny: rozmiar.kafelek
+
+  function rysujKafelek({ rodzaj, stan: stanKafelka, kategoria, n, nowy, etykieta }, wlasnie) {
+    const k = el("div", `kafelek kafelek-${rodzaj} ${stanKafelka ?? ""} ${nowy ? "nowy" : ""} ${nowy && wlasnie ? "wskakuje" : ""}`,
+      ikona(rodzaj === "karty" ? kategoria : rodzaj), n > 1 ? el("span", null, String(n)) : null);
+    if (kategoria) k.style.setProperty("--kolor", `var(--kolor-kategoria-${kategoria}-kolor)`);
+    k.setAttribute("role", "img");
+    k.setAttribute("aria-label", etykieta);
+    return k;
+  }
+
+  function rysujDymek(tekst, klasa, { x, y, od }) {
+    const d = el("div", `dymek dymek-${klasa}`, tekst);
+    const wezel = el("div", `miejsce-dymka od-${od}`, d);
+    return umiesc(wezel, { left: x, top: y });
+  }
+
+  function rysujWynik(g, jest) {
+    const { tytul: naglowek, linie } = opis.wynik;
+    const panel = el("div", "panel-wyniku", el("div", "panel-wyniku-tytul", naglowek), ...linie.map((l) => el("div", null, l)));
+    panel.style.width = `${g.wynik.szer / okno.k}px`;
+    const elementy = [umiesc(el("div", "miejsce-wyniku", panel), { left: g.wynik.x, top: g.wynik.y })];
+    if (g.wynik.karta) {
+      const { x, y, skala } = g.wynik.karta;
+      const karta = umiesc(el("div", "karta-stolu karta-mala", rysujKarte(opis.karta, skala, t)), { left: x, top: y });
+      const lot = jest("wygrana") ?? jest("wyszla");
+      if (lot && !spokojnie()) {
+        const powrot = `translate(${g.karta.x - x}px, ${g.karta.y - y}px) scale(${g.karta.skala / skala})`;
+        karta.animate([{ transform: powrot }, { transform: "none" }], { duration: MS_LOT, easing: KRZYWA_LOTU })
+          .finished.then(() => jest("wygrana") && lecDoZwyciezcy(karta, g, { x, y, skala }, 700), () => {});
+      }
+      if (jest("wyszla")) karta.classList.add("wychodzi");
+      elementy.push(karta);
+    } else if (jest("wygrana") && !spokojnie()) {
+      // Pion: nie ma miejsca na kartę obok wyniku, więc od razu leci do zwycięzcy.
+      const karta = umiesc(el("div", "karta-stolu karta-mala", rysujKarte(opis.karta, g.karta.skala, t)), { left: g.karta.x, top: g.karta.y });
+      karta.style.zIndex = 3;
+      lecDoZwyciezcy(karta, g, g.karta, 0);
+      elementy.push(karta);
+    }
+    return elementy;
+  }
+
+  function lecDoZwyciezcy(karta, g, { x, y, skala }, delay) {
+    const cel = g.gracze[opis.gracze.findIndex((gracz) => gracz.miejsce === stan.partia.wynik?.zwyciezca)];
+    if (!cel) return;
+    const mala = 0.08 / skala;
+    const przesun = `translate(${cel.kafelki.x - x - 189 * 0.08}px, ${cel.kafelki.y - y}px) scale(${mala})`;
+    karta.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: przesun, opacity: 0 }], { duration: MS_LOT * 1.5, delay, easing: KRZYWA_LOTU, fill: "forwards" });
+  }
+
+  function odliczSaldo(wezel, od, doKwoty) {
+    if (spokojnie()) return;
+    const start = performance.now();
+    const krok = () => {
+      const postep = Math.min(1, (performance.now() - start) / MS_SALDO);
+      wezel.textContent = t("wspolne.kwota", { kwota: Math.round((od + (doKwoty - od) * postep) / 10) * 10 });
+      if (postep < 1) requestAnimationFrame(krok);
+    };
+    krok();
+  }
+
+  const px = (v) => `${Math.round(v * 100) / 100}px`;
+  const umiesc = (e, polozenie) => {
+    for (const [bok, v] of Object.entries(polozenie)) e.style[bok] = px(v);
+    return e;
+  };
+  // Napisy rosną z ekranem (--k): powiększa się zawartość, a położenie zostaje w px strefy.
+  const naSrodku = (e, x, y) => umiesc(el("div", "na-srodku", e), { left: x, top: y });
+
+  function animuj(e, klasa) {
+    e.classList.remove(klasa);
+    void e.offsetWidth; // ponowne uruchomienie animacji CSS
+    e.classList.add(klasa);
+  }
+
+  // ---------- Czas ----------
+  function tykaj() {
+    cancelAnimationFrame(klatka);
+    const krok = () => {
+      if (!stan || !polaczony) return;
+      const l = stan.partia.licytacja;
+      if (l) {
+        const ms = zostaloMs(l.pozostaloMs);
+        const s = Math.ceil(ms / 1000);
+        czas.style.setProperty("--zostalo", ms / l.czasMs);
+        czas.classList.toggle("ostatnie", ms > 0 && ms < OSTATNIE_SEKUNDY_MS);
+        czas.classList.toggle("koniec", ms === 0);
+        ustawTekst(sekundy, t("licytacja.sekundy", { s }));
+        czas.setAttribute("aria-label", t("a11y.timer", { s }));
+        const bufor = wBuforze();
+        if (bufor !== strefy.przebicia.classList.contains("bufor")) {
+          strefy.przebicia.classList.toggle("bufor", bufor);
+          for (const { guzik } of Object.values(przebicia)) guzik.setAttribute("aria-disabled", String(bufor));
+        }
+      } else {
+        const s = Math.ceil(zostaloMs(stan.partia.wynik.pozostaloMs) / 1000);
+        czas.style.setProperty("--zostalo", 0);
+        czas.classList.remove("ostatnie");
+        czas.classList.add("koniec");
+        ustawTekst(sekundy, t("licytacja.wynik"));
+        const dalej = opis.wynik.sprzedane ?? t("licytacja.dalej", { s });
+        if (liniaCeny.dataset.tekst !== dalej) ustawCene(dalej);
+        liniaCeny.dataset.tekst = dalej;
+      }
+      if (!l || zostaloMs(l.pozostaloMs) > 0) klatka = requestAnimationFrame(krok);
+    };
+    if (stan.partia.licytacja) delete liniaCeny.dataset.tekst;
+    krok();
+  }
+  const ustawTekst = (e, tekst) => { if (e.textContent !== tekst) e.textContent = tekst; };
+
+  uklad.start();
+
+  return {
+    // Nowy stan z serwera. Zdarzenia (animacje) tylko na żywo: po powrocie połączenia rysuje się stan końcowy.
+    pokaz(nowy) {
+      const zdarzenia = polaczony && stan ? nowy.zdarzenia ?? [] : [];
+      const poprzednia = stan?.partia.licytacja?.najwyzsza;
+      const oferta = zdarzenia.find((z) => z.typ === "oferta");
+      if (oferta && poprzednia && poprzednia.gracz !== oferta.gracz) {
+        zanika = { miejsce: poprzednia.gracz, tekst: t("wspolne.kwota", { kwota: poprzednia.kwota }), do: performance.now() + MS_ZANIK_DYMKA };
+      } else if (!nowy.partia.licytacja) zanika = null;
+      poprzedni = stan;
+      stan = nowy;
+      odebrany = performance.now();
+      czekam = 0;
+      opis = opiszStol(stan, t);
+      if (opis.wynik) panele.zamknij();
+      ostatnieZdarzenia = zdarzenia;
+      rysuj(zdarzenia);
+      panele.odswiez();
+      const blokada = zdarzenia.find((z) => z.typ === "blokada");
+      const prowadzi = stan.partia.licytacja?.najwyzsza?.gracz;
+      if (blokada && blokada.kogo === prowadzi) pokazKomunikat(t(okno?.uklad === "poziom" ? "bloker.ofertaWaznaKrotko" : "bloker.ofertaWMocy", { imie: stan.miejsca[blokada.kogo].pseudonim }));
+    },
+    blad(wiadomosc) {
+      czekam = 0;
+      pokazKomunikat(tekstBledu(wiadomosc, t));
+      if (wiadomosc.kod === "uprzedzil" && wcisniety) animuj(wcisniety, "odrzucony");
+    },
+    // Krótkie zerwania (do 1,5 s) są niewidoczne; opóźnieniem zarządza app.js.
+    polaczenie(jest) {
+      if (jest === polaczony) return;
+      polaczony = jest;
+      ekran.classList.toggle("rozlaczony", !jest);
+      // Pod oknem „Brak połączenia” nic nie da się wybrać, także z klawiatury.
+      for (const strefa of Object.values(strefy)) strefa.inert = !jest;
+      clearInterval(zegarRozlaczenia);
+      if (jest) {
+        rozlaczenie.remove();
+        if (stan) tykaj();
+        pokazKomunikat(t("polaczenie.wrocilo"));
+        return;
+      }
+      panele.zamknij();
+      cancelAnimationFrame(klatka);
+      czas.classList.remove("ostatnie");
+      czas.classList.add("koniec");
+      const odswiez = () => (rozlaczenieStan.textContent = t("polaczenie.stan", { s: Math.round((performance.now() - odebrany) / 1000) }));
+      odswiez();
+      zegarRozlaczenia = setInterval(odswiez, 1_000);
+      ekran.append(rozlaczenie);
+    },
+    usun() {
+      document.removeEventListener("keydown", klawisz);
+      cancelAnimationFrame(klatka);
+      clearTimeout(zegarKomunikatu);
+      clearInterval(zegarRozlaczenia);
+      uklad.usun();
+    },
+  };
 }
