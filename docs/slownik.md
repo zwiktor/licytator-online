@@ -23,8 +23,8 @@ Te same słowa w instrukcji, w rozmowie i w kodzie (`src/domain/`). Jeśli poję
 | Licytacja jawna | Każda oferta restartuje timer 10 s; wygrywa nieprzebita oferta | `rodzaj: "jawna"` |
 | Przebij | Jedyny przycisk licytacji jawnej: cena + 50 (pierwsza oferta 50); gdy ktoś był szybszy – „Ktoś Cię uprzedził” | akcja `przebij` |
 | Bufor | 1 s po każdej zmianie ceny, w której przebicie jest odrzucane („Ktoś Cię uprzedził”) | `koniecBufora`, w widoku `licytacja.buforMs` |
-| Cena | Najwyższa złożona kwota w licytacji jawnej, także zablokowanego gracza; nie cofa się po blokadzie | `cena` |
-| Prowadzący | Gracz z najwyższą ofertą niezablokowaną; bierze kartę, gdy nikt nie przebije | `najwyzsza` |
+| Cena | Kwota najwyższej oferty w licytacji jawnej; blokada jej nie zmienia | `cena` |
+| Prowadzący | Gracz z najwyższą ofertą, także zablokowany w trakcie prowadzenia; bierze kartę, gdy nikt nie przebije | `najwyzsza` |
 | Oferta w ciemno | Runda 2: jedna ostateczna oferta na gracza; ujawnienie po 30 s albo gdy oferty złożyli wszyscy, którzy mogą | `rodzaj: "ciemno"` |
 | Dogrywka | Remis najwyższych ofert w R2: licytacja jawna od kwoty remisowej, tylko remisujący; bez przebicia losowanie | `rodzaj: "dogrywka"` |
 | Oferta | Kwota gracza; od 50, nie wyższa niż jego gotówka | `oferta` |

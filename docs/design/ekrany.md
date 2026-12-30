@@ -15,7 +15,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Lobby gospodarza | 4 miejsca, boty, scenariusz 1–3 / losowy, „Stół testowy” tylko z `?test=1`, „Rozpocznij” nieaktywny bez 4 graczy | `miejsca`, `ty`, `scenariusz` (gospodarz = miejsce 0) |
 | Lobby gracza | miejsca, scenariusz, „Jesteś przy stole…” | jw. |
 | Jak grać | 5 bloków zasad, ikony kategorii → okno efektu | statyczne |
-| Przygotowanie | **panel „Twoja wiedza” otwarty**, scenariusz, 1000 zł i Bloker, postacie GOTOWE/czeka, kategorie, „Gotowe” z cofnięciem, 60 s | `przygotowanie.pozostaloMs`, `przygotowanie.gotowi`, `mojaWiedza`, `scenariusz`; **brak**: wspólnik |
+| Przygotowanie | **panel „Twoja wiedza” otwarty**, scenariusz, 1000 zł i Bloker, postacie GOTOWE/czeka, kategorie, „Gotowe” z cofnięciem, 60 s | `przygotowanie.pozostaloMs`, `przygotowanie.gotowi`, `mojaWiedza` (`wspolnik` przy wspólnej karcie = miejsce), `scenariusz` |
 
 ## Licytacja
 
@@ -63,9 +63,9 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 
 ## Do dodania w serwerze (podsumowanie)
 
-Każda pozycja ma scenariusz `doZrobienia`: `test/domain/zasady-zmiany.test.js` (1, 2, 4), `test/domain/ekrany.test.js` (3, ankieta v2), `test/domain/widok-designu.test.js` (5–12).
+Każda pozycja ma scenariusz: `test/domain/zasady-zmiany.test.js` (1, 2, 4), `test/domain/ekrany.test.js` (3, ankieta v2), `test/domain/widok-designu.test.js` (5–12).
 
-Zrobione w kroku 0a: 2 i 5–12, poza kodem `brakStolu` (razem z 3).
+Zrobione w kroku 0a: 1, 2 i 4–12, poza kodem `brakStolu` (razem z 3).
 
 1. Wspólnik wspólnej karty wiedzy w `mojaWiedza`.
 2. Bufor 1 s w domenie.

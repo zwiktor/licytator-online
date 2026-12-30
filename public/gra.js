@@ -23,7 +23,7 @@ const zl = (kwota) => `${kwota.toLocaleString("pl-PL")} zł`;
 
 let otrzymano = 0; // chwila nadejścia widoku (do lokalnego odliczania timera)
 let ostatni = null;
-let panel = null; // "blokuj" | { pokaz: nr karty } | null
+let panel = null; // "blokuj" | null
 
 export function rysujGre(stan, wyslij, komunikat) {
   ostatni = { stan, wyslij, komunikat };
@@ -89,8 +89,7 @@ export function rysujGre(stan, wyslij, komunikat) {
   else if (p.wynik) kontener.append(rysujWynik(p, imie));
 
 
-  // Moja wiedza i wiedza pokazana przez innych
-  kontener.append(rysujWiedze(p, ja, imie, wyslij));
+  kontener.append(rysujWiedze(p));
 
   // Historia rundy
   if (p.historia.length) {
@@ -146,20 +145,11 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   blok.append(kartyLicytacji(l.karty));
 
   const oferta = el("div", "oferta");
-  const cenaWyzsza = l.cena !== null && (!l.najwyzsza || l.cena > l.najwyzsza.kwota);
-  if (cenaWyzsza) {
-    // Prowadzący został zablokowany: cena zostaje, prowadzi najlepsza oferta pozostałych.
-    oferta.append(el("div", "oferta-kwota", `Cena ${zl(l.cena)} · przebij, żeby prowadzić`));
-    oferta.append(el("div", "note pelna", l.najwyzsza
-      ? `Bez przebicia kartę bierze ${imie(l.najwyzsza.gracz)} za ${zl(l.najwyzsza.kwota)}.`
-      : "Bez przebicia karta wyjdzie z gry."));
-  } else {
-    oferta.append(l.najwyzsza
-      ? el("div", "oferta-kwota", `${zl(l.najwyzsza.kwota)} · ${imie(l.najwyzsza.gracz)}`)
-      : l.rodzaj === "dogrywka"
-        ? el("div", "oferta-kwota", `Remis ${zl(l.prog)} · brak przebicia`)
-        : el("div", "oferta-kwota brak", "Brak ofert"));
-  }
+  oferta.append(l.najwyzsza
+    ? el("div", "oferta-kwota", `${zl(l.najwyzsza.kwota)} · ${imie(l.najwyzsza.gracz)}`)
+    : l.rodzaj === "dogrywka"
+      ? el("div", "oferta-kwota", `Remis ${zl(l.prog)} · brak przebicia`)
+      : el("div", "oferta-kwota brak", "Brak ofert"));
   const timer = el("div", "timer");
   const pasek = el("div", "timer-pasek");
   timer.append(pasek);
@@ -178,7 +168,7 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   if (ja < 0) return blok;
   const moja = p.gracze[ja];
   const zablokowany = l.blokady.some((b) => b.kogo === ja);
-  const prowadze = l.najwyzsza?.gracz === ja && !cenaWyzsza;
+  const prowadze = l.najwyzsza?.gracz === ja;
   const podstawa = l.cena ?? (l.rodzaj === "dogrywka" ? l.prog : 0);
   const poza = l.rodzaj === "dogrywka" && !l.uczestnicy.includes(ja);
 
@@ -186,7 +176,9 @@ function rysujLicytacje(p, ja, imie, wyslij, komunikat) {
   if (poza) {
     akcje.append(el("div", "note", "Nie bierzesz udziału w tej dogrywce."));
   } else if (zablokowany) {
-    akcje.append(el("div", "note", "Jesteś zablokowany w tej licytacji."));
+    akcje.append(el("div", "note", prowadze
+      ? "Blokada na Tobie: nie licytujesz dalej, ale Twoja oferta zostaje w mocy."
+      : "Jesteś zablokowany w tej licytacji."));
   } else if (prowadze) {
     akcje.append(el("div", "note", "Twoja oferta prowadzi."));
   } else {
@@ -497,11 +489,11 @@ function rysujOfertyWCiemno(p, ja, imie, wyslij, komunikat) {
   return blok;
 }
 
-function tabelaWiedzy(w, nazwaWlasciciela) {
+function tabelaWiedzy(w) {
   const karta = el("div", "wiedza");
   karta.style.setProperty("--kolor", KOLORY[w.kategoria]);
   const tytul = w.rodzaj === "specjalnosc" ? "Specjalność" : "Wspólna";
-  karta.append(el("div", "wiedza-tytul", `${tytul}: ${NAZWY[w.kategoria]}${nazwaWlasciciela ? ` · od ${nazwaWlasciciela}` : ""}`));
+  karta.append(el("div", "wiedza-tytul", `${tytul}: ${NAZWY[w.kategoria]}`));
   const lista = el("div", "wiedza-lista");
   for (const poz of w.pozycje) {
     const komorka = el("div", "wiedza-poz");
@@ -512,35 +504,10 @@ function tabelaWiedzy(w, nazwaWlasciciela) {
   return karta;
 }
 
-function rysujWiedze(p, ja, imie, wyslij) {
+function rysujWiedze(p) {
   const blok = el("div", "card");
   blok.append(el("div", "label", "Twoje karty wiedzy (numer karty w kategorii → wartość)"));
-  for (const w of p.mojaWiedza) {
-    blok.append(tabelaWiedzy(w));
-    if (panel && panel.pokaz === w.karta) {
-      const wybor = el("div", "row wrap");
-      p.gracze.forEach((_, i) => {
-        if (i === ja) return;
-        const juz = w.pokazanoKomu.includes(i);
-        const b = el("button", null, juz ? `${imie(i)} ✓` : `Pokaż: ${imie(i)}`);
-        b.disabled = juz;
-        b.onclick = () => wyslij({ typ: "pokaz-wiedze", karta: w.karta, komu: [i] });
-        wybor.append(b);
-      });
-      const zamknij = el("button", null, "Gotowe");
-      zamknij.onclick = () => { panel = null; przerysuj(); };
-      wybor.append(zamknij);
-      blok.append(wybor);
-    } else {
-      const b = el("button", null, w.pokazanoKomu.length ? `Pokazana: ${w.pokazanoKomu.map(imie).join(", ")} · pokaż więcej` : "Pokaż tę kartę…");
-      b.onclick = () => { panel = { pokaz: w.karta }; przerysuj(); };
-      blok.append(b);
-    }
-  }
-  if (p.pokazanaWiedza.length) {
-    blok.append(el("div", "label", "Karty pokazane przez innych"));
-    for (const w of p.pokazanaWiedza) blok.append(tabelaWiedzy(w, imie(w.od)));
-  }
+  for (const w of p.mojaWiedza) blok.append(tabelaWiedzy(w));
   return blok;
 }
 
