@@ -24,12 +24,17 @@ globalThis.WebSocketPair = class {
   constructor() {
     const klient = { odebrane: [], zamkniete: null };
     let zalacznik = null;
+    let przyjete = false; // prawdziwe środowisko odrzuca send i close przed przyjęciem gniazda
+    const wymagajPrzyjecia = () => { if (!przyjete) throw new TypeError("Najpierw accept() albo acceptWebSocket()"); };
     const serwer = {
       klient,
       readyState: WebSocket.OPEN,
-      accept() {},
-      send: (tekst) => klient.odebrane.push(JSON.parse(tekst)),
-      close: (kod, powod) => { klient.zamkniete = { kod, powod }; serwer.readyState = WebSocket.CLOSED; },
+      accept() { przyjete = true; },
+      send: (tekst) => { wymagajPrzyjecia(); klient.odebrane.push(JSON.parse(tekst)); },
+      close: (kod, powod) => {
+        wymagajPrzyjecia();
+        klient.zamkniete = { kod, powod }; serwer.readyState = WebSocket.CLOSED;
+      },
       serializeAttachment: (x) => { zalacznik = x; },
       deserializeAttachment: () => zalacznik,
     };
@@ -43,18 +48,21 @@ const { default: worker, Table } = await import("../../src/server/worker.js");
 function obiektStolu() {
   const pamiec = new Map();
   const polaczenia = [];
-  const stol = new Table({
+  const ctx = {
     id: "stol-testowy",
     getWebSockets: () => polaczenia,
-    acceptWebSocket: (ws) => polaczenia.push(ws),
+    acceptWebSocket: (ws) => { ws.accept(); polaczenia.push(ws); },
     storage: {
       get: async (k) => pamiec.get(k),
       put: async (k, v) => { pamiec.set(k, structuredClone(v)); },
       setAlarm: async () => {},
       deleteAlarm: async () => {},
     },
-  }, {});
-  return { stol, pamiec, polaczenia };
+  };
+  const obiekt = { pamiec, polaczenia, stol: new Table(ctx, {}) };
+  // Hibernacja: Cloudflare tworzy obiekt od nowa, zostają tylko pamięć trwała i gniazda.
+  obiekt.uspij = () => { obiekt.stol = new Table(ctx, {}); };
+  return obiekt;
 }
 
 // Cały serwer: worker + stoły w pamięci. obiekt(kod) daje wgląd w Durable Object stołu.
@@ -74,9 +82,9 @@ export function serwer() {
     // → { odebrane, zamkniete, surowe(tekst), wyslij(akcja) }
     async polacz(kod, token) {
       const { webSocket } = await zapytanie(`/ws/${kod}`, { headers: { Upgrade: "websocket" } });
-      const { stol, polaczenia } = obiekt(kod);
-      const ws = polaczenia.find((x) => x.klient === webSocket);
-      webSocket.surowe = (tekst) => stol.webSocketMessage(ws, tekst);
+      const o = obiekt(kod);
+      const ws = o.polaczenia.find((x) => x.klient === webSocket);
+      webSocket.surowe = (tekst) => o.stol.webSocketMessage(ws, tekst);
       webSocket.wyslij = (akcja) => webSocket.surowe(JSON.stringify({ token, ...akcja }));
       return webSocket;
     },

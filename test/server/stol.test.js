@@ -68,6 +68,22 @@ cecha("Serwer: stół istnieje dopiero po utworzeniu", () => {
   });
 });
 
+cecha("Serwer: stół po hibernacji", () => {
+  scenariusz("Zakładając uśpiony stół (nowy albo sprzed zmiany), gdy przychodzi wiadomość, wtedy gracze są na miejscach, a komunikat podaje kod stołu", async () => {
+    const s = serwer();
+    s.obiekt("STAR").pamiec.set("stol", nowyStanStolu());
+    for (const kod of [await s.nowyStol(), "STAR"]) {
+      const ania = await s.polacz(kod, "a");
+      const bartek = await s.polacz(kod, "b");
+      await ania.wyslij({ typ: "usiadz", miejsce: 0, pseudonim: "Ania" });
+      s.obiekt(kod).uspij();
+      await bartek.wyslij({ typ: "usiadz", miejsce: 1, pseudonim: "ania" });
+      oczekuj.equal(bledy(bartek)[0].komunikat, `Pseudonim „ania” jest już zajęty przy stole ${kod}`);
+      oczekuj.equal(bartek.odebrane.at(-1).miejsca[0].pseudonim, "Ania");
+    }
+  });
+});
+
 cecha("Serwer: odpowiedź błędu z kodem", () => {
   scenariusz("Zakładając błąd akcji, wtedy tylko nadawca dostaje {typ, kod, komunikat}", async () => {
     const s = serwer();

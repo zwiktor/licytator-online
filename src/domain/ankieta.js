@@ -52,7 +52,7 @@ function oczyscTekst(v) {
 
 // Wersja pytań, które gracz naprawdę widział. Strona otwarta przed zmianą nie podaje jej wcale: to wersja 1.
 export function wersjaAnkiety(v) {
-  return v === WERSJA_ANKIETY ? WERSJA_ANKIETY : 1;
+  return Number.isInteger(v) && v >= 1 && v <= WERSJA_ANKIETY ? v : 1;
 }
 
 // Anonimowy identyfikator urządzenia z klienta (nie token, nie pseudonim).

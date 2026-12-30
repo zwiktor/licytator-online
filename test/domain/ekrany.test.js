@@ -101,16 +101,25 @@ cecha("Koniec partii: karty i ceny", () => {
   });
 
   scenariusz("Zakładając trwającą partię, wtedy widok nie zawiera wartości kart ani tabeli wartości (dopiero po rundzie 3)", () => {
+    const sprawdz = (s, wpisow) => {
+      for (const litera of ["A", "B", "C", "D"]) {
+        const widok = s.widok(litera);
+        oczekuj.equal(widok.historia.length, wpisow);
+        oczekuj.equal(widok.tabelaWartosci, null);
+        JSON.stringify({ ...widok, mojaWiedza: [] }, (klucz, v) => {
+          oczekuj.ok(!["wartosc", "wartosci", "roznica"].includes(klucz), `${litera}, po ${wpisow} licytacjach: ${klucz}`);
+          return v;
+        });
+      }
+    };
     const s = partia().doRundy3();
-    for (const litera of ["A", "B", "C", "D"]) {
-      const widok = s.widok(litera);
-      oczekuj.equal(widok.historia.length, 12);
-      oczekuj.equal(widok.tabelaWartosci, null);
-      JSON.stringify({ ...widok, mojaWiedza: [] }, (klucz, v) => {
-        oczekuj.ok(!["wartosc", "wartosci", "roznica"].includes(klucz), `${litera}: ${klucz}`);
-        return v;
-      });
+    for (let wpisow = 12; wpisow < 16; wpisow++) {
+      sprawdz(s, wpisow); // trwa licytacja pary
+      sprawdz(s.oferta("A", 50).mija(10_000), wpisow + 1); // ekran wyniku, także ostatni
+      s.mija(3_000);
     }
+    oczekuj.ok(s.stan.koniecPartii);
+    oczekuj.ok("roznica" in s.widok("A").historia[15], "po partii już tak");
   });
 });
 
