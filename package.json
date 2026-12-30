@@ -8,11 +8,13 @@
     "test": "node --test \"test/**/*.test.js\"",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "tokeny": "node scripts/tokeny.mjs"
+    "tokeny": "node scripts/tokeny.mjs",
+    "zrzuty": "node scripts/zrzuty.mjs"
   },
   "devDependencies": {
     "@fontsource/fraunces": "6.0.2",
     "@fontsource/nunito-sans": "6.0.1",
+    "playwright": "^1.50.0",
     "wrangler": "^4.0.0"
   },
   "engines": {

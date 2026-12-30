@@ -1,0 +1,162 @@
+// Zrzuty ekranów designu v1 i kryteria akceptacji, których nie sprawdzi `npm test` (potrzebna przeglądarka).
+//   npm run zrzuty                 wszystkie widoki (test/podglad/widoki.js) we wszystkich rozmiarach → zrzuty/
+//   npm run zrzuty -- runda-1      tylko widoki o tej nazwie lub jej początku
+//   npm run zrzuty -- --serwer     sam serwer podglądu: http://localhost:4173/podglad.html?widok=runda-1
+// Przeglądarka: `npx playwright install chromium` albo zainstalowana (PRZEGLADARKA=/ścieżka/do/chrome).
+
+import { createServer } from "node:http";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { extname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { WIDOKI } from "../test/podglad/widoki.js";
+
+// Rozmiary z docs/design/implementacja.md §1. obszar: bezpieczny obszar telefonu z wycięciem (tokeny: 844×390 i 390×844).
+const ROZMIARY = [
+  { szer: 360, wys: 640 },
+  { szer: 390, wys: 844 },
+  { szer: 390, wys: 844, nazwa: "390x844-wyciecie", obszar: { gora: 59, dol: 34 } },
+  { szer: 412, wys: 915 },
+  { szer: 844, wys: 390 },
+  { szer: 844, wys: 390, nazwa: "844x390-wyciecie", obszar: { lewo: 47, prawo: 47, dol: 21 } },
+  { szer: 740, wys: 340, nazwa: "740x340-niski" }, // nagłówek w jednym wierszu
+  { szer: 1024, wys: 768 },
+  { szer: 1366, wys: 768 },
+  { szer: 1920, wys: 1080 },
+];
+const CEL_MIN = 44;
+const ODSTEP_MIN = 8;
+const MARGINES = 8;
+
+const PUBLIC = new URL("../public/", import.meta.url);
+const TYPY = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+
+function serwer() {
+  return createServer((zadanie, odpowiedz) => {
+    const sciezka = new URL(zadanie.url, "http://localhost").pathname;
+    const widok = sciezka.match(/^\/podglad\/([\w-]+)\.json$/)?.[1];
+    try {
+      const tresc = widok ? JSON.stringify(WIDOKI[widok]()) : readFileSync(new URL(`.${sciezka}`, PUBLIC));
+      odpowiedz.writeHead(200, { "content-type": `${TYPY[extname(sciezka)]}; charset=utf-8` }).end(tresc);
+    } catch {
+      odpowiedz.writeHead(404).end();
+    }
+  });
+}
+
+// Działa w przeglądarce: zwraca listę złamanych kryteriów na bieżącym ekranie.
+function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
+  const problemy = [];
+  const E = 0.5; // zaokrąglenia
+  const granice = {
+    lewo: (obszar.lewo ?? 0) + MARGINES, gora: (obszar.gora ?? 0) + MARGINES,
+    prawo: innerWidth - (obszar.prawo ?? 0) - MARGINES, dol: innerHeight - (obszar.dol ?? 0) - MARGINES,
+  };
+  const opis = (e) => `„${(e.getAttribute("aria-label") ?? e.textContent).trim() || e.className}”`;
+  const prostokat = (e) => e.getBoundingClientRect();
+  const poza = (r) => r.left < granice.lewo - E || r.top < granice.gora - E || r.right > granice.prawo + E || r.bottom > granice.dol + E;
+
+  // Treść: elementy z własnym tekstem, przyciski i wszystko na stole.
+  const widoczne = [...document.querySelectorAll(".uklad *")].filter((e) => e.checkVisibility() && prostokat(e).width > 0);
+  const zTekstem = widoczne.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()));
+  const przyciski = widoczne.filter((e) => e.matches("button, a, input, select, textarea"));
+  const tresc = new Set([...zTekstem, ...przyciski, ...document.querySelectorAll(".stol-blok > *")]);
+  for (const e of tresc) if (poza(prostokat(e))) problemy.push(`${opis(e)} wychodzi poza bezpieczny obszar`);
+
+  for (const e of zTekstem) {
+    if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline") problemy.push(`${opis(e)} nie mieści tekstu`);
+    if (parseFloat(getComputedStyle(e).fontSize) < 14) problemy.push(`${opis(e)} ma tekst poniżej 14 px`);
+  }
+  przyciski.forEach((a, i) => {
+    const r = prostokat(a);
+    if (r.width < CEL_MIN - E || r.height < CEL_MIN - E) problemy.push(`${opis(a)} ma ${Math.round(r.width)}×${Math.round(r.height)}, minimum ${CEL_MIN}×${CEL_MIN}`);
+    // Na wierzchu: dotknięcie środka i rogów trafia w ten przycisk.
+    for (const [x, y] of [[0.5, 0.5], [0.1, 0.2], [0.9, 0.8]]) {
+      const trafiony = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
+      if (!a.contains(trafiony)) { problemy.push(`${opis(a)} jest zasłonięty`); break; }
+    }
+    for (const b of przyciski.slice(i + 1)) {
+      const q = prostokat(b);
+      const odstep = Math.max(q.left - r.right, r.left - q.right, q.top - r.bottom, r.top - q.bottom);
+      if (odstep < ODSTEP_MIN - E) problemy.push(`${opis(a)} i ${opis(b)}: odstęp ${Math.round(odstep)} px, minimum ${ODSTEP_MIN}`);
+    }
+  });
+  // Napisy stref nie nachodzą na przyciski ani na kartę.
+  const przeszkody = [...przyciski, ...document.querySelectorAll(".miejsce-karty")];
+  for (const e of [...zTekstem, ...przyciski]) {
+    const r = prostokat(e);
+    for (const p of przeszkody) {
+      if (p === e || p.contains(e) || e.contains(p)) continue;
+      const q = prostokat(p);
+      if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) problemy.push(`${opis(e)} nachodzi na ${opis(p)}`);
+    }
+  }
+  // Strefy tam, gdzie w mockupie: [ułamek szerokości, ułamek wysokości] środka strefy, od–do.
+  const MIEJSCA = {
+    pion: { naglowek: [0, 1, 0, 0.15], cena: [0, 1, 0.6, 0.85], czas: [0, 1, 0.65, 0.9], przebicia: [0, 1, 0.7, 0.95], bloker: [0, 1, 0.8, 1] },
+    poziom: { naglowek: [0, 0.5, 0, 0.3], bloker: [0.75, 1, 0, 0.4], cena: [0.75, 1, 0.15, 0.6], czas: [0.75, 1, 0.3, 0.6], przebicia: [0.75, 1, 0.55, 1] },
+    "16x9": { naglowek: [0, 0.3, 0, 0.2], czas: [0.8, 1, 0, 0.2], cena: [0.6, 1, 0.5, 0.85], przebicia: [0.75, 1, 0.65, 1], bloker: [0, 0.3, 0.85, 1] },
+  };
+  for (const [strefa, [x0, x1, y0, y1]] of Object.entries(MIEJSCA[document.querySelector(".uklad").dataset.uklad])) {
+    const r = prostokat(document.querySelector(`.strefa-${strefa}`));
+    const x = (r.left + r.width / 2) / innerWidth, y = (r.top + r.height / 2) / innerHeight;
+    if (x < x0 || x > x1 || y < y0 || y > y1) problemy.push(`strefa ${strefa} jest w złym miejscu (${Math.round(x * 100)}%, ${Math.round(y * 100)}%)`);
+  }
+  const strona = document.documentElement;
+  if (strona.scrollWidth > innerWidth || strona.scrollHeight > innerHeight) problemy.push("strona się przewija");
+  return [...new Set(problemy)];
+}
+
+async function zrobZrzuty(filtr) {
+  const { chromium } = await import("playwright");
+  const katalog = new URL("../zrzuty/", import.meta.url);
+  rmSync(katalog, { recursive: true, force: true });
+  mkdirSync(katalog, { recursive: true });
+
+  const nazwy = Object.keys(WIDOKI).filter((n) => !filtr || n.startsWith(filtr));
+  if (!nazwy.length) throw new Error(`Nie ma widoku „${filtr}”. Są: ${Object.keys(WIDOKI).join(", ")}`);
+  const http = serwer().listen(0);
+  const adres = `http://localhost:${http.address().port}`;
+  const przegladarka = await chromium.launch({
+    executablePath: process.env.PRZEGLADARKA || undefined,
+    args: ["--no-proxy-server"], // serwer jest lokalny
+  });
+  let ile = 0;
+  let zle = 0;
+  try {
+    for (const { szer, wys, nazwa = `${szer}x${wys}`, obszar = {} } of ROZMIARY) {
+      const kontekst = await przegladarka.newContext({ viewport: { width: szer, height: wys }, deviceScaleFactor: szer < 1000 ? 2 : 1, reducedMotion: "reduce" });
+      for (const widok of nazwy) {
+        const strona = await kontekst.newPage();
+        const problemy = [];
+        strona.on("pageerror", (e) => problemy.push(`błąd: ${e.message}`));
+        strona.on("response", (o) => { if (o.status() >= 400 && !o.url().endsWith("favicon.ico")) problemy.push(`brak pliku ${o.url()}`); });
+        await strona.goto(`${adres}/podglad.html?widok=${widok}`);
+        await strona.waitForSelector("body[data-gotowe]", { timeout: 10_000 });
+        // Przeglądarka na komputerze nie ma wycięcia: podajemy je tak, jak zrobiłby to telefon.
+        await strona.evaluate((o) => {
+          for (const [bok, px] of Object.entries(o)) document.querySelector(".uklad").style.setProperty(`--obszar-${bok}`, `${px}px`);
+          return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        }, obszar);
+        problemy.push(...await strona.evaluate(sprawdzEkran, { CEL_MIN, ODSTEP_MIN, MARGINES, obszar }));
+        await strona.screenshot({ path: fileURLToPath(new URL(`${widok}--${nazwa}.png`, katalog)) });
+        await strona.close();
+        ile += 1;
+        if (problemy.length) {
+          zle += 1;
+          console.log(`✗ ${widok} ${nazwa}`);
+          for (const p of problemy) console.log(`    ${p}`);
+        }
+      }
+      await kontekst.close();
+    }
+  } finally {
+    await przegladarka.close();
+    http.close();
+  }
+  console.log(`${ile} zrzutów w zrzuty/, z problemami: ${zle}`);
+  if (zle) process.exitCode = 1;
+}
+
+const argument = process.argv[2];
+if (argument === "--serwer") serwer().listen(4173, () => console.log("Podgląd: http://localhost:4173/podglad.html?widok=" + Object.keys(WIDOKI)[0]));
+else await zrobZrzuty(argument);
