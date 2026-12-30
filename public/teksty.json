@@ -309,7 +309,19 @@
     "wroc": "Wróć",
     "remis": "Remis: {imiona} – punkt meczu dla każdego",
     "tytulTy": "Koniec partii · wygrywasz",
-    "wygrywasz": "Wygrywasz"
+    "wygrywasz": "Wygrywasz",
+    "tytulPion": "Koniec partii",
+    "wartoscKrotko": "Wartość",
+    "roznica": "Różnica",
+    "runda": "Runda",
+    "karta": "Karta",
+    "rundaKrotko": "R{n}",
+    "graczMecz": "{imie} {n}",
+    "pozostali": "pozostali {n}",
+    "wynikMeczu": "Wynik meczu",
+    "podswietlone": "Podświetlone: Twoje karty.",
+    "bezZakupow": "Bez zakupów w tej partii.",
+    "rownaSuma": "Przy równej sumie wygrywa ten, kto ma więcej gotówki."
   },
   "ankieta": {
     "pasek": "Ankieta (1 min): Jak oceniasz tę partię?",
@@ -411,7 +423,10 @@
     "zamkniecieKrotko": "Gdy gospodarz zacznie partię, niewysłana ankieta się zamyka.",
     "jednoNaEkran": "Kolejne: tempo, zrozumienie, wpływ.",
     "ukladStrony": "Strona 3 (wpływ, doświadczenie) ma ten sam układ.",
-    "naglowekPion": "Ankieta (1 min, nieobowiązkowa)"
+    "naglowekPion": "Ankieta (1 min, nieobowiązkowa)",
+    "wypelnij": "Wypełnij ankietę",
+    "krotkich": "{n} krótkich pytań, każde można pominąć.",
+    "licznikJedno": "pytanie {n} z {z}"
   },
   "mecz": {
     "tytul": "Koniec meczu · wygrywa {imie}",
@@ -436,7 +451,9 @@
     "nowyGraczKrotko": "Nowy mecz rozpocznie gospodarz.",
     "wspolnaPion": "Wspólna wygrana: {imiona}",
     "tytulTy": "Koniec meczu · wygrywasz",
-    "pierwszaDwa": "{imie} pierwsza zdobyła 2 wygrane."
+    "pierwszaDwa": "{imie} pierwsza zdobyła 2 wygrane.",
+    "tytulPion": "Koniec meczu",
+    "partiaPion": "{nr} · {nazwa} · {imiona}"
   },
   "test": {
     "plakietka": "STÓŁ TESTOWY",
@@ -564,7 +581,10 @@
     "graczKrotko": "{imie} · {kwota} zł",
     "orientWlasny": "Twój Orient – inni −{kwota} zł",
     "orientGracza": "Orient: {imie} – inni −{kwota} zł",
-    "orientyNaCiebie": "Orienty innych – Ty −{kwota} zł"
+    "orientyNaCiebie": "Orienty innych – Ty −{kwota} zł",
+    "orientWlasnyKrotko": "Orient: inni −{kwota}",
+    "orientyInnychKrotko": "Orienty innych −{kwota}",
+    "graczPlus": "{imie} · +{kwota} zł"
   },
   "$dane": "Nazwy kart, kategorii, scenariuszy i pseudonimy pochodzą z danych (src/domain/dane, lobby), nie z tego pliku. Wiersze złożone z kilku części łączy separator ' · ' (klucz wspolne.sep).",
   "wspolne": {

@@ -1,6 +1,6 @@
 // Licytator online – klient. Cienki: wysyła akcje i pokazuje ekran pasujący do stanu z serwera.
 
-import { rysujGre } from "/gra.js";
+import { utworzKoniec } from "/koniec.js";
 import { utworzLobby } from "/lobby.js";
 import { utworzRozlaczenie, zamknijOkna, zastosujRozmiar } from "/okno.js";
 import { utworzPrzygotowanie } from "/przygotowanie.js";
@@ -10,7 +10,6 @@ import { wczytajTeksty } from "/teksty.js";
 import { ustawienie, zapiszUstawienie } from "/ustawienia.js";
 
 const MS_BRAK_POLACZENIA = 1_500; // krótsze zerwania są niewidoczne
-const $ = (id) => document.getElementById(id);
 
 // Token gracza: localStorage, a gdy przeglądarka go nie daje (tryb prywatny) –
 // sessionStorage, żeby odświeżenie karty nie zabierało miejsca przy stole.
@@ -62,7 +61,7 @@ const EKRANY = {
   lobby: (kontener) => utworzLobby(kontener, { t, kod, wyslij, testDozwolony, opusc }),
   przygotowanie: (kontener) => utworzPrzygotowanie(kontener, { t, kod, wyslij }),
   licytacja: (kontener) => utworzEkranLicytacji(kontener, { t, wyslij }),
-  koniec: () => null, // do kroku 9 rysuje go gra.js w #app
+  koniec: (kontener) => utworzKoniec(kontener, { t, kod, wyslij, wyjdz }),
 };
 
 function ktoryEkran() {
@@ -79,11 +78,7 @@ function przelacz(nazwa) {
   rozlaczenie = null;
   zamknijOkna();
   ekran?.api?.usun();
-  const stary = nazwa === "koniec";
-  $("app").hidden = !stary;
-  $("ekran").hidden = stary;
-  $("styl-stary").disabled = !stary; // stare style ogólne (button, body) nie mieszają się z nowymi
-  ekran = { nazwa, api: EKRANY[nazwa]($("ekran")) };
+  ekran = { nazwa, api: EKRANY[nazwa](document.getElementById("ekran")) };
   scrollTo(0, 0);
   return ekran.api;
 }
@@ -97,16 +92,7 @@ function pokazStan() {
   siadam = false;
   const nazwa = ktoryEkran();
   const api = przelacz(nazwa);
-  if (nazwa === "koniec") rysujGre(stan, wyslij, komunikat);
-  else if (nazwa !== "start") api.pokaz(stan);
-}
-
-function komunikat(tekst) {
-  const e = $("toast");
-  e.textContent = tekst;
-  e.hidden = false;
-  clearTimeout(komunikat.zegar);
-  komunikat.zegar = setTimeout(() => (e.hidden = true), 2_500);
+  if (nazwa !== "start") api.pokaz(stan);
 }
 
 // ---------- Wejście do stołu ----------
@@ -142,6 +128,11 @@ function usiadz() {
 
 function opusc() {
   wyslij({ typ: "wstan" });
+  wyjdz();
+}
+
+// Po meczu: miejsce przy stole zostaje (gospodarz może zacząć nowy mecz), wychodzi tylko ta przeglądarka.
+function wyjdz() {
   rozlacz();
   kod = null;
   stan = null;
@@ -159,6 +150,7 @@ function bladStartu(kodBledu) {
 function wyslij(akcja) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ...akcja, token }));
   else if (ekran?.nazwa === "licytacja") ekran.api.bezPolaczenia(); // także w pierwszych 1,5 s, zanim pojawi się okno
+  else polaczenie(false); // akcja nie przepada po cichu
 }
 
 function rozlacz() {
@@ -237,7 +229,6 @@ function blad(wiadomosc) {
     return bladStartu(wiadomosc.kod);
   }
   if (ekran?.nazwa === "licytacja") ekran.api.blad(wiadomosc);
-  else if (ekran?.nazwa === "koniec") komunikat(wiadomosc.komunikat);
 }
 
 // ---------- Start ----------

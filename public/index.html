@@ -4,22 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Licytator</title>
-  <link rel="stylesheet" href="/style.css" id="styl-stary">
   <link rel="stylesheet" href="/tokeny.css">
   <link rel="stylesheet" href="/uklad.css">
   <link rel="stylesheet" href="/elementy.css">
   <link rel="stylesheet" href="/stol.css">
   <link rel="stylesheet" href="/panel.css">
   <link rel="stylesheet" href="/pelny.css">
+  <link rel="stylesheet" href="/koniec.css">
 </head>
 <body>
-  <main id="app" hidden>
-    <!-- Koniec partii i meczu: do kroku 9 rysuje public/gra.js -->
-    <section id="game"></section>
-
-    <div id="toast" class="toast" hidden></div>
-  </main>
-  <!-- Pozostałe ekrany (design v1). -->
+  <!-- Każdy ekran rysuje się tutaj (public/app.js). -->
   <div id="ekran"></div>
   <script type="module" src="/app.js"></script>
 </body>
