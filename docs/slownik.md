@@ -10,7 +10,7 @@ Te same słowa w instrukcji, w rozmowie i w kodzie (`src/domain/`). Jeśli poję
 | Bot | Testowy gracz na miejscach 2–4: jedna losowa oferta 100–300 na kartę lub parę, nie blokuje | `miejsca[i].bot` |
 | Mecz | Seria partii do 2 wygranych, maks. 5 partii; kilka osób z drugą wygraną naraz = wspólne zwycięstwo | `mecz` |
 | Partia | Rozdanie, przygotowanie i 3 rundy jednego scenariusza | `partia` |
-| Przygotowanie | Minuta po rozdaniu na karty wiedzy; kończy się wcześniej, gdy wszyscy są gotowi | `przygotowanie`, akcja `gotowy` |
+| Przygotowanie | Minuta po rozdaniu na karty wiedzy; kończy się wcześniej, gdy wszyscy są gotowi | `przygotowanie`, akcje `gotowy` i `cofnij-gotowosc` |
 | Przerwa | 6-sekundowy komunikat przed każdą rundą: koniec poprzedniej, dopłata, opis następnej | `przerwa` |
 | Scenariusz | Wartości 30 kart, tabela wartości i karty wiedzy (1 Biedna aukcja, 2 Klasyczna, 3 Bogata) | `scenariusz` |
 | Karta przedmiotu | Jedna z 30 kart: 6 kategorii po 5 kart | `karta` |

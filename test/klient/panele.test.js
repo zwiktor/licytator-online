@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
 import { zakladajac, G } from "../support/partia.js";
 import { wiadomosc } from "../podglad/widoki.js";
-import { opiszPanel } from "../../public/panel-model.js";
+import { kategorieZeStolu, opiszPanel } from "../../public/panel-model.js";
 import { dzwiekZdarzen } from "../../public/dzwiek.js";
 import { utworzT } from "../../public/teksty.js";
 import { KARTY } from "../../src/domain/dane/karty.js";
@@ -117,5 +117,28 @@ cecha("Dźwięk po zdarzeniach", () => {
     oczekuj.deepEqual(["B", "A", "C"].map((l) => dzwiek(s, l)), ["wygrana", "wdol", null]);
     const b = zakladajac().oferta("B", 200).blokuje("D", "B");
     oczekuj.deepEqual([dzwiek(b, "A"), dzwiek(b, "D")], ["blokada", "blokada"]);
+  });
+});
+
+cecha("Efekty pary (przycisk „i” w rundach 2 i 3)", () => {
+  scenariusz("Para dwóch kategorii ma dwie zakładki, a każda pokazuje swój efekt", () => {
+    const s = zakladajac().doRundy2().ustawPare(["inkowie 4", "slowianie 1"]);
+    const kategorie = kategorieZeStolu(s.widok("A"));
+    oczekuj.deepEqual(kategorie, ["inkowie", "slowianie"]);
+    const pierwsza = panel(s, { nazwa: "efekt", kategorie });
+    oczekuj.deepEqual([pierwsza.tytul, pierwsza.zakladki.map((z) => z.wybrana)], ["Efekt: Inkowie", [true, false]]);
+    const druga = panel(s, { nazwa: "efekt", kategorie, zakladka: 1 });
+    oczekuj.deepEqual([druga.tytul, druga.zakladki.map((z) => z.wybrana)], ["Efekt: Słowianie", [false, true]]);
+  });
+
+  scenariusz("Dwie karty tej samej kategorii to jeden efekt bez zakładek", () => {
+    const s = zakladajac().doRundy2().ustawPare(["inkowie 4", "inkowie 1"]);
+    oczekuj.deepEqual(kategorieZeStolu(s.widok("A")), ["inkowie"]);
+    oczekuj.equal(panel(s, { nazwa: "efekt", kategorie: ["inkowie"] }).zakladki, undefined);
+  });
+
+  scenariusz("Runda 3: „i” pokazuje tylko odkrytą kartę, o zakrytej nic nie mówi", () => {
+    const s = zakladajac().doRundy3().ustawPare(["slowianie 4", "orient 5"]);
+    for (const litera of ["A", "B", "C", "D"]) oczekuj.deepEqual(kategorieZeStolu(s.widok(litera)), ["slowianie"]);
   });
 });

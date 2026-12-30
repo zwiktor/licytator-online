@@ -49,6 +49,24 @@ cecha("Przygotowanie: gotowość graczy", () => {
     oczekuj.ok(s.gdy("A", { typ: "gotowy" }).blad);
   });
 
+  scenariusz("Zakładając, że Bartek jest gotowy, gdy cofa gotowość, wtedy wszyscy widzą, że znów czeka, a czas przygotowania się nie zmienia", () => {
+    let stan = rozdaj({ scenariusz: "2", ziarno: 1, teraz: 0 });
+    for (const g of [G.A, G.B]) stan = akcjaPartii(stan, g, { typ: "gotowy" }, 1_000).stan;
+    const w = akcjaPartii(stan, G.B, { typ: "cofnij-gotowosc" }, 2_000);
+    oczekuj.equal(w.blad, null);
+    oczekuj.deepEqual(typy(w.zdarzenia), ["cofnieta-gotowosc"]);
+    oczekuj.deepEqual(widokPartii(w.stan, G.C, 2_000).przygotowanie, { pozostaloMs: CZAS_PRZYGOTOWANIA_MS - 2_000, gotowi: [G.A] });
+    oczekuj.equal(akcjaPartii(w.stan, G.B, { typ: "gotowy" }, 3_000).blad, null, "może zgłosić ją ponownie");
+  });
+
+  scenariusz("Cofnąć gotowości nie może ten, kto jej nie zgłosił, ani nikt po komplecie gotowych i po starcie rundy", () => {
+    let stan = rozdaj({ scenariusz: "2", ziarno: 1, teraz: 0 });
+    oczekuj.equal(akcjaPartii(stan, G.A, { typ: "cofnij-gotowosc" }, 1_000).kod, "nieGotowy");
+    for (const g of [0, 1, 2, 3]) stan = akcjaPartii(stan, g, { typ: "gotowy" }, 1_000).stan;
+    oczekuj.equal(akcjaPartii(stan, G.A, { typ: "cofnij-gotowosc" }, 1_000).kod, "poPrzygotowaniu");
+    oczekuj.equal(zakladajac().gdy("A", { typ: "cofnij-gotowosc" }).kod, "poPrzygotowaniu");
+  });
+
   scenariusz("Boty są gotowe od razu, więc jeden człowiek z botami startuje jednym kliknięciem", () => {
     const env = { teraz: 0, ziarno: 1, ziarnoBotow: [1, 2, 3, 4] };
     let stan = nowyStanStolu();

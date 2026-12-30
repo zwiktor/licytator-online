@@ -101,3 +101,38 @@ cecha("Lobby stołu", () => {
     oczekuj.deepEqual(widok.miejsca.map((m) => m.online), [true, true, false, false]);
   });
 });
+
+cecha("Gospodarz opuszcza stół w lobby (decyzja Wiktora z 30.12.2026)", () => {
+  const siada = (miejsce, pseudonim) => ({ typ: "usiadz", miejsce, pseudonim });
+
+  scenariusz("Zakładając, że gospodarz wstał, wtedy miejsce 1 jest puste i nikt inny nie może na nim usiąść", () => {
+    const s = stol().gdy("a", siada(0, "Ania")).gdy("b", siada(1, "Bartek")).gdy("a", { typ: "wstan" });
+    oczekuj.equal(s.stan.miejsca[0], null);
+    oczekuj.equal(s.gdy("c", siada(0, "Celina")).blad, "To miejsce czeka na gospodarza");
+    oczekuj.equal(s.gdy("b", siada(0, "Bartek")).blad, "To miejsce czeka na gospodarza");
+    oczekuj.equal(s.gdy("c", siada(2, "Celina")).blad, null);
+  });
+
+  scenariusz("Zakładając trzy boty i puste miejsce po gospodarzu, wtedy dla nowej osoby stół jest pełny, a gospodarz wraca i prowadzi dalej", () => {
+    const s = stol().gdy("a", siada(0, "Ania"));
+    for (const miejsce of [1, 2, 3]) s.gdy("a", { typ: "dodaj-bota", miejsce });
+    s.gdy("a", { typ: "wstan" });
+    oczekuj.equal(s.gdy("b", siada(0, "Bartek")).blad, "Stół jest pełny");
+    oczekuj.equal(s.gdy("a", siada(0, "Ania")).blad, null);
+    oczekuj.equal(s.gdy("a", { typ: "start" }).blad, null);
+  });
+
+  scenariusz("Widok mówi, czy miejsce czeka na Ciebie, ale nie podaje tokenu gospodarza; po powrocie rezerwacji nie ma", () => {
+    const s = stol().gdy("token-ani", siada(0, "Ania")).gdy("b", siada(1, "Bartek")).gdy("token-ani", { typ: "wstan" });
+    oczekuj.equal(widokLobby(s.stan, "token-ani").miejsceGospodarza, "twoje");
+    oczekuj.equal(widokLobby(s.stan, "b").miejsceGospodarza, "czeka");
+    oczekuj.ok(!JSON.stringify(widokLobby(s.stan, "b")).includes("token-ani"));
+    s.gdy("token-ani", siada(0, "Ania"));
+    oczekuj.equal(widokLobby(s.stan, "b").miejsceGospodarza, null);
+  });
+
+  scenariusz("Gdy wstaje zwykły gracz, jego miejsce jest wolne dla każdego", () => {
+    const s = stol().gdy("a", siada(0, "Ania")).gdy("b", siada(1, "Bartek")).gdy("b", { typ: "wstan" });
+    oczekuj.equal(s.gdy("c", siada(1, "Celina")).blad, null);
+  });
+});

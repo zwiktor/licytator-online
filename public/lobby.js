@@ -65,7 +65,7 @@ export function utworzLobby(kontener, { t, kod, wyslij, testDozwolony, opusc }) 
         el("div", "dopisek", el("span", "dlugo", s.opis), el("span", "krotko", s.opisKrotko))),
       el("div", "lobby-dol",
         testowy ? el("label", "przelacznik", testowy, el("span", "dlugo", t("lobby.stolTestowy")), el("span", "krotko", t("lobby.stolTestowyKrotko"))) : null,
-        o.start ? null : przycisk("drugorzedny", t("lobby.wyjdz"), { klik: opusc }),
+        przycisk("drugorzedny", t("lobby.wyjdz"), { klik: opusc }),
         o.czekamy ? el("div", "lobby-czekamy", o.czekamy) : null,
         o.start?.brakuje ? el("div", "dopisek lobby-brakuje", el("span", "dlugo", o.start.brakuje), el("span", "krotko", o.start.brakujeKrotko)) : null,
         start ? zKluczem(start, "start") : null),

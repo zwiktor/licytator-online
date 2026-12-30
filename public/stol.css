@@ -337,3 +337,10 @@
 [data-rozmiar="duzy"] .komunikat { line-height: 20px; }
 [data-rozmiar="duzy"] .plakietka { font-size: calc(var(--typografia-plakietka-px) + 2px); }
 [data-rozmiar="duzy"] [data-uklad="pion"] .plakietka-saldo { font-size: calc(var(--typografia-plakietka-saldoPion) + 2px); }
+/* Wyjątki, gdzie większy napis wszedłby na sąsiedni przycisk albo zmniejszył karty: zostaje zwykły rozmiar. */
+[data-rozmiar="duzy"] [data-uklad="16x9"] .oferta-zdanie, [data-rozmiar="duzy"] [data-uklad="poziom"] .status-gracza { font-size: var(--typografia-etykieta-px); }
+@media (max-height: 699px) {
+  [data-rozmiar="duzy"] [data-uklad="pion"] .plakietka { font-size: var(--typografia-plakietka-px); }
+  [data-rozmiar="duzy"] [data-uklad="pion"] .plakietka-saldo { font-size: var(--typografia-plakietka-saldoPion); }
+  [data-rozmiar="duzy"] [data-uklad="pion"] .oferta-zdanie { font-size: var(--typografia-etykieta-px); }
+}

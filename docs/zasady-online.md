@@ -4,7 +4,7 @@ Stan na 30 grudnia 2026. Zasady wersji pudełkowej (instrukcja) uzupełnione o d
 
 ## Stół i mecz
 
-- Stół ma 4 miejsca i 4-literowy kod. Miejsce 1 (w kodzie indeks 0) to gospodarz: wybiera scenariusz (1–3 albo losowy), dosadza i usuwa boty, startuje partię (`lobby.test.js`, `boty.test.js`).
+- Stół ma 4 miejsca i 4-literowy kod. Miejsce 1 (w kodzie indeks 0) to gospodarz: wybiera scenariusz (1–3 albo losowy), dosadza i usuwa boty, startuje partię (`lobby.test.js`, `boty.test.js`). Gospodarz może w lobby opuścić stół: jego miejsce zostaje puste i czeka na niego: po powrocie w tej samej przeglądarce siada na nim znowu i prowadzi stół dalej. Nikt inny go nie zajmie (decyzja 30.12.2026, `lobby.test.js`).
 - Tożsamość gracza to token w przeglądarce; po odświeżeniu gracz wraca na swoje miejsce. Gracz offline po prostu nie licytuje, gra nie czeka (`runda1.test.js`).
 - **Decyzje 30.12.2026 (bramka 1, `ekrany.test.js`):** stół istnieje dopiero po „Utwórz stół”; nieznany kod daje „Nie ma stołu o kodzie KOD” (`test/server/stol.test.js`). Komunikaty: „Pseudonim „X” jest już zajęty przy stole KOD”, „Stół KOD jest pełny”, „Na stole KOD trwa partia”. Pseudonim 1–20 znaków, zmiana tylko w lobby. Ustawienia (dźwięk, wibracje, rozmiar tekstu – „Duży” = 125%) tylko w przeglądarce.
 - Mecz trwa do 2 wygranych partii, najwyżej 5. Kolejną partię startuje gospodarz; scenariusz jest losowany spośród niezagranych (po zagraniu trzech – spośród wszystkich). Kilka osób z drugą wygraną w tej samej partii wygrywa mecz wspólnie. „Nowy mecz” wraca do lobby z tymi samymi graczami (`mecz.test.js`).
@@ -13,7 +13,7 @@ Stan na 30 grudnia 2026. Zasady wersji pudełkowej (instrukcja) uzupełnione o d
 ## Przebieg partii
 
 1. **Rozdanie.** Talia 30 kart: 6 odłożonych, 8 na rundę 1, 4 pary na rundę 2, 4 pary na rundę 3 (kolejność z tasowania). Każdy dostaje 1000 zł, gotowego Blokera i 2 karty wiedzy jednego gracza ze scenariusza; przydział do miejsc jest losowy (`runda1.test.js`).
-2. **Przygotowanie.** Minuta na karty wiedzy. Przycisk „Gotowe”; gdy gotowi są wszyscy, gra rusza od razu. Boty są gotowe od razu. W tym czasie nie można licytować ani blokować. Pokazywanie kart wiedzy innym graczom jest na razie wyłączone (decyzja 29.12.2026, `zasady-zmiany.test.js`).
+2. **Przygotowanie.** Minuta na karty wiedzy. Przycisk „Gotowe”; gdy gotowi są wszyscy, gra rusza od razu. Dopóki ktoś się przygotowuje, gotowość można cofnąć (decyzja 30.12.2026, `uwagi-z-testow.test.js`). Boty są gotowe od razu. W tym czasie nie można licytować ani blokować. Pokazywanie kart wiedzy innym graczom jest na razie wyłączone (decyzja 29.12.2026, `zasady-zmiany.test.js`).
 3. **Komunikat przed rundą (6 s).** Koniec poprzedniej rundy, dopłata 500 zł (przed rundami 2 i 3), opis następnej rundy. Po rundzie 3 od razu podsumowanie (`uwagi-z-testow.test.js`).
 4. **Runda 1.** 8 kart po kolei, licytacja jawna (`runda1.test.js`).
 5. **Runda 2.** 4 pary, oferty w ciemno, przy remisie dogrywka (`runda2.test.js`).

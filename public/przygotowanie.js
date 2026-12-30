@@ -8,6 +8,8 @@ import { utworzPanele } from "./panel.js";
 import { utworzEkranPelny } from "./uklad.js";
 
 const CZAS_MS = 60_000;
+const MS_ODPOWIEDZ = 3_000;
+const MS_PODWOJNE = 500; // podwójne dotknięcie nie cofa gotowości
 
 export function utworzPrzygotowanie(kontener, { t, kod, wyslij }) {
   const { ekran, usun } = utworzEkranPelny(kontener, "ekran-przygotowania");
@@ -15,6 +17,7 @@ export function utworzPrzygotowanie(kontener, { t, kod, wyslij }) {
   let odebrany = 0;
   let klatka = null;
   let narysowani = "";
+  let zajetyDo = -Infinity;
 
   const panele = utworzPanele(ekran, {
     t,
@@ -39,7 +42,15 @@ export function utworzPrzygotowanie(kontener, { t, kod, wyslij }) {
   const scenariusz = el("div", "prz-scenariusz");
   const start = el("div", "dopisek");
   const gracze = el("div", "prz-gracze");
-  const gotowe = przycisk("glowny", t("przygotowanie.gotowe"), { klik: () => wyslij({ typ: "gotowy" }) });
+  const gotowe = przycisk("glowny", t("przygotowanie.gotowe"), {
+    klik() {
+      // Jedno dotknięcie = jedna zmiana: czekamy na odpowiedź serwera, a po niej jeszcze pół sekundy.
+      if (performance.now() < zajetyDo) return;
+      zajetyDo = performance.now() + MS_ODPOWIEDZ;
+      wyslij({ typ: stan.partia.przygotowanie.gotowi.includes(stan.ty) ? "cofnij-gotowosc" : "gotowy" });
+    },
+  });
+  gotowe.onkeydown = (e) => { if (e.repeat) e.preventDefault(); }; // przytrzymany Enter
   const info = el("div", "dopisek prz-info");
   info.setAttribute("aria-live", "polite");
 
@@ -95,9 +106,11 @@ export function utworzPrzygotowanie(kontener, { t, kod, wyslij }) {
       }
       const juz = gotowi.includes(ty);
       gotowe.hidden = ty < 0;
-      gotowe.disabled = juz;
-      gotowe.classList.toggle("zrobione", juz);
-      gotowe.textContent = t(juz ? "przygotowanie.gotoweOk" : "przygotowanie.gotowe");
+      if (juz !== gotowe.classList.contains("zrobione") || !gotowe.childElementCount) {
+        if (gotowe.childElementCount) zajetyDo = performance.now() + MS_PODWOJNE;
+        gotowe.classList.toggle("zrobione", juz);
+        gotowe.replaceChildren(el("span", null, t(juz ? "przygotowanie.gotoweOk" : "przygotowanie.gotowe")), juz ? el("span", "prz-cofnij", t("przygotowanie.cofnij")) : "");
+      }
       wiedza.hidden = ty < 0;
       skroty.hidden = !(stan.testowy && ty === 0);
       if (pierwszy && ty >= 0) panele.pokaz({ nazwa: "wiedza" });

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
 import { opiszBladStartu } from "../../public/start.js";
-import { opiszLobby } from "../../public/lobby-model.js";
+import { opiszLobby, wybierzMiejsce } from "../../public/lobby-model.js";
 import { opiszPanel } from "../../public/panel-model.js";
 import { utworzT } from "../../public/teksty.js";
 import { SCENARIUSZE } from "../../src/domain/dane/scenariusze.js";
@@ -58,6 +58,22 @@ cecha("Lobby", () => {
     oczekuj.deepEqual([o.scenariusz.wybor, o.scenariusz.nazwa, o.start, o.testowy], [null, "2 · Klasyczna aukcja", null, null]);
     oczekuj.equal(o.czekamy, "Czekamy, aż Ania rozpocznie partię…");
     oczekuj.ok(o.miejsca.every((m) => m.akcja === null));
+  });
+
+  scenariusz("Gospodarz może opuścić stół: jego miejsce czeka na niego, a po powrocie znów prowadzi stół", () => {
+    const s = stol("Ania", "Bartek");
+    const siada = (kto) => s.akcja(kto, { typ: "usiadz", miejsce: wybierzMiejsce(s.widok(kto)), pseudonim: kto });
+    s.akcja("Ania", { typ: "scenariusz", scenariusz: "3" });
+    s.akcja("Ania", { typ: "wstan" });
+    const o = s.lobby("Bartek");
+    oczekuj.equal(o.miejsca[0].wolne, "Miejsce gospodarza");
+    oczekuj.deepEqual([o.czekamy, o.start], ["Czekamy, aż gospodarz wróci do stołu…", null]);
+    for (const [kto, miejsce] of [["Celina", 2], ["Dawid", 3], ["Ewa", -1], ["Ania", 0]]) {
+      siada(kto);
+      oczekuj.equal(s.widok(kto).ty, miejsce, kto);
+    }
+    oczekuj.equal(s.widok("Ania").scenariusz, "3");
+    oczekuj.ok(s.lobby("Ania").start.gotowy);
   });
 
   scenariusz("Pole „Stół testowy” jest tylko u gospodarza i tylko pod adresem z ?test=1", () => {

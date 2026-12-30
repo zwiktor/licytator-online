@@ -4,6 +4,11 @@ import { odmiana } from "./teksty.js";
 
 const SCENARIUSZE = ["1", "2", "3", "random"];
 
+// Pierwsze wolne miejsce. Miejsce 1 po gospodarzu, który wstał, jest wolne tylko dla niego.
+export function wybierzMiejsce({ miejsca, miejsceGospodarza }) {
+  return [0, 1, 2, 3].find((i) => !miejsca[i] && !(i === 0 && miejsceGospodarza === "czeka")) ?? 0; // pełny stół: odpowie serwer
+}
+
 export function opiszLobby(stan, t, { kod, testDozwolony = false }) {
   const { miejsca, ty, scenariusz } = stan;
   const gospodarz = ty === 0;
@@ -11,7 +16,6 @@ export function opiszLobby(stan, t, { kod, testDozwolony = false }) {
   const nazwa = (nr) => t(`lobby.nazwy.${nr}`);
   const klucz = scenariusz === "random" ? "losowy" : scenariusz;
   const pelna = scenariusz === "random" ? t("lobby.losowy") : t("lobby.scenariuszKrotko", { nr: scenariusz, nazwa: nazwa(scenariusz) });
-  const kto = miejsca[0]?.pseudonim ?? t("lobby.gospodarz");
   return {
     tytul: t("lobby.tytul", { kod }),
     info: t(gospodarz ? "lobby.gospodarzInfo" : "lobby.graczInfo"),
@@ -24,7 +28,7 @@ export function opiszLobby(stan, t, { kod, testDozwolony = false }) {
       akcja: m.bot && gospodarz ? { napis: t("lobby.usunBota"), wyslij: { typ: "usun-bota", miejsce: i } } : null,
     } : {
       miejsce: i,
-      wolne: t("lobby.wolne"),
+      wolne: t(i === 0 ? "lobby.miejsceGospodarza" : "lobby.wolne"),
       akcja: gospodarz ? { napis: t("lobby.dodajBota"), wyslij: { typ: "dodaj-bota", miejsce: i } } : null,
     })),
     scenariusz: {
@@ -45,6 +49,6 @@ export function opiszLobby(stan, t, { kod, testDozwolony = false }) {
       brakuje: brakuje === 0 ? null : brakuje === 1 ? t("lobby.brakujeGracza") : t("lobby.brakujeGraczy", { n: brakuje, graczy: odmiana(t, "gracz", brakuje) }),
       brakujeKrotko: brakuje === 0 ? null : t("lobby.brakujeKrotko", { n: brakuje, graczy: odmiana(t, "gracz", brakuje) }),
     } : null,
-    czekamy: gospodarz ? null : t("lobby.czekamy", { imie: kto }),
+    czekamy: gospodarz ? null : miejsca[0] ? t("lobby.czekamy", { imie: miejsca[0].pseudonim }) : t("lobby.czekamyNaGospodarza"),
   };
 }

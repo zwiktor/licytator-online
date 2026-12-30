@@ -2,6 +2,7 @@
 
 import { utworzKoniec } from "/koniec.js";
 import { utworzLobby } from "/lobby.js";
+import { wybierzMiejsce } from "/lobby-model.js";
 import { utworzRozlaczenie, zamknijOkna, zastosujRozmiar } from "/okno.js";
 import { utworzPrzygotowanie } from "/przygotowanie.js";
 import { utworzStart } from "/start.js";
@@ -120,10 +121,10 @@ function usiadzPrzy(nowyKod) {
 }
 
 function usiadz() {
-  const wolne = stan.miejsca.findIndex((m) => !m);
+  const miejsce = wybierzMiejsce(stan);
   proszonyStan = stan;
   // Bez wolnego miejsca i w trakcie partii też pytamy serwer: to on mówi, dlaczego się nie da.
-  wyslij({ typ: "usiadz", miejsce: Math.max(wolne, 0), pseudonim: ustawienie("pseudonim").trim() });
+  wyslij({ typ: "usiadz", miejsce, pseudonim: ustawienie("pseudonim").trim() });
 }
 
 function opusc() {
@@ -214,7 +215,7 @@ function blad(wiadomosc) {
     return bladStartu("brakStolu");
   }
   if (siadam) {
-    if (wiadomosc.kod === "miejsceZajete") {
+    if (["miejsceZajete", "miejsceGospodarza"].includes(wiadomosc.kod)) {
       // Ktoś był szybszy: próbujemy dalej dopiero na świeżym widoku stołu.
       const swiezy = stan !== proszonyStan;
       proszonyStan = null;

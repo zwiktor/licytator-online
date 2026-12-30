@@ -66,6 +66,8 @@
     "brakujeGraczy": "Brakuje {n} {graczy}: dodaj boty albo poczekaj",
     "scenariuszWybiera": "Scenariusz (wybiera gospodarz)",
     "czekamy": "Czekamy, aż {imie} rozpocznie partię…",
+    "czekamyNaGospodarza": "Czekamy, aż gospodarz wróci do stołu…",
+    "miejsceGospodarza": "Miejsce gospodarza",
     "czekamyKrotko": "Czekamy, aż {imie} rozpocznie…",
     "wolne": "Wolne miejsce",
     "scenariuszKrotko": "{nr} · {nazwa}",

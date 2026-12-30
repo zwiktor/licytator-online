@@ -1,12 +1,15 @@
 // Co jest w panelach: Wiedza, efekt kategorii, karty gracza, „Gra i ustawienia”, skróty testowe.
 // Czysta funkcja bez DOM: opiszPanel(panel, stan, t) → opis, który rysuje panel.js.
-// panel: { nazwa, zakladka?, kategoria?, miejsce?, zGry? }
+// panel: { nazwa, zakladka?, kategoria?, kategorie?, miejsce?, zGry? }; kategorie: efekty kart leżących na stole (para = zakładki)
 
 import { odmiana } from "./teksty.js";
 
 export const KATEGORIE = ["egipt", "inkowie", "slowianie", "polinezja", "orient", "unikaty"];
 const STOPKA_EFEKTU = { egipt: "liczyPo", inkowie: "wyplata", slowianie: "nieuzyty", polinezja: "wszystkie", orient: "mniej", unikaty: "rzut" };
 const KWOTA_EFEKTU = { egipt: "wspolne.kwota", inkowie: "efekt.wiersz.plus", polinezja: "efekt.wiersz.razyKarty", orient: "efekt.wiersz.minus", unikaty: "efekt.wiersz.razyRzut" };
+
+// Kategorie odkrytych kart na stole, bez powtórzeń. Zakryta karta R3 niczego nie zdradza.
+export const kategorieZeStolu = (partia) => [...new Set(naStole(partia).map((k) => k.kategoria))];
 
 export function opiszPanel(panel, stan, t) {
   return OPISY[panel.nazwa](stan, t, panel);
@@ -34,7 +37,8 @@ const OPISY = {
     };
   },
 
-  efekt({ partia: p, ty, efekty }, t, { kategoria, zGry }) {
+  efekt({ partia: p, ty, efekty }, t, { kategorie, zakladka = 0, zGry, ...panel }) {
+    const kategoria = kategorie ? kategorie[zakladka] ?? kategorie[0] : panel.kategoria;
     const kwoty = (p?.scenariusz.efekty ?? efekty)[kategoria]; // w lobby nie ma jeszcze partii
     const mam = p?.gracze[ty]?.kolekcja.filter((k) => k.kategoria === kategoria).length ?? 0;
     const zeStolu = naStole(p).filter((k) => k.kategoria === kategoria).length;
@@ -45,6 +49,9 @@ const OPISY = {
       tytul: t("efekt.tytul", { kategoria: nazwaKategorii(t, kategoria) }),
       wroc: Boolean(zGry),
       ikona: kategoria,
+      ...(kategorie?.length > 1 ? {
+        zakladki: kategorie.map((kat) => ({ kategoria: kat, wybrana: kat === kategoria, etykieta: t("a11y.efekt", { kategoria: nazwaKategorii(t, kat) }) })),
+      } : {}),
       glowny: t(`efekt.opis.${kategoria}`),
       glownyKrotko: t(`efekt.krotko.${kategoria}`),
       dodatkowy: ty < 0 ? null : mam

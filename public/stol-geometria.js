@@ -65,6 +65,8 @@ function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, par
     // Poziom: panel stoi dołem tuż nad plakietką gracza z prawej, bo jego wysokość zależy od tekstu.
     wynik: { x: X(wynik.x - (ustepuje ? 28 : 0)), y: baza === BAZY.poziom ? Y(baza.gracze[3].plakietka) - 5 : Y(wynik.y), szer: wynik.szer * (s < 1 ? s : k), karty: wynik.karty.map(mala) },
     kafelkiPrzeciwnikow: true,
+    // „i” (44 px): po prawej stronie karty, a przy parze po lewej w połowie wysokości: z prawej siedzi gracz, u góry są przyciski.
+    efekt: para ? { x: X(baza.para[0].x) - 52 * k, y: Y(baza.para[0].y + 528 * baza.para[0].skala * 0.45) } : { x: prawyBrzegKarty + 6, y: Y(baza.karty[0].y) },
     gracze: baza.gracze.map((g, i) => {
       // Gracz z prawej mieści się między kartą a kolumną akcji.
       const szerPlakietki = Math.min(baza.plakietka * Math.min(k, Math.max(s, 0.9)), i === 3 && !para ? szer - prawyBrzegKarty - 8 : Infinity);
@@ -84,7 +86,7 @@ function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, par
         postac: g.postac * s,
         plakietka: { y: plakietkaY, szer: szerPlakietki },
         kafelki: { x, y: plakietkaY + POD_PLAKIETKA * k, maks: maksKafelkow(baza, i, para) * k, znacznik: g.znacznik },
-        dymek: { x: X(g.dymek.x - (blizej && 14) + (para && baza === BAZY.poziom && i === 1 && !poLicytacji ? 14 : 0)), y: Y(g.dymek.y) + (nizej || Math.min(0, plakietkaY - Y(g.plakietka))), od: g.dymek.od },
+        dymek: { x: X(g.dymek.x - (blizej && 14) + (para && baza === BAZY.poziom && !poLicytacji ? [0, 14, -14, 0][i] : 0)), y: Y(g.dymek.y) + (nizej || Math.min(0, plakietkaY - Y(g.plakietka))), od: g.dymek.od },
       };
     }),
   };
@@ -153,6 +155,8 @@ function pion(szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, para = fal
     karty: kartyX.map((x) => ({ x, y: srodekY - (528 * 0.36 * sKarty) / 2, skala: 0.36 * sKarty })),
     wynik: { x: szer / 2, y: srodekY, szer: Math.min(330 * k, szer - 16), karty: [] },
     kafelkiPrzeciwnikow: zKafelkami,
+    // Para zajmuje całą szerokość, więc „i” stoi pod nią z prawej, w wierszu Twojej plakietki.
+    efekt: para ? { x: szer - 44 * k, y: twojaY + 2 * k } : { x: kartyX[0] + szerKarty + 6, y: srodekY - (528 * 0.36 * sKarty) / 2 },
     gracze: [ty, ...przeciwnicy],
   };
 }
