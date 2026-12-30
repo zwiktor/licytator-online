@@ -112,6 +112,14 @@ cecha("Dźwięk po zdarzeniach", () => {
     oczekuj.deepEqual([dzwiek(s, "B"), dzwiek(s, "A")], ["wygrana", null]);
   });
 
+  scenariusz("Wynik losowania słyszą wszyscy, także ci, którzy nie brali w nim udziału", () => {
+    const s = zakladajac().doRundy2().ustawPare(["egipt 2", "unikaty 4"]);
+    for (const [litera, kwota] of [["A", 100], ["B", 450], ["C", 300], ["D", 450]]) s.oferta(litera, kwota);
+    s.ujawnij().mija(3_000).mija(10_000);
+    oczekuj.ok(s.zdarzenia.some((z) => z.typ === "losowanie"));
+    oczekuj.deepEqual(["A", "B", "C", "D"].map((l) => dzwiek(s, l)), Array(4).fill("wygrana"));
+  });
+
   scenariusz("Orient słyszą ci, którzy stracili pieniądze; blokadę słyszą wszyscy", () => {
     const s = zakladajac({ karta: "orient 1", gotowka: { C: 0 } }).oferta("B", 200).mija(10_000);
     oczekuj.deepEqual(["B", "A", "C"].map((l) => dzwiek(s, l)), ["wygrana", "wdol", null]);

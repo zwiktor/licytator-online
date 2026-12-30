@@ -159,3 +159,11 @@ Te decyzje są nowsze niż mockup:
 - **Zakładki w panelach:** sztywne 44 × 44 px, odstęp 12 px, znak wyboru wewnątrz kafelka (cień pod spodem wyglądał jak drugi kafelek).
 - **Ankieta:** „Wróć do wyniku” na każdej stronie; odpowiedzi zostają w szkicu.
 - **Bez zmian:** po meczu „Wyjdź do startu” nie zwalnia miejsca; oglądanie partii przez link zostaje; „450 zł · prowadzi Bartek” przy otwartym panelu zostaje.
+
+## Decyzje z kroku 10 (30.12.2026)
+
+- **Losowanie:** fanfarę na wynik słyszą wszyscy; po zwykłej licytacji tylko zwycięzca.
+- **Kostka:** 9 stuknięć o różnej wysokości, ostatnie z mocniejszą wibracją.
+- **Powrót połączenia** brzmi tak samo na każdym ekranie, a włączony przełącznik od razu daje próbkę.
+- **Koniec partii i meczu:** wiersz zwycięzcy i punkt meczu wyskakują, partie meczu wchodzą po kolei. Raz na partię.
+- **„Ogranicz ruch” w systemie:** nic nie trwa dłużej niż 150 ms, kostka i losowanie pokazują od razu wynik.

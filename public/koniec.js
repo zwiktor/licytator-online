@@ -10,7 +10,7 @@ import { utworzEkranPelny } from "./uklad.js";
 
 const KOSTKA_MS = 3_000;
 const TOCZY_SIE_MS = 1_200;
-const MS_SCIANKI = 120;
+const MS_SCIANKI = 150; // 8 ścianek w ruchu i ostatnia: 9 stuknięć
 const pokazane = new Set(); // rzut kostką raz na partię, dopóki strona jest otwarta
 
 const znak = (kategoria) => {
@@ -29,6 +29,7 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
   const tresc = el("div", "pelny-tresc");
   ekran.append(tresc);
   let stan = null;
+  let pokazaneWidoki = new Set(); // widoki już pokazane: ich animacja gra raz na partię
   let widok = "wynik"; // wynik | zakupy | wartosci | ankieta | mecz
   let gracz = null; // czyje karty i ceny
   let kategoria = "egipt"; // wartości w pionie: jedna kategoria naraz
@@ -152,7 +153,10 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
     const nowe = WIDOKI[widok]().filter(Boolean);
     const przedtem = [...tresc.querySelectorAll("button")];
     const nr = przedtem.indexOf(document.activeElement);
-    tresc.className = `pelny-tresc kon-${widok}`;
+    const nowyWidok = !pokazaneWidoki.has(widok);
+    pokazaneWidoki.add(widok);
+    tresc.className = `pelny-tresc kon-${widok}${nowyWidok ? " pierwszy" : ""}`;
+    if (nowyWidok && widok === "mecz") graj("wygrana");
     tresc.replaceChildren(...nowe);
     narysowane = JSON.stringify(zaleznosci());
     if (zmianaWidoku) ekran.scrollTop = 0;
@@ -215,7 +219,7 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
       }
       if (n !== ostatnia) {
         scianka.replaceChildren(ikona(`kostka-${n}`));
-        if (!toczySie) graj("kostka");
+        if (!toczySie) graj("kostkaStaje");
       }
       ostatnia = n;
       scianka.classList.toggle("toczy", toczySie);
@@ -256,6 +260,7 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
         oknoKostki?.remove();
         tresc.replaceChildren();
         widok = "wynik";
+        pokazaneWidoki = new Set();
         gracz = null;
         narysowane = "";
         ankieta = null;

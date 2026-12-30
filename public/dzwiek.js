@@ -4,7 +4,7 @@
 import { wlaczone } from "./ustawienia.js";
 
 const MIN_ODSTEP_CUDZYCH_MS = 300; // tokeny: ruch.dzwiek
-// Ton: [Hz, początek w s, długość w s, kształt fali, głośność].
+// Ton: [Hz albo [od, do] (losowo), początek w s, długość w s, kształt fali, głośność].
 const DZWIEKI = {
   cudze: { tony: [[880, 0, 0.08, "triangle", 0.08]] },
   wlasne: { tony: [[660, 0, 0.08, "triangle", 0.08], [990, 0.08, 0.08, "triangle", 0.08]], wibracja: 15 },
@@ -13,7 +13,8 @@ const DZWIEKI = {
   odrzucenie: { tony: [[180, 0, 0.18, "sawtooth", 0.06]], wibracja: [20, 40, 20] },
   blokada: { tony: [[220, 0, 0.15, "square", 0.05]] },
   losowanie: { tony: [[700, 0, 0.04, "triangle", 0.06]] },
-  kostka: { tony: [[400, 0, 0.04, "square", 0.04]], wibracja: 5 },
+  kostka: { tony: [[[300, 500], 0, 0.04, "square", 0.04]], wibracja: 5 },
+  kostkaStaje: { tony: [[[300, 500], 0, 0.04, "square", 0.04]], wibracja: 20 },
   wgore: { tony: [[1320, 0, 0.07, "sine", 0.07], [1760, 0.07, 0.1, "sine", 0.07]] },
   wdol: { tony: [[330, 0, 0.15, "sine", 0.08]] },
 };
@@ -46,7 +47,7 @@ export function graj(nazwa) {
     const zrodlo = audio.createOscillator();
     const poziom = audio.createGain();
     zrodlo.type = fala;
-    zrodlo.frequency.value = hz;
+    zrodlo.frequency.value = Array.isArray(hz) ? hz[0] + Math.random() * (hz[1] - hz[0]) : hz;
     poziom.gain.setValueAtTime(glosnosc, start);
     poziom.gain.exponentialRampToValueAtTime(0.0001, start + ile);
     zrodlo.connect(poziom).connect(audio.destination);
@@ -55,12 +56,19 @@ export function graj(nazwa) {
   }
 }
 
+// Po włączeniu przełącznika od razu słychać (albo czuć), co włączył.
+export function wyprobuj(nazwa) {
+  if (nazwa === "wibracje") navigator.vibrate?.(30);
+  else graj("wlasne");
+}
+
 // Co zagrać po stanie z serwera: najważniejsze zdarzenie dla tego gracza (albo null).
 export function dzwiekZdarzen(zdarzenia, ty) {
   const jest = (typ, warunek = () => true) => zdarzenia.some((z) => z.typ === typ && warunek(z));
   const ja = (z) => z.gracz === ty;
   if (jest("wygrana", ja)) return "wygrana";
   if (jest("strata-orientu", (z) => z.straty.some((x) => ja(x) && x.kwota > 0))) return "wdol";
+  if (jest("losowanie")) return "wygrana"; // wynik losowania słyszą wszyscy
   if (jest("doplata")) return "wgore";
   if (jest("blokada")) return "blokada";
   if (jest("oferta", ja) || jest("oferta-w-ciemno", ja) || jest("gotowy", ja)) return "wlasne";
