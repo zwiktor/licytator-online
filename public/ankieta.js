@@ -1,19 +1,14 @@
 // Ankieta po partii (klient). Tylko rysuje i wysyła; poprawność sprawdza serwer.
 // Szkic odpowiedzi żyje poza DOM, bo widok przerysowuje się przy każdej wiadomości z serwera.
 
-const SKALE = [
-  ["ocena", "Jak oceniasz tę partię?", ["Bardzo słabo", "Słabo", "Przeciętnie", "Dobrze", "Bardzo dobrze"]],
-  ["ponownie", "Czy chciałbyś zagrać ponownie?", ["Na pewno nie", "Raczej nie", "Nie wiem", "Raczej tak", "Na pewno tak"]],
-  ["tempo", "Tempo licytacji było…", ["Zdecydowanie za wolne", "Trochę za wolne", "W sam raz", "Trochę za szybkie", "Zdecydowanie za szybkie"]],
-  ["zrozumienie", "Na ile rozumiałeś, co dzieje się w grze?", ["Prawie nic", "Niewiele", "Częściowo", "Większość", "Wszystko"]],
-];
-const WPLYW = ["wplyw", "Twój wynik zależał bardziej od…", ["Głównie szczęścia", "Raczej szczęścia", "Po równo", "Raczej moich decyzji", "Głównie moich decyzji"]];
-const DOSWIADCZENIE = [["0", "0"], ["1-2", "1–2"], ["3-5", "3–5"], ["wiecej", "więcej"]];
-const NIEJASNE = [
-  ["licytacja", "Licytacja"], ["runda2", "Runda 2 (w ciemno)"], ["runda3", "Runda 3 (zakryta karta)"],
-  ["bloker", "Bloker"], ["wiedza", "Karty wiedzy"], ["efekty", "Efekty kategorii"], ["punktacja", "Punktacja"],
-];
-const TEKSTY = [["najlepsze", "Co było najlepsze?"], ["zmiana", "Co byś zmienił?"], ["dodatek", "Co byś dodał do tej gry?"]];
+import { WERSJA, PYTANIA, ODPOWIEDZI, KODY } from "/ankieta-pytania.js";
+
+const SKALE = ["ocena", "ponownie", "tempo", "zrozumienie"];
+const TEKSTY = ["najlepsze", "zmiana", "dodatek"];
+// [[kod domeny, etykieta], …]
+const opcjeZ = (pole) => KODY[pole].map((kod, i) => [kod, ODPOWIEDZI[pole][i]]);
+const NIEJASNE = opcjeZ("niejasne").filter(([kod]) => kod !== "nic");
+const NIC = opcjeZ("niejasne").find(([kod]) => kod === "nic");
 const KLUCZ_DOSW = "licytator-ankieta-doswiadczenie";
 const KLUCZ_URZ = "licytator-urzadzenie";
 
@@ -86,15 +81,15 @@ function zbuduj() {
   k.append(el("h2", null, "Krótka ankieta (ok. 30 s)"));
   k.append(el("div", "note", "Wszystkie pytania są nieobowiązkowe, a odpowiedzi anonimowe."));
 
-  if (szkic.pytajDosw) k.append(pytanieWyboru("Ile partii Licytatora zagrałeś przed tą?", DOSWIADCZENIE, "doswiadczenie"));
-  for (const s of SKALE) k.append(pytanieSkali(...s));
+  if (szkic.pytajDosw) k.append(pytanieWyboru(PYTANIA.doswiadczenie, opcjeZ("doswiadczenie"), "doswiadczenie"));
+  for (const pole of SKALE) k.append(pytanieSkali(pole));
 
   const nj = el("div", "pytanie");
-  nj.append(el("div", "pytanie-tresc", "Co było niejasne? (możesz zaznaczyć kilka)"));
+  nj.append(el("div", "pytanie-tresc", PYTANIA.niejasne));
   const opcje = el("div", "opcje");
   const przyciski = [];
   const odswiez = () => przyciski.forEach(([w, b]) => b.classList.toggle("wybrana", odp.niejasne.includes(w)));
-  for (const [w, etykieta] of [...szkic.kolejnosc, ["nic", "Nic"]]) {
+  for (const [w, etykieta] of [...szkic.kolejnosc, NIC]) {
     const b = el("button", "opcja", etykieta);
     b.type = "button";
     b.onclick = () => {
@@ -111,11 +106,11 @@ function zbuduj() {
   nj.append(opcje);
   k.append(nj);
 
-  k.append(pytanieSkali(...WPLYW));
+  k.append(pytanieSkali("wplyw"));
 
-  for (const [pole, tresc] of TEKSTY) {
+  for (const pole of TEKSTY) {
     const p = el("label", "pytanie");
-    p.append(el("div", "pytanie-tresc", tresc));
+    p.append(el("div", "pytanie-tresc", PYTANIA[pole]));
     const t = el("textarea");
     t.rows = 2;
     t.maxLength = 500;
@@ -130,12 +125,12 @@ function zbuduj() {
   wyslijB.type = "button";
   wyslijB.onclick = () => {
     const odpowiedzi = { ...odp, niejasne: odp.niejasne.length ? odp.niejasne : null };
-    szkic.wyslij({ typ: "ankieta", odpowiedzi, urzadzenie: urzadzenie() });
+    szkic.wyslij({ typ: "ankieta", wersja: WERSJA, odpowiedzi, urzadzenie: urzadzenie() });
     if (szkic.pytajDosw) pamiec(KLUCZ_DOSW, "1");
   };
   const pominB = el("button", null, "Pomiń");
   pominB.type = "button";
-  pominB.onclick = () => szkic.wyslij({ typ: "ankieta-pomin", urzadzenie: urzadzenie() });
+  pominB.onclick = () => szkic.wyslij({ typ: "ankieta-pomin", wersja: WERSJA, urzadzenie: urzadzenie() });
   dol.append(wyslijB, pominB);
   k.append(dol);
   return k;
@@ -160,9 +155,10 @@ function pytanieWyboru(tresc, opcje, pole) {
 }
 
 // Skala 1–5: numerowane przyciski, opisy skrajne pod spodem i opis wybranej odpowiedzi.
-function pytanieSkali(pole, tresc, etykiety) {
+function pytanieSkali(pole) {
+  const etykiety = ODPOWIEDZI[pole];
   const p = el("div", "pytanie");
-  p.append(el("div", "pytanie-tresc", tresc));
+  p.append(el("div", "pytanie-tresc", PYTANIA[pole]));
   const rzad = el("div", "skala");
   const wybrana = el("div", "skala-wybrana", " ");
   const przyciski = etykiety.map((etykieta, i) => {

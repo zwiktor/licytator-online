@@ -6,7 +6,7 @@ Stan na 30 grudnia 2026. Zasady wersji pudełkowej (instrukcja) uzupełnione o d
 
 - Stół ma 4 miejsca i 4-literowy kod. Miejsce 1 (w kodzie indeks 0) to gospodarz: wybiera scenariusz (1–3 albo losowy), dosadza i usuwa boty, startuje partię (`lobby.test.js`, `boty.test.js`).
 - Tożsamość gracza to token w przeglądarce; po odświeżeniu gracz wraca na swoje miejsce. Gracz offline po prostu nie licytuje, gra nie czeka (`runda1.test.js`).
-- **Decyzje 30.12.2026 (bramka 1, `ekrany.test.js`):** stół istnieje dopiero po „Utwórz stół”; nieznany kod daje „Nie ma stołu o kodzie KOD”. Komunikaty: „Pseudonim „X” jest już zajęty przy stole KOD”, „Stół KOD jest pełny”, „Na stole KOD trwa partia”. Pseudonim 1–20 znaków, zmiana tylko w lobby. Ustawienia (dźwięk, wibracje, rozmiar tekstu – „Duży” = 125%) tylko w przeglądarce.
+- **Decyzje 30.12.2026 (bramka 1, `ekrany.test.js`):** stół istnieje dopiero po „Utwórz stół”; nieznany kod daje „Nie ma stołu o kodzie KOD” (`test/server/stol.test.js`). Komunikaty: „Pseudonim „X” jest już zajęty przy stole KOD”, „Stół KOD jest pełny”, „Na stole KOD trwa partia”. Pseudonim 1–20 znaków, zmiana tylko w lobby. Ustawienia (dźwięk, wibracje, rozmiar tekstu – „Duży” = 125%) tylko w przeglądarce.
 - Mecz trwa do 2 wygranych partii, najwyżej 5. Kolejną partię startuje gospodarz; scenariusz jest losowany spośród niezagranych (po zagraniu trzech – spośród wszystkich). Kilka osób z drugą wygraną w tej samej partii wygrywa mecz wspólnie. „Nowy mecz” wraca do lobby z tymi samymi graczami (`mecz.test.js`).
 
 ## Przebieg partii
@@ -84,7 +84,7 @@ Decyzje Wiktora z 17–18.12.2026. Testy: `test/domain/ankieta.test.js` i `test/
 - Kontekst partii dopisuje się sam: scenariusz, numer partii, wygrana, wynik, miejsce w rankingu, liczba ludzi i botów, długość partii, wersja zasad.
 - Anonimowość: zapisujemy losowy identyfikator urządzenia. Pseudonimu i tokenu gracza nie zapisujemy.
 - Zapis trafia do bazy D1 `licytator`, tabela `ankiety` (`migrations/`). Błąd bazy nie zatrzymuje gry.
-- **Wersja 2 (decyzja 30.12.2026, `ekrany.test.js`):** pytania w formie neutralnej płciowo, brzmienie w `docs/design/teksty.json → ankieta.pytania`; każda odpowiedź zapisuje wersję ankiety, żeby nie mieszać wyników z wersją 1. Niewysłana ankieta zamyka się, gdy gospodarz zacznie następną partię (nic nie jest zapisywane).
+- **Wersja 2 (decyzja 30.12.2026, `ekrany.test.js`):** pytania w formie neutralnej płciowo, brzmienie w `docs/design/teksty.json → ankieta.pytania`; każda odpowiedź i pominięcie zapisuje wersję ankiety (kolumna `wersja_ankiety`), żeby nie mieszać wyników z wersją 1. Odpowiedź ze strony otwartej przed zmianą pytań liczy się jako wersja 1. Niewysłana ankieta zamyka się, gdy gospodarz zacznie następną partię (nic nie jest zapisywane).
 - Eksport: GitHub → Actions → „Eksport ankiet” → Run workflow. Wynik to plik `ankiety.csv` (średniki, UTF-8) w sekcji Artifacts.
 
 ## Stół testowy
@@ -105,5 +105,5 @@ Decyzje Wiktora z 18.12.2026. Testy: `test/domain/tryb-testowy.test.js`.
 - Zastępuje jeden przycisk „Przebij” (+50 zł) i kwoty co 50 zł. Zmiana tylko w wersji online, wersja pudełkowa zostaje przy 50 zł.
 - Boty zostają przy ofertach 100–300 zł co 50.
 - Starszy ekran wysyłający „przebij” bez kwoty przebicia dostaje +50 zł.
-- Wersja zasad zapisywana w ankiecie: 6 (od bufora 1 s: 7, od oferty zablokowanego w mocy: 8).
+- Wersja zasad zapisywana w ankiecie: 6 (od bufora 1 s: 7, od oferty zablokowanego w mocy: 8, od listy losowanych: 9 – bez zmiany zasad).
 - Stół testowy: skróty pomijające licytację nadal przypisują kartę za 50 zł (decyzja Wiktora z 19.12.2026).

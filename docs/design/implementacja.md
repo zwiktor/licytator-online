@@ -66,7 +66,7 @@ Kostka: serwer nie ma fazy kostki; klient pokazuje ją 3 s przy pierwszym widoku
 
 ## 4. Kontrakt błędów
 
-Serwer odpowiada `{typ:"blad", kod, komunikat}` (zawsze oba pola). Klient pokazuje tekst z `teksty.json` po `kod` (mapa poniżej); brak lub nieznany kod → `komunikat` z serwera. Scenariusze: `test/domain/widok-designu.test.js` i `test/server/stol.test.js`; `brakStolu` dochodzi w kroku 0b.
+Serwer odpowiada `{typ:"blad", kod, komunikat}` (zawsze oba pola). Klient pokazuje tekst z `teksty.json` po `kod` (mapa poniżej); brak lub nieznany kod → `komunikat` z serwera. Scenariusze: `test/domain/widok-designu.test.js` i `test/server/stol.test.js`. Po `brakStolu` serwer zamyka połączenie (kod 4404), a klient go nie ponawia.
 
 | `kod` | Klucz tekstu | Gdzie |
 |---|---|---|
