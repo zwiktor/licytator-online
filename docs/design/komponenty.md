@@ -136,3 +136,6 @@ Te decyzje są nowsze niż mockup:
 - **Przygotowanie:** panel Wiedza jest otwarty od razu, efekt kategorii zajmuje jego miejsce, a po zamknięciu wraca Wiedza. „Gotowe ✓” bez cofania: zasady nie znają cofnięcia gotowości.
 - **Ustawienia** z ekranu startu: pseudonim, dźwięk, wibracje, rozmiar tekstu, język (na razie tylko polski).
 - **Tekst „Duży” w poziomie:** panel szerszy (380 px), ale kończy się nad Blokerem.
+- **„jeszcze N ↓”** stoi w nagłówku panelu, gdy treść się nie mieści.
+- **Dołączanie:** gdy kilka osób siada naraz, klient ponawia prośbę dopiero na świeżym widoku stołu. Kto wpisze kod stołu z trwającą partią, zostaje na starcie z wyjaśnieniem.
+- **Telefon w poziomie, wygrana para z dwoma rzędami kafelków:** gracz z prawej i panel wyniku odsuwają się od Twojej postaci.

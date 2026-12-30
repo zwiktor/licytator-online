@@ -47,7 +47,18 @@ export function utworzPanele(ekran, { t, wyslij, stan, naZmiane = () => {} }) {
   const tresc = el("div", "panel-tresc");
   const wroc = przycisk("drugorzedny", ikona("wroc"), { etykieta: t("a11y.wroc"), klik: () => pokaz({ nazwa: "gra" }) });
   const zamknijGuzik = przycisk("drugorzedny", ikona("zamknij"), { etykieta: t("a11y.zamknij"), klik: () => zamknij() });
-  const panel = el("div", "panel", el("div", "panel-naglowek", naglowek, wroc, zamknijGuzik), tresc);
+  // „jeszcze 2 ↓”: ile wierszy jest pod krawędzią przewijanego panelu.
+  const wiecej = el("div", "panel-wiecej");
+  wiecej.setAttribute("aria-hidden", "true"); // czytnik ekranu czyta wszystkie wiersze
+  const policzWiecej = () => {
+    const dol = tresc.getBoundingClientRect().bottom + 6;
+    const n = [...tresc.querySelectorAll(".panel-wiersz, .panel-stopka")].filter((w) => w.getBoundingClientRect().bottom > dol).length;
+    wiecej.hidden = !n;
+    wiecej.textContent = t("wiedza.wiecej", { n });
+  };
+  tresc.addEventListener("scroll", policzWiecej, { passive: true });
+  new ResizeObserver(policzWiecej).observe(tresc);
+  const panel = el("div", "panel", el("div", "panel-naglowek", naglowek, wiecej, wroc, zamknijGuzik), tresc);
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "false");
   panel.addEventListener("keydown", (e) => {
@@ -94,6 +105,7 @@ export function utworzPanele(ekran, { t, wyslij, stan, naZmiane = () => {} }) {
       kategoria: (kategoria) => pokaz({ nazwa: "efekt", kategoria, zGry: true }),
       wyslij: wyslijRaz,
     }));
+    policzWiecej();
     if (mialFokus) naglowek.focus({ preventScroll: true });
   }
 

@@ -7,6 +7,7 @@ import { opiszLobby } from "../../public/lobby-model.js";
 import { opiszPanel } from "../../public/panel-model.js";
 import { utworzT } from "../../public/teksty.js";
 import { SCENARIUSZE } from "../../src/domain/dane/scenariusze.js";
+import { EFEKTY_KATEGORII } from "../../src/domain/dane/zasady.js";
 import { KARTY } from "../../src/domain/dane/karty.js";
 import { nowyStanStolu, akcjaStolu, widokStolu } from "../../src/domain/stol.js";
 
@@ -68,6 +69,17 @@ cecha("Lobby", () => {
   scenariusz("Nazwy scenariuszy i kart na ekranach zgadzają się z danymi gry", () => {
     oczekuj.deepEqual(teksty.lobby.nazwy, Object.fromEntries(Object.entries(SCENARIUSZE).map(([nr, s]) => [nr, s.nazwa])));
     for (const nazwa of teksty.start.karty) oczekuj.ok(KARTY.some((k) => k.nazwa === nazwa), nazwa);
+  });
+
+  scenariusz("Pole efekty w widoku stołu to stałe kwoty kategorii, takie same dla każdego i bez wartości kart", () => {
+    const s = stol("Ania", "Bartek", "Celina", "Dawid");
+    oczekuj.deepEqual(s.widok("Ania").efekty, EFEKTY_KATEGORII);
+    s.akcja("Ania", { typ: "start" });
+    for (const token of ["Ania", "Bartek", "obcy"]) {
+      const { efekty } = s.widok(token);
+      oczekuj.deepEqual(efekty, EFEKTY_KATEGORII);
+      oczekuj.ok(!KARTY.some((k) => JSON.stringify(efekty).includes(k.nazwa)));
+    }
   });
 
   scenariusz("Efekt kategorii da się obejrzeć już w lobby, przed rozdaniem", () => {

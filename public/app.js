@@ -2,7 +2,7 @@
 
 import { utworzKoniec } from "/koniec.js";
 import { utworzLobby } from "/lobby.js";
-import { utworzRozlaczenie, zastosujRozmiar } from "/okno.js";
+import { utworzRozlaczenie, zamknijOkna, zastosujRozmiar } from "/okno.js";
 import { utworzPrzygotowanie } from "/przygotowanie.js";
 import { utworzStart } from "/start.js";
 import { utworzEkranLicytacji } from "/stol.js";
@@ -50,6 +50,7 @@ let odebrany = 0;
 let proby = 0;
 let zegarPolaczenia = null;
 let siadam = false; // „Utwórz stół” albo „Dołącz”: zajmij pierwsze wolne miejsce
+let proszonyStan = null; // widok, na podstawie którego poszła prośba o miejsce: najwyżej jedna naraz
 let ekran = null; // { nazwa, api }
 let rozlaczenie = null;
 
@@ -75,6 +76,7 @@ function przelacz(nazwa) {
   if (ekran?.nazwa === nazwa) return ekran.api;
   rozlaczenie?.ukryj();
   rozlaczenie = null;
+  zamknijOkna();
   ekran?.api?.usun();
   ekran = { nazwa, api: EKRANY[nazwa](document.getElementById("ekran")) };
   scrollTo(0, 0);
@@ -83,7 +85,10 @@ function przelacz(nazwa) {
 
 function pokazStan() {
   // Trwa zajmowanie miejsca: pytanie poszło, odpowiedzią będzie miejsce przy stole albo błąd.
-  if (siadam && stan.ty < 0) return usiadz();
+  if (siadam && stan.ty < 0) {
+    if (!proszonyStan) usiadz();
+    return;
+  }
   siadam = false;
   const nazwa = ktoryEkran();
   const api = przelacz(nazwa);
@@ -104,8 +109,11 @@ async function utworz() {
 
 function usiadzPrzy(nowyKod) {
   siadam = true;
-  if (nowyKod !== kod || !stan) {
+  proszonyStan = null;
+  proby = 0;
+  if (nowyKod !== kod || !stan || ws?.readyState !== WebSocket.OPEN) {
     kod = nowyKod;
+    stan = null;
     history.pushState(null, "", `/?t=${kod}${testDozwolony ? "&test=1" : ""}`);
     polacz();
   } else usiadz();
@@ -113,6 +121,7 @@ function usiadzPrzy(nowyKod) {
 
 function usiadz() {
   const wolne = stan.miejsca.findIndex((m) => !m);
+  proszonyStan = stan;
   // Bez wolnego miejsca i w trakcie partii też pytamy serwer: to on mówi, dlaczego się nie da.
   wyslij({ typ: "usiadz", miejsce: Math.max(wolne, 0), pseudonim: ustawienie("pseudonim").trim() });
 }
@@ -155,7 +164,10 @@ function polacz() {
   rozlacz();
   const adres = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${kod}`;
   ws = new WebSocket(adres);
-  ws.onopen = () => wyslij({ typ: "witaj" });
+  ws.onopen = () => {
+    proszonyStan = null;
+    wyslij({ typ: "witaj" });
+  };
   ws.onmessage = (zdarzenie) => {
     const wiadomosc = JSON.parse(zdarzenie.data);
     if (wiadomosc.typ === "stan") {
@@ -186,7 +198,7 @@ function polaczenie(jest) {
   if (jest) {
     rozlaczenie?.ukryj();
     rozlaczenie = null;
-  } else if (!stan) bladStartu("polaczenie"); // ze startu: stół się nie otworzył
+  } else if (!ekran || (ekran.nazwa === "start" && (siadam || !stan))) bladStartu("polaczenie"); // stół się nie otworzył
   else if (ekran?.api?.ekran && !rozlaczenie) {
     rozlaczenie = utworzRozlaczenie(ekran.api.ekran, t);
     rozlaczenie.pokaz(odebrany);
@@ -201,7 +213,18 @@ function blad(wiadomosc) {
     return bladStartu("brakStolu");
   }
   if (siadam) {
-    if (wiadomosc.kod === "miejsceZajete") return usiadz(); // ktoś był szybszy: następne wolne
+    if (wiadomosc.kod === "miejsceZajete") {
+      // Ktoś był szybszy: próbujemy dalej dopiero na świeżym widoku stołu.
+      const swiezy = stan !== proszonyStan;
+      proszonyStan = null;
+      if (swiezy) usiadz();
+      return;
+    }
+    if (wiadomosc.kod === "trwaPartia") {
+      // Zostajemy na starcie z wyjaśnieniem; partię można obejrzeć, otwierając link.
+      rozlacz();
+      stan = null;
+    }
     return bladStartu(wiadomosc.kod);
   }
   if (ekran?.nazwa === "licytacja") ekran.api.blad(wiadomosc);
