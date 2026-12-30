@@ -1,0 +1,106 @@
+# Reguły implementacji klienta
+
+Uzupełnienie `komponenty.md` i `ekrany.md` o to, czego mockup (sztywne plansze SVG) nie mówi: responsywność, zachowania, zdarzenia, dostępność. Wszystko tu jest decyzją designu v1; zmiana = zmiana tego pliku.
+
+## 1. Responsywność
+
+**Model:** klient buduje układ w CSS (flex/grid), **nie skaluje całej planszy**. Mockup podaje kolejność, proporcje i odstępy; minima z `tokeny.json` (tekst 16/14 px, cel 44 px, odstęp 8 px) obowiązują zawsze. Jako jeden blok skaluje się tylko **stół** (obrus, karta/karty, postacie, dymki): `transform: scale(s)` w dostępnej przestrzeni, `s = min(szer/W, wys/H)` dla bazy stołu danego układu, s ≤ 1,5. Plakietki, kafelki i strefa akcji mają stałe rozmiary px z tokenów.
+
+**Wybór układu** (sprawdzany przy `resize` i `orientationchange`, okno viewport, nie ekran):
+
+| Warunek | Układ |
+|---|---|
+| szerokość < wysokość | **pion** |
+| szerokość ≥ wysokość i wysokość < 500 px | **poziom** (telefon) |
+| pozostałe | **16:9** (komputer, tablet; przy 4:3 dodatkowa wysokość idzie na stół, strefy zostają w rogach) |
+
+**Pion:** trzy strefy w kolumnie: pasek górny (koło, tytuł) – stół (`flex: 1`) – strefa akcji (stała: linia ceny, pasek czasu, rząd przebić, rząd Bloker/Wiedza ≈ 212 px). Wysokość to `100dvh`, nie 844. Gdy na stół zostaje < 380 px (przeglądarka z paskiem adresu, np. 360×640): kafelki przeciwników chowają się (widać je po dotknięciu gracza), dymek zostaje. Poniżej 560 px wysokości w pionie: komunikat „Obróć telefon” nie jest pokazywany – zamiast tego strefa akcji zostaje, stół s ≥ 0,6.
+**Poziom:** kolumna akcji z prawej (szer. 132 px + margines), reszta to stół. Wysokość < 360 px: tytuł i koło w jednym wierszu 44 px.
+**16:9:** strefy w rogach jak w mockupie (tytuł/koło/Wiedza lewy górny, timer prawy górny, akcje prawy dolny, Bloker lewy dolny), stół wyśrodkowany.
+
+**Bezpieczne obszary:** kontener ma `padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)` (plus 8 px). Współrzędne bezpieczne w tokenach dotyczą urządzenia wzorcowego i służą tylko testom mockupu.
+
+**PWA:** `manifest.webmanifest` z `display: standalone`, `orientation: any`, kolor tła `kolor.stol` – w kroku 2. Poza PWA układ musi działać z paskiem adresu.
+
+**Zrzuty akceptacyjne** (każdy PR z ekranem): 360×640, 390×844, 412×915, 844×390, 1024×768, 1366×768, 1920×1080.
+
+## 2. Rozsadzenie graczy
+
+- „Ty” zawsze na dole (16:9: x 600; pion: pasek „Ty”; poziom: dolny prawy). Pozostali **w kolejności miejsc zgodnie z ruchem wskazówek zegara** od Ciebie: następne miejsce po lewej, potem góra, potem prawa (16:9: Dawid-pozycja → Bartek-pozycja → Celina-pozycja; pion: kolumny od lewej).
+- Kolor ubrania wg **numeru miejsca** (1–4), nie imienia: `tokeny.json → postac`. Skóra i włosy też wg miejsca (dane w tokenach), bez znaczenia w grze.
+- Pseudonim do 20 znaków: plakietka nie zmienia czcionki; tekst skracany z „…” do szerokości plakietki, pełne imię w panelu „Karty gracza” i w `aria-label`.
+
+## 3. Zdarzenia → ruch, dźwięk, komunikat
+
+Klient reaguje na `zdarzenia[]` z odpowiedzi serwera, **tylko na żywo**. Po ponownym połączeniu (pełny stan) nic się nie odtwarza – rysuje się stan końcowy.
+
+| `typ` | Ruch (`tokeny.ruch`) | Dźwięk | Komunikat |
+|---|---|---|---|
+| `oferta` (cudza) | dymek wyskakuje, poprzedni zanika, cena błyska, timer złota poświata; bufor 1 s | cudze przebicie | – |
+| `oferta` (Twoja) | to samo | własne | – |
+| `oferta-w-ciemno` | dymek „złożona ✓” | własne (Twoja) / – | – |
+| `blokada` | znak ⊘ wskakuje, plakietka drga, postać szarzeje, znacznik zjeżdża | blokada | „{imie}: oferta zostaje w mocy” gdy zablokowany prowadził |
+| `ujawnienie` | dymki odwracają się na kwoty | – | – |
+| `dogrywka` | remisujący pulsują | – | – |
+| `losowanie` | obwódka krąży i staje | krok losowania, wygrana | – |
+| `wygrana` | karta leci do zwycięzcy, kafelek wyskakuje, saldo odlicza | wygrana (Twoja) / – | – |
+| `odkryta-zakryta`, `odkryta` | rewers obraca się na awers | – | „Odkryta karta: {karta}” |
+| `premia-inkow` | „+X zł” unosi się, saldo dolicza | gotówka w górę | – |
+| `strata-orientu` | „−X zł” nad pozostałymi | gotówka w dół | – |
+| `odswiezenie-blokera` | kafelek Blokera złota fala | – | „Słowianie: Bloker znów gotowy” (Twój) |
+| `rozdanie` | nowa karta wchodzi z obrotem | – | – |
+| `przerwa`, `doplata` | nakładka komunikatu, „+500 zł” nad plakietkami | gotówka w górę | – |
+| `koniec-partii` | kostka (3 s, licznik lokalny, raz na partię), potem tabela | kostka | – |
+| `koniec-meczu` | wiersze tabeli po kolei | wygrana | – |
+| błąd `uprzedzil` | przycisk wciska się | odrzucenie | „Ktoś Cię uprzedził” |
+
+Kostka: serwer nie ma fazy kostki; klient pokazuje ją 3 s przy pierwszym widoku `koniec-partii` w tej sesji (flaga w pamięci). Przy ograniczeniu ruchu kostka i losowanie pokazują od razu wynik (bez migania, przenikanie 150 ms).
+
+## 4. Kontrakt błędów
+
+Serwer odpowiada `{typ:"blad", kod, tekst}`. Klient pokazuje tekst z `teksty.json` po `kod` (mapa poniżej); nieznany kod → `tekst` z serwera. Pole `kod` to brak w serwerze (scenariusze w `test/domain/widok-designu.test.js`).
+
+| `kod` | Klucz tekstu | Gdzie |
+|---|---|---|
+| `uprzedzil` | `licytacja.uprzedzil` | komunikat chwilowy + dźwięk i wibracja odrzucenia |
+| `juzZablokowany` | `bloker.juzZablokowany` | komunikat chwilowy, wybór celu trwa |
+| `zablokowany` | `bloker.naTobieInfo` | komunikat chwilowy |
+| `prowadzisz` | `licytacja.prowadziszInfo` | komunikat chwilowy |
+| `brakGotowki` | `licytacja.brakGotowkiInfo` | komunikat chwilowy |
+| `blokerUzyty`, `dogrywkaBezBlokad` | `bloker.uzyty`, `bloker.dogrywka` | komunikat chwilowy |
+| `brakStolu`, `stolPelny`, `trwaPartia` | `blad.kod`, `blad.stolPelny`, `blad.trwaPartia` | ekran startu |
+| `pseudonimZajety`, `pseudonimPusty` | `blad.pseudonimZajety`, `blad.pseudonimPusty` | pole pseudonimu |
+| inne | tekst serwera | komunikat chwilowy |
+
+## 5. Zachowania
+
+**Komunikat chwilowy:** nad linią ceny, 14 px złoto, jeden naraz (nowy zastępuje), widoczny 2,5 s; `role="status"`, `aria-live="polite"`.
+**Bufor 1 s:** pole widoku `licytacja.buforMs` (pozostały czas, nie znacznik). Działa po każdej **cudzej ofercie** (nie po blokadzie, nie przy nowej karcie ani starcie dogrywki). W buforze przyciski przebić i skróty 1/2/5 nic nie wysyłają; Bloker, Wiedza i panele działają.
+**Wybór celu Blokera:** czas biegnie; gdy licytacja skończy się w trakcie, wybór się zamyka bez blokady. Klawiatura: B otwiera, ←/→ lub Tab przechodzi między celami, Enter blokuje, Esc anuluje.
+**Runda 2 – oferta w ciemno:** pole startuje od 10 zł (pierwsza kwota) albo ostatniej wpisanej w tej parze; pole edytowalne z klawiatury (tylko cyfry, zaokrąglenie w dół do 10). +50/+20/+10 i −50/−10 przycinają do [10, saldo]; przycisk, który nic by nie zmienił, jest nieaktywny. Potwierdzenie „Oferta jest ostateczna” zamyka się bez złożenia, gdy czas minie albo gracz dostanie blokadę (komunikat `bloker.naTobieInfo`).
+**Panele:**
+
+| Sytuacja | Panel |
+|---|---|
+| nowa karta / para | zostaje otwarty; Wiedza podświetla nowy wiersz; „i” (efekt) przełącza się na kategorię nowej karty |
+| wynik licytacji, komunikat przed rundą, koniec partii | zamyka się |
+| wybór celu Blokera | zostaje (nie zasłania celów: 16:9 i poziom z lewej, pion – arkusz pod graczami) |
+| treść dłuższa niż panel | panel przewija się w środku (`overflow-y: auto`), nagłówek i × stałe |
+
+Panele są niemodalne (`role="dialog"`, `aria-modal="false"`); przy otwarciu fokus na tytuł, przy zamknięciu wraca na przycisk, który otworzył; Esc zamyka.
+**Połączenie:** stan „Brak połączenia” pokazuje się 1,5 s po `close` (krótkie zerwania niewidoczne); ponowienie co 1 s, potem co 3 s. Po powrocie komunikat `polaczenie.wrocilo` (2,5 s). Gdy stół nie istnieje → ekran startu z `blad.kod`. Lokalnie zostają: otwarty panel, szkic oferty w ciemno (dopóki trwa ta para), szkic ankiety (`sessionStorage`).
+**Ankieta:** odpowiedzi zbierane lokalnie (`sessionStorage`), wysyłane przy „Wyślij” lub „Pomiń ankietę”; odświeżenie strony zachowuje szkic do czasu następnej partii. Indeks odpowiedzi w `teksty.json → ankieta.odpowiedzi.*` = kod domeny w tej samej kolejności (`doswiadczenie`: `0`, `1-2`, `3-5`, `wiecej`; `niejasne`: 7 kodów domeny + ostatnia „Nic” = `nic`).
+**Ustawienia** (`localStorage`): `licytator.dzwiek` (domyślnie `true`), `licytator.wibracje` (`true`), `licytator.rozmiar` (`normalny` | `duzy`; „Duży” = `font-size` ×1,25 w panelach, ankiecie, lobby i ustawieniach; na stole i w strefie akcji bez zmian, żeby układ się mieścił), `licytator.pseudonim`.
+**Kwoty:** liczby bez separatora tysięcy („1370 zł”), spacja zwykła niełamliwa przed „zł”, minus to U+2212 („−50 zł”).
+**Start:** wstęp fabularny z obecnego klienta znika w v1 (jest w „Jak grać” → Cel).
+
+## 6. Dostępność
+
+- Fokus: `tokeny.json → fokus` na każdym elemencie interaktywnym; kolejność Tab: koło → Wiedza → gracze (plakietki) → przebicia (+10, +20, +50) → Bloker; panel otwarty – jego zawartość.
+- Linia ceny `aria-live="polite"` (czytana najwyżej co 2 s), timer bez `aria-live` (dostępny jako `aria-label` „{s} sekund”).
+- Ikony i kafelki mają etykiety z `teksty.json → a11y`.
+- `prefers-reduced-motion`: przenikanie ≤ 150 ms, liczby od razu, bez drgań i obrotów.
+
+## 7. Grafiki
+
+Wszystkie grafiki są wektorowe i przenosi się je **1:1 z mockupu** (`docs/design/zrodla/mockup.html`): `GLYPH` (symbole kategorii), `LOCK` (kłódka), `NOGO` (⊘), `GEAR` (koło zębate), `DIE` (kostka), `CLOSEX` (×), `BACKX` (←), `fig` (postać), `card`/`cardBack` (karta, `karta.md`), obrus (elipsa `kolor.panel`), cień karty i winieta (`tokeny.json → efekty`). W kroku 1 wyciągnąć je do `public/ikony.svg` (`<symbol>` w siatce 24 px) – bez zmiany geometrii.

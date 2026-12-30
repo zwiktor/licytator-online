@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licytator – prototyp animacji</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--table:#4A3B2E;--panel:#F4EBD9;--chip:#FBF6EA;--ink:#1B1A1F;--text:#F7EFDC;--muted:#E4D7BF;--dim:#CDBFA6;--gold:#F2D27A;--acc:#E0A030;--press:#9A6414;--red:#FF6B6B;--out:#CDBFA6;--outTxt:#3A2F24;--minus:#FF9A8A;--plus:#8FD694;--warn:#F08A4B}
+*{box-sizing:border-box}
+body{margin:0;background:#6f6c68;font-family:'Nunito Sans',system-ui,sans-serif;color:#f4f4f4;padding:20px}
+h1{font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:26px;margin:0 0 6px;color:#fff}
+.lede{margin:0 0 14px;max-width:110ch;font-size:15px}
+.layout{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.wrap{flex:1 1 640px;min-width:320px;max-width:960px}
+.scaler{width:100%;aspect-ratio:16/9;position:relative}
+.stage{position:absolute;left:0;top:0;width:960px;height:540px;background:var(--table);border-radius:12px;overflow:hidden;transform-origin:top left;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.3) 100%)}
+.obrus{position:absolute;left:220px;top:210px;width:520px;height:240px;border-radius:50%;background:var(--panel)}
+.title{position:absolute;left:36px;top:24px;font:900 24px 'Fraunces',serif;color:var(--text)}
+.btn{position:absolute;height:44px;border-radius:10px;border:3px solid var(--ink);background:var(--acc);color:#1B1B1B;font:800 17px 'Nunito Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.btn.sec{background:var(--panel)}
+.btn.big{background:#2E2419;color:#F2D27A;border:3px solid #F2D27A}
+.btn.dis{background:#B8AA94;color:#3A2F24;cursor:not-allowed}
+.btn.big.dis{border-color:var(--ink)}
+.btn:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.fig{position:absolute;width:144px;height:142px;transform-origin:50% 100%}
+.fig .body{position:absolute;left:0;bottom:0;width:144px;height:66px;border-radius:72px 72px 0 0;border:4px solid var(--ink)}
+.fig .head{position:absolute;left:42px;top:6px;width:60px;height:60px;border-radius:50%;border:4px solid var(--ink)}
+.fig.grey{filter:grayscale(1);opacity:.5}
+.plate{position:absolute;width:190px;height:30px;border-radius:15px;border:2px solid var(--ink);background:var(--panel);color:#1B1B1B;font:800 16px 'Nunito Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.plate.blocked{background:var(--out);border:3px solid var(--red);color:var(--outTxt)}
+.plate.won{background:var(--gold)}
+.nogo{display:inline-block;width:13px;height:13px;border:2px solid var(--ink);border-radius:50%;position:relative;margin-right:6px;vertical-align:-1px}.nogo::after{content:'';position:absolute;left:4px;top:-1px;width:2px;height:11px;background:var(--ink);transform:rotate(45deg)}
+.tile.bk.dim{opacity:.45}
+.plate.target{border:3px dashed var(--gold);cursor:pointer}
+.btn.blk{background:#C62828;color:#FFFFFF;border-color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.blk .lock::before{border-color:#FFFFFF}.btn.blk .lock::after{background:#FFFFFF}
+.btn.blk.dis{background:#B8AA94;color:#3A2F24}
+.msg{position:absolute;right:30px;top:324px;font:800 14px 'Nunito Sans',sans-serif;color:var(--gold);white-space:nowrap;text-align:right;z-index:5}
+.tile.bk{background:#C62828;border-color:var(--ink);padding:0 7px}.tile.bk .lock::before{border-color:#FFFFFF}.tile.bk .lock::after{background:#FFFFFF}.tile.bk.used .lock::before{border-color:var(--ink)}.tile.bk.used .lock::after{background:var(--ink)}.tile.bk.used{background:#B8AA94;border-color:var(--ink);position:relative}
+.tile.bk.used::after{content:'';position:absolute;left:3px;right:3px;top:50%;height:2px;background:var(--ink);transform:rotate(-45deg)}
+.tile.w{border-style:dashed;font:800 14px 'Nunito Sans',sans-serif}
+.drawer.top{z-index:7}
+.plate.ready{box-shadow:0 0 0 3px var(--gold)}
+.lock{display:inline-block;width:10px;height:14px;position:relative}
+.lock::before{content:'';position:absolute;left:1px;top:0;width:4px;height:8px;border:2px solid var(--ink);border-bottom:0;border-radius:4px 4px 0 0}
+.lock::after{content:'';position:absolute;left:0;top:6px;width:10px;height:8px;background:var(--ink);border-radius:1px}
+.badge{position:absolute;height:22px;padding:0 12px;border-radius:11px;background:var(--ink);color:var(--text);font:800 14px 'Nunito Sans',sans-serif;display:flex;align-items:center;white-space:nowrap}
+.tiles{position:absolute;display:flex;gap:4px;transform:translateX(-50%)}
+.tile{height:26px;min-width:26px;padding:0 6px;border:2px solid var(--ink);border-radius:6px;background:var(--chip);display:flex;align-items:center;justify-content:center;gap:4px;font:800 14px 'Nunito Sans',sans-serif;color:#1B1B1B}
+.tile.new{border:3px solid var(--gold)}
+.glyph{width:14px;height:14px;display:inline-block}
+.bubble{position:absolute;height:32px;padding:0 14px;border-radius:12px;border:2px solid var(--ink);background:var(--chip);color:#1B1B1B;font:800 16px 'Nunito Sans',sans-serif;display:flex;align-items:center;white-space:nowrap;transform-origin:50% 100%}
+.bubble.top{box-shadow:0 0 0 3px var(--gold)}
+.bubble.status{background:var(--ink);color:var(--text)}
+.bubble::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.bubble.l::after{left:-10px;bottom:auto;top:10px;margin:0;border:6px solid transparent;border-right-color:var(--ink);border-left:0}
+.bubble.r::after{left:auto;right:-10px;bottom:auto;top:10px;margin:0;border:6px solid transparent;border-left-color:var(--ink);border-right:0}
+.card3d{position:absolute;width:208px;height:290px;perspective:900px}
+.inner{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.face{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 6px 12px rgba(0,0,0,.45)}
+.front{border:6px solid var(--gold);background:var(--cat,#B07F1E);padding:6px}
+.front .in{width:100%;height:100%;background:#F4F3EF;border-radius:6px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.front .bar{width:100%;height:22px;background:var(--cat,#B07F1E)}
+.front .nm{font:900 18px 'Fraunces',serif;color:#4A3508}
+.front .art{width:100%;flex:1;border:3px solid var(--ink);border-radius:4px;background:#F1E6C9;display:flex;align-items:center;justify-content:center}
+.front .art::before{content:'';width:66px;height:66px;border-radius:50%;background:#D4A23A;border:3px solid var(--ink)}
+.back{background:#2E2419;border:6px solid var(--gold);transform:rotateY(180deg);display:flex;align-items:center;justify-content:center;font:900 90px 'Fraunces',serif;color:var(--gold)}
+.price{position:absolute;left:750px;top:352px;width:180px;text-align:center;font:800 16px 'Nunito Sans',sans-serif;color:var(--text);white-space:nowrap}
+.timer{position:absolute;left:835px;top:11px;width:90px;height:90px}
+.toast{position:absolute;left:50%;top:460px;transform:translateX(-50%);background:var(--ink);color:var(--text);border-radius:10px;padding:10px 16px;font:800 16px 'Nunito Sans',sans-serif;white-space:nowrap}
+.float{position:absolute;font:800 16px 'Nunito Sans',sans-serif;white-space:nowrap;pointer-events:none}
+.result{position:absolute;left:360px;top:150px;width:330px;height:110px;border-radius:14px;background:var(--chip);border:4px solid var(--gold);color:#1B1B1B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 16px 'Nunito Sans',sans-serif}
+.result b{font:900 24px 'Fraunces',serif}
+.overlay{position:absolute;inset:0;background:rgba(27,26,31,.7);display:flex;align-items:center;justify-content:center;z-index:5}
+.panel{background:var(--panel);color:#1B1B1B;border:4px solid var(--ink);border-radius:16px;padding:24px 34px;display:flex;flex-direction:column;align-items:center;gap:8px;font:700 16px 'Nunito Sans',sans-serif;min-width:440px}
+.panel h3{margin:0 0 6px;font:900 28px 'Fraunces',serif}
+.panel .warm{color:#6B4A12;font-weight:800;font-size:18px;margin-top:10px}
+.rows{width:620px;display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:1.2fr 1fr 1.1fr .9fr .9fr;padding:6px 12px;border-radius:8px;font-weight:700}
+.row.win{background:var(--gold);border:2px solid var(--ink);font-weight:800}
+.side{flex:0 1 300px;min-width:260px;background:#fff;color:#1B1B1B;border-radius:12px;padding:14px 16px;font-size:14px}
+.side h2{margin:0 0 8px;font:900 18px 'Fraunces',serif}
+.side button.demo{display:flex;justify-content:space-between;width:100%;text-align:left;margin:0 0 6px;padding:8px 10px;border-radius:8px;border:2px solid #1B1A1F;background:#F4EBD9;font:800 14px 'Nunito Sans',sans-serif;cursor:pointer;min-height:44px;align-items:center;gap:8px}
+.side button.demo span{font-weight:700;color:#5a4a3a;white-space:nowrap}
+.side button.demo:focus-visible{outline:3px solid #9A6414;outline-offset:2px}
+.side label{display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:800;min-height:32px}
+.side .note{color:#4a4a4a;margin:10px 0 0;line-height:1.4}
+.side hr{border:0;border-top:1px solid #ddd;margin:10px 0}
+/* panel boczny: nagłówek z „×”, zakładki-ikony (Wiedza) albo podtytuł, lista: nazwa · etykieta · kwota; wysokość według treści, nic nie zasłania tekstu */
+.drawer{position:absolute;left:16px;top:118px;width:344px;background:var(--panel);border:4px solid var(--ink);border-radius:16px;color:#1B1B1B;padding:12px 12px 16px 16px;z-index:4;font:700 16px 'Nunito Sans',sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dh h4{margin:0;font:900 22px 'Fraunces',serif}
+.x{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:3px solid var(--ink);border-radius:10px;background:var(--panel);color:#1B1B1B;font:800 24px/1 'Nunito Sans',sans-serif;cursor:pointer;padding:0}
+.seg{display:flex;align-items:center;gap:8px;margin:6px 0 8px;padding-bottom:14px;border-bottom:2px solid #D8CBB3}
+.itab{width:44px;height:44px;flex:none;border:2px solid #8A7A63;border-radius:10px;background:var(--panel);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;padding:0}
+.itab .glyph{width:20px;height:20px}
+.itab[aria-selected=true]{border:3px solid var(--ink);background:var(--chip)}
+.itab[aria-selected=true]::after{content:'';position:absolute;left:9px;right:9px;bottom:-10px;height:4px;border-radius:2px;background:var(--press)}
+.itab:focus-visible,.x:focus-visible{outline:3px solid var(--press);outline-offset:2px}
+.seglab{margin-left:6px;line-height:1.3}
+.seglab b{display:block;font:800 16px 'Nunito Sans',sans-serif}
+.seglab span{font:800 14px 'Nunito Sans',sans-serif;color:#6B4A12}
+.drawer .sub{font:800 14px 'Nunito Sans',sans-serif;margin:4px 0 8px;padding-bottom:10px;border-bottom:2px solid #D8CBB3}
+.drawer .r{display:grid;grid-template-columns:1fr auto 64px;align-items:center;gap:8px;min-height:30px;padding:0 8px;border-radius:6px}
+.drawer .r .v{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.drawer .r.hl{background:var(--gold);font-weight:800}
+.ico{width:44px;height:44px;flex:none;border:2px solid #D8CBB3;border-radius:10px;background:var(--chip);display:flex;align-items:center;justify-content:center}
+.ico .glyph{width:20px;height:20px}
+.seg.noico .seglab{margin-left:0}
+.r .nm2{display:inline-flex;align-items:center;gap:8px}
+.dh h4{flex:1}
+.howto{height:44px;padding:0 14px;flex:none;border:3px solid var(--ink);border-radius:10px;background:var(--panel);color:#1B1B1B;font:800 16px 'Nunito Sans',sans-serif;cursor:pointer}
+.howto:focus-visible,.cats .itab:focus-visible{outline:3px solid var(--press);outline-offset:2px}
+.drawer .r.wide{grid-template-columns:auto 1fr auto}
+.cl{font:800 14px 'Nunito Sans',sans-serif;color:#6B4A12;margin:14px 8px 8px}
+.cats{display:flex;gap:8px}
+.gear{color:#1B1B1B}
+.gear .hole{fill:var(--panel)}
+.gear.on{color:#fff}
+.gear.on .hole{fill:var(--press)}
+.sets{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:10px;padding:4px 8px 0;border-top:2px solid #D8CBB3}
+.sw{display:flex;align-items:center;gap:6px;min-height:44px;font:800 15px 'Nunito Sans',sans-serif;cursor:pointer}
+.sw input{width:22px;height:22px;accent-color:#9A6414;margin:0}
+.plate.spot{box-shadow:0 0 0 4px var(--gold)}
+.net{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--text);border-radius:10px;padding:10px 16px;font:800 16px 'Nunito Sans',sans-serif;white-space:nowrap}
+.net.ok{background:#23662A;color:#fff}
+.spin{width:16px;height:16px;border:3px solid #6B5A47;border-top-color:var(--gold);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.die{width:110px;height:110px;background:#fff;border:4px solid var(--ink);border-radius:18px;position:relative;margin:6px 0 4px}
+.die i{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink)}
+.dres{text-align:center;font:800 16px 'Nunito Sans',sans-serif}
+.lobby .chip{height:44px;cursor:pointer}
+.lobby .chip:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.drawer.compact .r{min-height:26px}
+.drawer.compact .ft{margin-top:6px;padding-bottom:10px;border-bottom:2px solid #D8CBB3}
+.drawer.compact .cl{margin:10px 8px 4px}
+.crow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;width:100%;min-height:26px;padding:0 8px;border:0;border-radius:6px;background:none;color:#1B1B1B;font:700 16px 'Nunito Sans',sans-serif;text-align:right;cursor:pointer}
+.crow:hover{background:#EADFC8}
+.crow:focus-visible{outline:3px solid var(--press);outline-offset:-2px}
+.crow .chev{font:800 20px/1 'Nunito Sans',sans-serif;color:#6B4A12}
+.kt{font:800 14px 'Nunito Sans',sans-serif;padding:1px 9px;border-radius:11px;background:#E8DCC4;white-space:nowrap}
+.r.hl .kt{background:var(--ink);color:var(--text)}
+.drawer .ft{color:#6B4A12;font:800 14px 'Nunito Sans',sans-serif;margin:10px 8px 0}
+.btn.on{background:var(--press);color:#fff}
+.tiles{cursor:pointer}
+.lobby{position:absolute;inset:0;background:var(--table);z-index:6}
+.lobby .t{position:absolute;left:36px;top:24px;font:900 24px 'Fraunces',serif;color:var(--text)}
+.lobby .h{position:absolute;left:36px;top:64px;font:700 16px 'Nunito Sans',sans-serif;color:var(--muted)}
+.lobby .nm{position:absolute;width:200px;text-align:center;font:800 17px 'Nunito Sans',sans-serif;color:var(--text)}
+.lobby .st{position:absolute;width:200px;text-align:center;font:800 14px 'Nunito Sans',sans-serif;color:var(--dim)}
+.lobby .st.ok{color:var(--gold)}
+.chips{position:absolute;left:400px;top:378px;width:470px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:32px;width:142px;border:2px solid var(--ink);border-radius:6px;background:var(--chip);display:flex;align-items:center;gap:8px;padding-left:10px;font:800 14px 'Nunito Sans',sans-serif;color:#1B1B1B}
+.bonus{width:620px;text-align:left;font:700 15px 'Nunito Sans',sans-serif}
+.bonus .b{padding:6px 0;border-top:1px solid #d8cbb3}
+.bonus .b small{display:block;color:#6B4A12;font-weight:800;font-size:14px}
+.pbtn{min-height:44px;padding:0 16px;border-radius:10px;border:3px solid var(--ink);background:var(--panel);font:800 16px 'Nunito Sans',sans-serif;cursor:pointer}
+.pbtn.main{background:var(--acc)}
+</style>
+</head>
+<body>
+<h1>Licytator · prototyp animacji</h1>
+<p class="lede">Na stole działają też: przycisk „Wiedza” (Twoje wartości), „i” przy karcie (efekt kategorii) i kafelki kart graczy (lista ich kart). Każdą animację można odtworzyć przyciskiem z prawej. Wszystkie są krótkie (150–450 ms, napisy do 1,5 s) i nie blokują przebijania. Po każdej cudzej zmianie ceny przyciski są przygaszone przez 1 s (bufor) i pokazują już nowe ceny. przy systemowym ograniczeniu ruchu zostaje samo przenikanie, „Zwolnij 4×” pozwala obejrzeć szczegóły, „Wibracje” działają na telefonach z Androidem.</p>
+<div class="layout">
+  <div class="wrap"><div class="scaler" id="scaler"><div class="stage" id="stage"></div></div></div>
+  <div class="side">
+    <h2>Animacje</h2>
+    <div id="demos"></div>
+    <hr>
+    <label><input type="checkbox" id="slow"> Zwolnij 4×</label>
+    <label><input type="checkbox" id="vib" checked> Wibracje (telefon)</label>
+    <label><input type="checkbox" id="snd" checked> Dźwięk</label>
+    <button class="demo" id="reset">Przywróć stół <span>reset</span></button>
+    <p class="note">Zasady: ruch tylko tam, gdzie coś się zmienia; najważniejsze (cena, czas, kto prowadzi) zmienia się najszybciej; nic nie zasłania przycisków przebicia; gdy system ma włączone ograniczenie ruchu, zostaje tylko przenikanie i natychmiastowe liczby.</p>
+    <p class="note"><b>Klawiatura:</b> 1 = +10, 2 = +20, 5 = +50, B = Bloker, W = Wiedza, Esc = zamknij panel.</p>
+  </div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const stage=$('#stage'), slow=$('#slow'), vib=$('#vib');
+const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
+const RM=()=>RMQ.matches, SL=()=>slow.checked?4:1;
+const wait=ms=>new Promise(r=>setTimeout(r,ms*SL()));
+function anim(el,kf,o,rmKf){
+  o=Object.assign({duration:250,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'},o);
+  if(RM()){ kf=rmKf||[{opacity:0},{opacity:1}]; o.duration=Math.min(150,o.duration); o.easing='linear'; }
+  return el.animate(kf,Object.assign({},o,{duration:o.duration*SL()})).finished;
+}
+function buzz(ms){ if(vib.checked&&navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
+// podstawowe dźwięki (Web Audio, bez plików): krótkie, ciche, wyłączane przełącznikiem „Dźwięk”
+let AC=null; const snd=$('#snd');
+function tone(f,d,type,vol,delay){
+  if(!snd.checked) return;
+  try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume();
+    const t=AC.currentTime+(delay||0), o=AC.createOscillator(), g=AC.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(vol||.1,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d+.02); }catch(e){}
+}
+const SFX={
+  bid:()=>{ const n=performance.now(); if(n-(SFX.lastBid||0)<300) return; SFX.lastBid=n; tone(880,.08,'triangle',.08); }, // cudze przebicie, najwyżej co 300 ms
+  mine:()=>{ tone(660,.07,'triangle',.1); tone(990,.09,'triangle',.1,.06); }, // Twoje przebicie, gotowość, powrót połączenia
+  tick:()=>tone(1200,.05,'square',.05),                                    // ostatnie 3 s
+  win:()=>{ tone(523,.12,'sine',.1); tone(659,.12,'sine',.1,.1); tone(784,.2,'sine',.1,.2); }, // wygrana licytacja, wynik losowania
+  reject:()=>tone(180,.18,'sawtooth',.06),                                 // oferta odrzucona
+  block:()=>tone(220,.15,'square',.06),                                    // blokada
+  draw:()=>tone(700,.04,'triangle',.06),                                   // krok losowania
+  dice:()=>tone(300+Math.random()*200,.04,'square',.04),                   // kostka
+  coin:()=>{ tone(1320,.06,'triangle',.08); tone(1760,.08,'triangle',.08,.05); }, // gotówka w górę
+  lose:()=>tone(330,.12,'triangle',.06)                                    // gotówka w dół
+};
+function el(cls,html,css){ const d=document.createElement('div'); d.className=cls; if(html!==undefined) d.innerHTML=html; if(css) Object.assign(d.style,css); stage.appendChild(d); return d; }
+function fit(){ const w=$('#scaler').clientWidth; stage.style.transform=`scale(${w/960})`; }
+addEventListener('resize',fit);
+
+const CAT=['#A86B00','#2E7D32','#1F5FA0','#C0392B','#A3305F','#5B2C9E']; // paleta A
+const CLIP=['circle(50%)','none','polygon(50% 0,100% 100%,0 100%)','polygon(50% 0,100% 50%,50% 100%,0 50%)','polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)','polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)'];
+const glyph=i=>`<span class="glyph" style="background:${CAT[i]};clip-path:${CLIP[i]}"></span>`;
+const P={
+  B:{name:'Bartek',money:600,fig:[68,148,1],col:'#1F6FA8',skin:'#F2C9A0',plate:[45,318],tiles:[140,356],bub:{cx:140,bottom:150},mini:[[0,1],[2,1]]},
+  C:{name:'Celina',money:640,fig:[738,88,1],col:'#B02A3A',skin:'#D9A072',plate:[715,258],tiles:[810,296],bub:{cx:780,bottom:82},mini:[[4,1]]},
+  D:{name:'Dawid',money:870,fig:[198,318,.85],col:'#4F7A2E',skin:'#8D5A3B',plate:[175,468],tiles:[270,504],bub:{left:353,top:332,side:'l'},mini:[[1,1]]},
+  A:{name:'Ania (ty)',money:700,fig:[528,318,1],col:'#6B4BA8',skin:'#F5DCC0',plate:[505,468],tiles:[600,504],bub:{right:542,top:326,side:'r'},mini:[[0,1],[5,1]]}
+};
+let S;
+const GEAR_SVG=`<svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true">${[0,1,2,3,4,5,6,7].map(i=>`<rect x="-2.5" y="-12" width="5" height="6" rx="1" fill="currentColor" transform="rotate(${i*45})"/>`).join('')}<circle r="7.5" fill="currentColor"/><circle class="hole" r="3"/></svg>`;
+function tilesHTML(list,p,k){ const b=p?`<div class="tile bk${p.blkUsed?' used':p.blocked?' dim':''}" title="Bloker ${p.blkUsed?'użyty':'gotowy'}"><span class="lock"></span></div>`:'';
+  return b+list.map(([i,n,nw])=>`<div class="tile${nw?' new':''}">${glyph(i)}${n>1?n:''}</div>`).join('')+(k==='B'?'<div class="tile w" title="Wspólnik: zna Twoją wspólną kartę wiedzy">W</div>':''); }
+function plateHTML(k){ const p=S.pl[k]; return `${p.blocked?'<span class="nogo" title="zablokowany w tej licytacji"></span>':''}${P[k].name} · <span class="m">${p.money}</span> zł`; }
+function build(){
+  stage.innerHTML='';
+  S={price:450,leader:'B',time:7,pl:{},bubbles:{},card:null,drawer:null,drawerKind:null};
+  el('obrus');
+  el('title','Runda 1 · 7/8');
+  // koło zębate zamiast „Info o grze”: panel „Gra i ustawienia”
+  S.infoBtn=el('btn sec gear',GEAR_SVG,{left:'36px',top:'66px',width:'44px'}); S.infoBtn.setAttribute('role','button'); S.infoBtn.setAttribute('aria-label','Gra i ustawienia'); S.infoBtn.tabIndex=0; S.infoBtn.onclick=()=>toggleDrawer('info');
+  S.wBtn=el('btn sec','Wiedza',{left:'88px',top:'66px',width:'82px'}); S.wBtn.title='Wiedza (W)'; S.wBtn.onclick=()=>toggleDrawer('wiedza');
+  S.timer=el('timer',`<svg viewBox="0 0 90 90" width="90" height="90"><circle cx="45" cy="45" r="40" fill="#F4EBD9" stroke="#F2D27A" stroke-width="4"/><circle id="ring" cx="45" cy="45" r="40" fill="none" stroke="#E0A030" stroke-width="10" stroke-dasharray="176 252" transform="rotate(-90 45 45)"/><text id="tsec" x="45" y="53" text-anchor="middle" font-family="Nunito Sans" font-weight="800" font-size="24" fill="#1B1B1B">7 s</text></svg>`);
+  for(const k of ['B','C','D','A']){
+    const d=P[k]; S.pl[k]={money:d.money,blocked:false,blkUsed:false,mini:d.mini.map(x=>x.slice())};
+    const f=el('fig',`<div class="body" style="background:${d.col}"></div><div class="head" style="background:${d.skin}"></div>`,{left:d.fig[0]+'px',top:d.fig[1]+'px',transform:`scale(${d.fig[2]})`});
+    S.pl[k].fig=f;
+    S.pl[k].plate=el('plate',plateHTML(k),{left:d.plate[0]+'px',top:d.plate[1]+'px'});
+    S.pl[k].tiles=el('tiles',tilesHTML(S.pl[k].mini,S.pl[k],k),{left:d.tiles[0]+'px',top:d.tiles[1]+'px'}); S.pl[k].tiles.onclick=()=>toggleDrawer('karty-'+k);
+  }
+  S.card=makeCard(376,20,CAT[0],'Skarabeusz serca');
+  S.iBtn=el('btn sec','i',{left:'592px',top:'20px',width:'44px'}); S.iBtn.onclick=()=>toggleDrawer('efekt');
+  S.priceEl=el('price','');
+  S.btns=[50,20,10].map((d,i)=>{ const b=el('btn'+(d===50?' big':''),'',{left:'750px',top:(380+i*52)+'px',width:'180px'}); b.setAttribute('role','button'); b.tabIndex=0; const key=d===50?'5':d===20?'2':'1'; b.title=`Przebij o ${d} zł (klawisz ${key})`; b.setAttribute('aria-keyshortcuts',key); b.onclick=()=>playerRaise(d); return b; });
+  S.blk=el('btn blk','<span class="lock"></span>Bloker',{left:'20px',top:'484px',width:'140px'}); S.blk.setAttribute('role','button'); S.blk.tabIndex=0; S.blk.title='Bloker (B)'; S.blk.onclick=pickTarget;
+  setBubble('B','450 zł','top',true);
+  refreshPrice(true);
+}
+function makeCard(x,y,cat,name,back){
+  const c=el('card3d',`<div class="inner"><div class="face front" style="--cat:${cat}"><div class="in"><div class="bar"></div><div class="nm">${name}</div><div class="art"></div></div></div><div class="face back">?</div></div>`,{left:x+'px',top:y+'px'});
+  if(back) c.querySelector('.inner').style.transform='rotateY(180deg)';
+  return c;
+}
+function bubblePos(b,k){
+  const p=P[k].bub, w=b.offsetWidth;
+  if(p.side==='l'){ b.style.left=p.left+'px'; b.style.top=p.top+'px'; b.classList.add('l'); }
+  else if(p.side==='r'){ b.style.left=(p.right-w)+'px'; b.style.top=p.top+'px'; b.classList.add('r'); }
+  else { b.style.left=(p.cx-w/2)+'px'; b.style.top=(p.bottom-32)+'px'; }
+}
+function setBubble(k,text,kind,instant){
+  const b=el('bubble'+(kind?' '+kind:''),text); bubblePos(b,k); S.bubbles[k]=b;
+  if(!instant) anim(b,[{opacity:0,transform:'translateY(8px) scale(.6)'},{opacity:1,transform:'translateY(0) scale(1.08)',offset:.7},{opacity:1,transform:'none'}],{duration:220});
+  return b;
+}
+function fadeBubble(k,ms){
+  const b=S.bubbles[k]; if(!b) return; delete S.bubbles[k]; b.classList.remove('top');
+  anim(b,[{opacity:1},{opacity:0}],{duration:ms,easing:'linear'},[{opacity:1},{opacity:0}]).then(()=>b.remove());
+}
+function refreshPrice(instant){
+  const lead=S.leader==='A';
+  S.priceEl.textContent=`${S.price} zł · ${lead?'prowadzisz':'prowadzi '+P[S.leader].name}`;
+  // przebicie ponad saldo: przycisk wyłączony z dopiskiem
+  S.btns.forEach((b,i)=>{ const d=[50,20,10][i], to=S.price+d, poor=to>S.pl.A.money; b.textContent=poor?`+${d} · brak gotówki`:`+${d} → ${to} zł`; b.classList.toggle('dis',lead||S.pl.A.blocked||poor); });
+  if(!instant) anim(S.priceEl,[{transform:'translateY(-8px)',color:'#F2D27A'},{transform:'none',color:'#F7EFDC'}],{duration:240},[{color:'#F2D27A'},{color:'#F7EFDC'}]);
+}
+function setTimer(sec,color){
+  const r=$('#ring'); r.setAttribute('stroke-dasharray',`${(251*sec/10).toFixed(0)} 252`); r.setAttribute('stroke',color||'#E0A030'); $('#tsec').textContent=sec+' s';
+}
+function renewTimer(){
+  setTimer(10); S.time=10;
+  anim(S.timer,[{filter:'drop-shadow(0 0 0 rgba(242,210,122,0))'},{filter:'drop-shadow(0 0 14px rgba(242,210,122,1))',offset:.4},{filter:'drop-shadow(0 0 0 rgba(242,210,122,0))'}],{duration:450},[{opacity:.6},{opacity:1}]);
+}
+// ---------- panele: Wiedza, efekt kategorii, karty gracza ----------
+async function closeDrawer(){
+  const d=S.drawer; if(!d) return; S.drawer=null; S.drawerKind=null;
+  S.wBtn.classList.remove('on'); if(S.iBtn) S.iBtn.classList.remove('on'); if(S.infoBtn) S.infoBtn.classList.remove('on');
+  await anim(d,[{transform:'none'},{transform:'translateX(-380px)'}],{duration:200,easing:'ease-in'},[{opacity:1},{opacity:0}]); d.remove();
+}
+// treść paneli: wiersz = [nazwa, etykieta, kwota, podświetlenie]
+const KW={
+  wiedza:{t:'Twoja wiedza',l:'Specjalność · Egipt',l2:'znasz ją tylko Ty',r:[['Skarabeusz serca','','150 zł',1],['Złota maska faraona','','400 zł'],['Posąg Anubisa','','100 zł'],['Hak i bicz faraona','','50 zł'],['Oko Horusa','','100 zł']]},
+  'wiedza-wsp':{t:'Twoja wiedza',l:'Wspólna · Inkowie',l2:'zna ją też Bartek',r:[['Złoty Pręt Manco Capaca','','400 zł'],['Kipu','','150 zł'],['Złote tumi','','100 zł'],['Złota lama','','50 zł'],['Intihuatana','','100 zł']]},
+  // h = [ikona kategorii albo null, linia 1, linia 2] – ten sam nagłówek co w panelu Wiedza; w kartach gracza symbol kategorii przy nazwie
+  efekt:{t:'Efekt: Egipt',h:[0,'Bonus na koniec partii','masz 1 kartę Egiptu'],r:[['1 karta','','0 zł'],['2 karty','','200 zł',1],['3 karty','','400 zł'],['4 karty','','800 zł'],['5 kart','','1600 zł']],f:'Ta karta da Ci +200 zł na koniec partii.'},
+  'karty-B':{t:'Karty gracza: Bartek',h:[null,'Saldo 600 zł','Bloker dostępny'],r:[['Posąg Anubisa',0,'200 zł'],['Kwiat paproci',2,'150 zł']],f:'Kwota to cena zakupu. Wspólna wiedza z Tobą: Inkowie.'},
+  'karty-C':{t:'Karty gracza: Celina',h:[null,'Saldo 640 zł','Bloker gotowy'],r:[['Lampa dżina',4,'360 zł']],f:'Kwota to cena zakupu.'},
+  'karty-D':{t:'Karty gracza: Dawid',h:[null,'Saldo 870 zł','Bloker gotowy'],r:[['Kipu',1,'130 zł']],f:'Kwota to cena zakupu.'},
+  'karty-A':{t:'Twoje karty',h:[null,'Saldo 700 zł','Bloker dostępny'],r:[['Oko Horusa',0,'100 zł'],['Diament Hope',5,'150 zł']],f:'Kwota to cena zakupu.'}
+};
+// Info o grze: scenariusz, przebieg partii, dopłata, efekty wszystkich kategorii (ikony), „Jak grać”
+KW.info={t:'Gra i ustawienia',cats:1,sets:1,wide:1,compact:1,s:'Scenariusz 1 · Biedna aukcja',r:[['Runda 1','','8 kart · jawnie · 10 s',1],['Runda 2','','4 pary · w ciemno · 30 s'],['Runda 3','','4 pary · jedna zakryta']],f:'Dopłata +500 zł przed rundą 2 i 3.'};
+// efekty kategorii otwierane z Info (strzałka wraca do Info); MAM = Twoje karty w kategoriach
+const MAM=[1,0,0,0,0,1];
+const kart=n=>n===1?'kartę':n>=2&&n<=4?'karty':'kart';
+const LBL={have:['1 karta','2 karty','3 karty','4 karty','5 kart'],nth:['1. karta','2. karta','3. karta','4. karta','5. karta']};
+[['Egipt','Bonus na koniec partii',[0,200,400,800,1600],v=>v+' zł','have','Bonus liczy się po rundzie 3.'],
+ ['Inkowie','Złoto od razu za kolejną kartę',[50,100,200,400,800],v=>'+'+v+' zł','nth','Wypłata zaraz po wygraniu karty.'],
+ ['Słowianie','Odświeżenie Blokera',null,null,'','Gdy Bloker jest nieużyty, karta nic nie daje.'],
+ ['Polinezja','Na koniec: stawka × Twoje karty',[50,100,150,200,250],v=>v+' zł × karty','have','Liczą się karty ze wszystkich kategorii.'],
+ ['Orient','Inni gracze od razu tracą',[50,100,150,200,250],v=>'−'+v+' zł','nth','Kto ma mniej, traci wszystko, co ma.'],
+ ['Unikaty','Na koniec: kwota × rzut kostką',[100,200,300,400,500],v=>v+' zł × rzut','have','Jeden wspólny rzut kostką dla wszystkich.']
+].forEach(([n,l1,vals,fmt,mode,f],i)=>{ const m=MAM[i];
+  KW['efekt-'+i]={t:'Efekt: '+n,back:1,wide:1,h:[i,l1,m?`masz ${m} ${kart(m)}`:'nie masz jeszcze kart'],f,
+    r:vals?vals.map((v,j)=>[LBL[mode][j],'',fmt(v),mode==='have'?j===m-1:j===m]):[['Każda wygrana karta','','odwraca zużytego Blokera']]};
+  // to samo okno w lobby: bez strzałki powrotu, jeszcze bez kart
+  const e=KW['efekt-'+i];
+  KW['lefekt-'+i]=Object.assign({},e,{back:0,h:[i,e.h[1],'na razie nie masz kart'],r:e.r.map(x=>[x[0],x[1],x[2],false])});
+  KW['wiedza-prep']=Object.assign({},KW.wiedza,{r:KW.wiedza.r.map(x=>[x[0],x[1],x[2],false]),f:'Wspólną (Inkowie) zna też Bartek.'});
+});
+// zakładki w panelu Wiedza: ikony kategorii (moja karta / wspólna karta), strzałki ← → też przełączają
+function fillDrawer(d,kind){
+  const c=Object.assign({},KW[kind]), w=kind.startsWith('wiedza');
+  if(kind.startsWith('karty-')){ const k=kind.slice(6), p=S.pl[k]; c.h=[null,`Saldo ${p.money} zł`,p.blkUsed?'Bloker użyty':'Bloker gotowy']; }
+  d.classList.toggle('compact',!!c.compact);
+  const rows=c.r.map(([a,t,v,h])=>{ const g=typeof t==='number';
+    return `<div class="r${h?' hl':''}${c.wide?' wide':''}"><span class="nm2">${g?glyph(t):''}${a}</span>${t&&!g?`<span class="kt">${t}</span>`:'<span></span>'}<span class="v">${v}</span></div>`; }).join('');
+  const seg=w?`<div class="seg" role="tablist" aria-label="Karty wiedzy">${[['wiedza',0,'Moja karta wiedzy: Egipt'],['wiedza-wsp',1,'Wspólna karta wiedzy: Inkowie']].map(([k,i,lab])=>`<button class="itab" role="tab" data-t="${k}" aria-selected="${k===kind.replace("-prep","")}" aria-label="${lab}" title="${lab}" tabindex="${k===kind?0:-1}">${glyph(i)}</button>`).join('')}<div class="seglab"><b>${c.l}</b><span>${c.l2}</span></div></div>`:c.h?`<div class="seg${c.h[0]===null?' noico':''}">${c.h[0]===null?'':`<span class="ico" aria-hidden="true">${glyph(c.h[0])}</span>`}<div class="seglab"><b>${c.h[1]}</b><span>${c.h[2]}</span></div></div>`:`<div class="sub">${c.s}</div>`;
+  const back=c.back?'<button class="x back" aria-label="Wróć do informacji o grze"><svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true"><path d="M8 2L2 8L8 14M2 8H16" fill="none" stroke="#1B1A1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'';
+  // efekty kategorii: symbol, nazwa, krótki opis; dotknięcie wiersza otwiera tabelę kwot
+  const CD=['bonus na koniec partii','złoto od razu','odświeża Blokera','stawka × Twoje karty','inni od razu tracą','kwota × rzut kostką'];
+  const cats=c.cats?`<div class="cl">Efekty kategorii</div><div class="cats">${['Egipt','Inkowie','Słowianie','Polinezja','Orient','Unikaty'].map((n,i)=>`<button class="itab" data-e="${i}" aria-label="Efekt: ${n} – ${CD[i]}">${glyph(i)}</button>`).join('')}</div>`:'';
+  d.innerHTML=`<div class="dh">${back}<h4>${c.t}</h4>${c.howto?'<button class="howto">Jak grać</button>':''}<button class="x" aria-label="Zamknij panel"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2L14 14M14 2L2 14" stroke="#1B1A1F" stroke-width="3" stroke-linecap="round"/></svg></button></div>${seg}<div class="wr">${rows}${c.f?`<div class="ft">${c.f}</div>`:''}${cats}${c.sets?`<div class="sets">${[['snd','Dźwięk'],['vib','Wibracje']].map(([id,l])=>`<label class="sw"><input type="checkbox" data-sync="${id}"${$('#'+id).checked?' checked':''}> ${l}</label>`).join('')}</div>`:''}</div>`;
+  // ustawienia w panelu działają od razu i są zsynchronizowane z przełącznikami z boku
+  d.querySelectorAll('[data-sync]').forEach(c=>c.onchange=()=>{ $('#'+c.dataset.sync).checked=c.checked; buzz(8); });
+  d.querySelector('.x:not(.back)').onclick=()=>closeDrawer();
+  const sw=(k,dir)=>{ S.drawerKind=k; fillDrawer(d,k); buzz(8);
+    anim(d.querySelector('.wr'),[{opacity:0,transform:`translateX(${24*dir}px)`},{opacity:1,transform:'none'}],{duration:180},[{opacity:0},{opacity:1}]);
+    const f=d.querySelector(dir>0?'.back':`[data-e]`); if(f) f.focus(); };
+  d.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>sw('efekt-'+b.dataset.e,1));
+  const bk=d.querySelector('.back'); if(bk) bk.onclick=()=>sw('info',-1);
+  const ht=d.querySelector('.howto'); if(ht) ht.onclick=()=>{ const t=el('toast','Instrukcja „Jak grać” otworzy się w nowej karcie'); t.style.zIndex=7; setTimeout(()=>t.remove(),1800*SL()); };
+  const go=k=>{ if(S.drawerKind===k) return; const dir=k==='wiedza-wsp'?1:-1; S.drawerKind=k; fillDrawer(d,k); d.querySelector(`.itab[data-t="${k}"]`).focus(); buzz(8);
+    anim(d.querySelector('.wr'),[{opacity:0,transform:`translateX(${24*dir}px)`},{opacity:1,transform:'none'}],{duration:180},[{opacity:0},{opacity:1}]); };
+  d.querySelectorAll('.itab').forEach(b=>{ b.onclick=()=>go(b.dataset.t);
+    b.onkeydown=e=>{ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ e.preventDefault(); go(kind==='wiedza'?'wiedza-wsp':'wiedza'); } }; });
+}
+async function toggleDrawer(kind){
+  const same=S.drawerKind===kind||(kind==='wiedza'&&S.drawerKind==='wiedza-wsp')||(kind==='info'&&String(S.drawerKind).startsWith('efekt-')); await closeDrawer(); if(same) return;
+  const d=el('drawer',''); if(S.lobby&&S.lobby.isConnected) d.classList.add('top');
+  if(kind.startsWith('lefekt')){ d.style.zIndex=8; d.style.left='308px'; }
+  fillDrawer(d,kind);
+  S.drawer=d; S.drawerKind=kind;
+  if(kind.startsWith('wiedza')) S.wBtn.classList.add('on');
+  if(kind==='info'&&S.infoBtn) S.infoBtn.classList.add('on');
+  if(kind==='efekt'&&S.iBtn) S.iBtn.classList.add('on');
+  anim(d,[{transform:'translateX(-380px)'},{transform:'none'}],{duration:260});
+}
+// ---------- animacje ----------
+function bid(k,amount){
+  if(S.leader) fadeBubble(S.leader,1500);
+  if(S.bubbles[k]) { S.bubbles[k].remove(); delete S.bubbles[k]; }
+  S.price=amount; S.leader=k;
+  setBubble(k,amount+' zł','top');
+  refreshPrice(); renewTimer();
+  if(k!=='A'){ S.buf=performance.now(); S.btns.forEach(b=>b.classList.add('dis')); clearTimeout(S.bufT); S.bufT=setTimeout(()=>{ S.buf=0; refreshPrice(true); },1000*SL()); }
+  if(k==='A') buzz(15);
+  (k==='A'?SFX.mine:SFX.bid)();
+}
+function playerRaise(d){
+  if(S.leader==='A'||S.pl.A.blocked){ toast(S.pl.A.blocked?'Blokada na Tobie: nie przebijasz':'Prowadzisz – nie przebijasz'); return; }
+  if(S.buf){ buzz([20,40,20]); SFX.reject(); toast('Ktoś Cię uprzedził'); return; }
+  if(S.price+d>S.pl.A.money){ toast('Brak gotówki na to przebicie'); return; }
+  bid('A',S.price+d);
+}
+function demoBid(){ const pool=['B','C','D'].filter(k=>k!==S.leader&&!S.pl[k].blocked); bid(pool[Math.floor(Math.random()*pool.length)],S.price+20); }
+// komunikat chwilowy: nad linią ceny (14 px, złoto), jeden naraz – nowy zastępuje poprzedni
+async function toast(text){
+  if(S.noteEl) S.noteEl.remove();
+  const t=el('msg',text); S.noteEl=t;
+  await anim(t,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:180});
+  await wait(1400);
+  if(S.noteEl!==t) return;
+  await anim(t,[{opacity:1},{opacity:0}],{duration:300},[{opacity:1},{opacity:0}]); t.remove(); if(S.noteEl===t) S.noteEl=null;
+}
+async function rejected(){
+  // Dawid przebija; Twoje dotknięcie dociera w buforze 1 s (przyciski już przygaszone z nowymi cenami)
+  if(S.leader==='D') bid('B',S.price+10); bid('D',S.price+10);
+  const b=S.btns[2];
+  anim(b,[{transform:'scale(1)'},{transform:'scale(.95)'},{transform:'scale(1)'}],{duration:160},[{opacity:.6},{opacity:1}]);
+  await wait(250); playerRaise(10);
+}
+async function last3(){
+  for(let s=3;s>=1;s--){
+    setTimer(s,'#F08A4B');
+    anim(S.timer,[{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:300},[{opacity:.5},{opacity:1}]);
+    if(S.leader!=='A'){ buzz(30); SFX.tick(); } await wait(1000);
+  }
+  setTimer(0,'#A39785');
+  await wait(600); setTimer(7);
+}
+const BADGE_AT={B:[45,352],C:[712,292],D:[175,502],A:[505,502]};
+// wybór celu Blokera: cele ze złotą przerywaną obwódką, przebicia wstrzymane, czas biegnie dalej; blokada odnawia go do 10 s
+function pickTarget(){
+  if(S.dog){ toast('W dogrywce nie blokujesz'); return; }
+  if(S.pl.A.blkUsed||S.pl.A.blocked) return;
+  if(S.picking){ endPick(); refreshPrice(true); return; }
+  S.picking=true; S.blk.innerHTML='Anuluj';
+  S.pickT=setInterval(()=>{ if(S.time>1){ S.time--; setTimer(S.time); } },1000*SL());
+  S.btns.forEach(b=>b.classList.add('dis')); S.priceEl.textContent='Wybierz gracza do blokady';
+  ['B','C','D'].forEach(k=>{ const p=S.pl[k]; if(p.blocked) return; p.plate.classList.add('target'); p.plate.onclick=()=>{ endPick(); S.pl.A.blkUsed=true; S.pl.A.tiles.innerHTML=tilesHTML(S.pl.A.mini,S.pl.A,'A'); S.blk.innerHTML='Bloker użyty'; S.blk.classList.add('dis'); block(k,'Ania'); }; });
+}
+function endPick(){ S.picking=false; clearInterval(S.pickT); ['B','C','D'].forEach(k=>{ const p=S.pl[k]; p.plate.classList.remove('target'); p.plate.onclick=null; }); if(!S.pl.A.blkUsed) S.blk.innerHTML='<span class="lock"></span>Bloker'; }
+async function block(k,by){
+  k=k||'C'; by=by||'Dawid'; const p=S.pl[k]; if(p.blocked) return;
+  if(by==='Dawid'&&!S.pl.D.blkUsed){ S.pl.D.blkUsed=true; S.pl.D.tiles.innerHTML=tilesHTML(S.pl.D.mini,S.pl.D,'D'); }
+  const leader=S.leader===k;   // oferta zablokowanego prowadzącego zostaje w mocy: dymek i linia ceny bez zmian
+  p.blocked=true; p.plate.classList.add('blocked'); p.plate.innerHTML=plateHTML(k); p.tiles.innerHTML=tilesHTML(p.mini,p,k);
+  const lock=p.plate.querySelector('.nogo');
+  anim(lock,[{transform:'scale(0)'},{transform:'scale(1.3)',offset:.6},{transform:'scale(1)'}],{duration:250});
+  anim(p.plate,[{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'none'}],{duration:260},[{opacity:.4},{opacity:1}]);
+  p.fig.classList.add('grey'); anim(p.fig,[{filter:'grayscale(0)',opacity:1},{filter:'grayscale(1)',opacity:.5}],{duration:300},[{opacity:1},{opacity:.5}]);
+  const [bx,byy]=BADGE_AT[k], badge=el('badge','blokada: '+by,{left:bx+'px',top:byy+'px'});
+  anim(badge,[{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:200});
+  p.tiles.style.top=(byy+28)+'px';
+  SFX.block(); renewTimer(); refreshPrice(true);
+  if(leader) toast(`${P[k].name}: oferta zostaje w mocy`);
+}
+function countTo(span,from,to,ms){
+  if(RM()){ span.textContent=to; return; }
+  const t0=performance.now(), dur=ms*SL();
+  const step=t=>{ const f=Math.min(1,(t-t0)/dur); span.textContent=Math.round(from+(to-from)*f); if(f<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+async function win(){
+  const k=S.leader||'B', price=S.price;
+  setTimer(0,'#A39785');
+  const card=S.card, cr=card.getBoundingClientRect(), tr=S.pl[k].tiles.getBoundingClientRect(), sc=cr.width/208;
+  const dx=(tr.left+tr.width/2-(cr.left+cr.width/2))/sc, dy=(tr.top+13-(cr.top+cr.height/2))/sc;
+  await anim(card,[{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.12)`,opacity:.9}],{duration:450,easing:'cubic-bezier(.5,0,.3,1)'},[{opacity:1},{opacity:0}]);
+  card.style.visibility='hidden';
+  const p=S.pl[k]; let e=p.mini.find(m=>m[0]===0); if(e){ e[1]++; e[2]=1; } else { e=[0,1,1]; p.mini.push(e); } p.tiles.innerHTML=tilesHTML(p.mini,p,k);
+  const nt=p.tiles.children[1+p.mini.indexOf(e)];
+  anim(nt,[{transform:'scale(0)'},{transform:'scale(1.2)',offset:.6},{transform:'scale(1)'}],{duration:260});
+  p.plate.classList.add('won'); SFX.win();
+  anim(p.plate,[{boxShadow:'0 0 0 0 rgba(242,210,122,.9)'},{boxShadow:'0 0 0 10px rgba(242,210,122,0)'}],{duration:600},[{opacity:.6},{opacity:1}]);
+  countTo(p.plate.querySelector('.m'),p.money,p.money-price,500); p.money-=price;
+  const res=el('result',`<b>${P[k].name} wygrywa</b><div>Skarabeusz serca za ${price} zł</div><div>Egipt: bonus na koniec partii</div>`);
+  anim(res,[{opacity:0,transform:'scale(.92)'},{opacity:1,transform:'none'}],{duration:220});
+  Object.keys(S.bubbles).forEach(b=>fadeBubble(b,300));
+  await wait(450);
+  S.priceEl.textContent=`Sprzedane: Skarabeusz serca, ${price} zł`; S.btns.forEach(b=>b.classList.add('dis')); S.leader=null;
+}
+async function flipIn(){
+  if(S.card) S.card.remove();
+  if(S.back){ S.back.remove(); S.back=null; }
+  stage.querySelectorAll('.result').forEach(r=>r.remove());
+  S.card=makeCard(376,20,CAT[0],'Skarabeusz serca');
+  const inner=S.card.querySelector('.inner');
+  anim(inner,[{transform:'translateY(-24px) rotateY(90deg)',opacity:0},{transform:'none',opacity:1}],{duration:320});
+  setTimer(10); S.price=0; S.leader=null; S.priceEl.textContent='Brak ofert · przebij, żeby prowadzić';
+  S.btns.forEach((b,i)=>{ const d=[50,20,10][i]; b.textContent=`+${d} → ${d} zł`; b.classList.toggle('dis',S.pl.A.blocked); });
+  Object.keys(S.bubbles).forEach(b=>fadeBubble(b,200));
+}
+async function revealR2(){
+  Object.keys(S.bubbles).forEach(k=>{ S.bubbles[k].remove(); delete S.bubbles[k]; });
+  const vals={B:450,C:300,D:200};
+  // Twoja oferta (Ania) jest w linii ceny, bez dymka statusu – dymki Dawida i Ani nie nachodzą na siebie
+  for(const k of ['B','C','D']) setBubble(k,'złożona ✓','status',true);
+  S.priceEl.textContent='Twoja oferta: 450 zł · odsłonięcie…'; await wait(700);
+  await Promise.all(['B','C','D'].map(k=>anim(S.bubbles[k],[{transform:'none'},{transform:'rotateX(90deg)'}],{duration:150,easing:'ease-in'},[{opacity:1},{opacity:0}])));
+  for(const k of ['B','C','D']){ const b=S.bubbles[k]; b.className='bubble'+(vals[k]===450?' top':''); b.textContent=vals[k]+' zł'; bubblePos(b,k); }
+  setBubble('A','450 zł','top');
+  await Promise.all(['B','C','D'].map(k=>anim(S.bubbles[k],[{transform:'rotateX(90deg)'},{transform:'none'}],{duration:150,easing:'ease-out'})));
+  ['B','A'].forEach(k=>anim(S.bubbles[k],[{boxShadow:'0 0 0 3px #F2D27A'},{boxShadow:'0 0 0 9px rgba(242,210,122,.25)'},{boxShadow:'0 0 0 3px #F2D27A'}],{duration:600,iterations:2},[{opacity:.6},{opacity:1}]));
+  ['C','D'].forEach(k=>{ S.pl[k].fig.classList.add('grey'); });
+  S.price=450; S.leader='B'; S.dog=true; S.priceEl.textContent='Remis 450 zł · dogrywka'; S.blk.classList.add('dis'); S.blk.innerHTML='Bez blokad';
+  S.btns.forEach((b,i)=>{ const d=[50,20,10][i]; b.textContent=`+${d} → ${450+d} zł`; b.classList.remove('dis'); });
+}
+async function revealR3(){
+  stage.querySelectorAll('.result').forEach(r=>r.remove());
+  if(S.card) S.card.remove();
+  if(S.back) S.back.remove();
+  S.card=makeCard(256,20,CAT[2],'Topór Peruna');
+  const back=makeCard(496,20,CAT[4],'Kusanagi',true); S.back=back;
+  S.priceEl.textContent='Sprzedane: para za 320 zł'; await wait(600);
+  const inner=back.querySelector('.inner');
+  if(RM()){ inner.style.transform='none'; await anim(inner,[{opacity:0},{opacity:1}],{duration:150}); }
+  else await anim(inner,[{transform:'rotateY(180deg)'},{transform:'rotateY(0deg)'}],{duration:420,easing:'cubic-bezier(.3,.7,.3,1)'});
+  inner.style.transform='none';
+  toast('Zakryta karta: Kusanagi (Orient)');
+}
+async function roundMsg(){
+  const ov=el('overlay','<div class="panel"><h3>Koniec rundy 1</h3><div>Dopłata: +500 zł dla każdego gracza</div><div>Runda 2: pary kart, oferty w ciemno, 30 s</div><div>Remis najwyższych ofert = dogrywka</div><div class="warm">Start za <span id="cd">6</span> s</div></div>');
+  await anim(ov,[{opacity:0},{opacity:1}],{duration:200});
+  anim(ov.firstElementChild,[{transform:'translateY(30px)',opacity:0},{transform:'none',opacity:1}],{duration:300});
+  await wait(600); SFX.coin();
+  for(const k of ['B','C','D','A']){ const q=S.pl[k], pr=q.plate, x=parseFloat(pr.style.left)+95, y=parseFloat(pr.style.top)-4;
+    const f=el('float','+500 zł',{left:(x-28)+'px',top:y+'px',color:'#8FD694',zIndex:6});
+    anim(f,[{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-30px)'}],{duration:900,easing:'ease-out'},[{opacity:1},{opacity:0}]).then(()=>f.remove());
+    countTo(pr.querySelector('.m'),q.money,q.money+500,500); q.money+=500; }
+  for(let s=5;s>=0;s--){ await wait(1000); const c=$('#cd'); if(c) c.textContent=s; }
+  await anim(ov,[{opacity:1},{opacity:0}],{duration:200},[{opacity:1},{opacity:0}]); ov.remove();
+}
+// rzut kostką Unikatów: kilka szybkich ścianek, ląduje na 4, potem wynik; przy „Zmniejsz ruch” od razu 4
+const PIPS={1:[[50,50]],2:[[25,25],[75,75]],3:[[25,25],[50,50],[75,75]],4:[[25,25],[75,25],[25,75],[75,75]],5:[[25,25],[75,25],[50,50],[25,75],[75,75]],6:[[25,25],[75,25],[25,50],[75,50],[25,75],[75,75]]};
+const pipsHTML=n=>PIPS[n].map(([x,y])=>`<i style="left:${x}%;top:${y}%"></i>`).join('');
+async function rollDice(){
+  const ov=el('overlay',`<div class="panel"><h3>Rzut kostką Unikatów</h3><div class="die" id="die"></div><div class="dres" style="opacity:0">Wynik: 4 · jeden rzut dla wszystkich<br>Twoje Unikaty: 100 zł × 4 = +400 zł</div></div>`);
+  const d=ov.querySelector('#die');
+  if(!RM()){ for(let i=0;i<9;i++){ d.innerHTML=pipsHTML(1+Math.floor(Math.random()*6)); d.style.transform=`rotate(${(i%2?-1:1)*(18-i*2)}deg)`; buzz(5); SFX.dice(); await wait(70+i*12); } }
+  d.innerHTML=pipsHTML(4); d.style.transform='none';
+  await anim(d,[{transform:'scale(1.25)'},{transform:'scale(.95)',offset:.6},{transform:'none'}],{duration:280},[{opacity:.5},{opacity:1}]); buzz(20); SFX.coin();
+  await anim(ov.querySelector('.dres'),[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200});
+  await wait(1600);
+  await anim(ov,[{opacity:1},{opacity:0}],{duration:200},[{opacity:1},{opacity:0}]); ov.remove();
+}
+async function endGame(){
+  await rollDice();
+  const data=[['Ania (ty)','830 zł','1450 zł','+600 zł','2880 zł',1],['Dawid','1020 zł','850 zł','+650 zł','2520 zł'],['Bartek','400 zł','1000 zł','+550 zł','1950 zł'],['Celina','1140 zł','250 zł','+550 zł','1940 zł']];
+  const det=[['Ania (ty) · bonusy +600 zł','Na koniec: Egipt (2 karty) +200 zł · Unikaty (1 karta) 100 zł × rzut 4 = +400 zł','W grze (już w gotówce): jej Orient zabrał innym 50 zł, potem 100 zł; Orienty Celiny i Dawida zabrały jej po 50 zł'],['Dawid · bonusy +650 zł','Na koniec: Polinezja (1 karta) 50 zł × 5 kart = +250 zł · Unikaty (1 karta) 100 zł × rzut 4 = +400 zł','W grze: Inkowie +50 zł; jego Orient zabrał innym po 50 zł; Orienty Celiny i Ani −200 zł'],['Bartek · bonusy +550 zł','Na koniec: Egipt (2 karty) +200 zł · Polinezja (1 karta) 50 zł × 7 kart = +350 zł','W grze: Inkowie +50 i +100 zł; Orienty innych −250 zł'],['Celina · bonusy +550 zł','Na koniec: Polinezja (1 karta) 50 zł × 3 karty = +150 zł · Unikaty (1 karta) 100 zł × rzut 4 = +400 zł','W grze: jej Orient zabrał innym po 50 zł; Orienty Ani i Dawida −200 zł']];
+  const ov=el('overlay',`<div class="panel"><h3>Koniec partii · wygrywa Ania</h3><div class="rows" id="brows"><div class="row" style="font-weight:800"><span>Gracz</span><span>Gotówka</span><span>Wartość kart</span><span>Bonusy</span><span>Suma</span></div>${data.map(r=>`<div class="row${r[5]?' win':''}" style="opacity:0"><span>${r[0]}</span><span>${r[1]}</span><span>${r[2]}</span><span>${r[3]}</span><span>${r[4]}</span></div>`).join('')}</div><div class="bonus" id="bbox" hidden>${det.map(([a,b,c])=>`<div class="b"><b>${a}</b><br>${b}<small>${c}</small></div>`).join('')}</div><div class="warm">Mecz do 2 wygranych: Ania 1 · pozostali 0 · rzut kostką Unikatów: 4</div><div style="display:flex;gap:10px;margin-top:4px"><button class="pbtn main" id="bdet">Szczegóły bonusów</button><button class="pbtn" id="bclose">Zamknij</button></div></div>`);
+  ov.querySelector('#bdet').onclick=()=>{
+    const b=ov.querySelector('#bbox'), r=ov.querySelector('#brows'), open=b.hidden;
+    b.hidden=!open; r.hidden=open; ov.querySelector('#bdet').textContent=open?'Wróć do tabeli':'Szczegóły bonusów';
+    anim(open?b:r,[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:200});
+  };
+  ov.querySelector('#bclose').onclick=async()=>{ await anim(ov,[{opacity:1},{opacity:0}],{duration:200},[{opacity:1},{opacity:0}]); ov.remove(); };
+  await anim(ov,[{opacity:0},{opacity:1}],{duration:200});
+  const rows=[...ov.querySelectorAll('.row')].slice(1);
+  for(const r of rows){ anim(r,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:220}); await wait(140); }
+  const w=ov.querySelector('.row.win');
+  anim(w,[{boxShadow:'0 0 0 0 rgba(242,210,122,.9)'},{boxShadow:'0 0 0 12px rgba(242,210,122,0)'}],{duration:700,iterations:2},[{opacity:.6},{opacity:1}]);
+}
+// lobby: osobny widok przed partią; Ania klika „Gotowy”, potem dołączają pozostali, na końcu start
+async function ready(){
+  if(S.lobby) S.lobby.remove();
+  const ppl=[['Ania (ty)','A',480,false],['Bartek','B',610,true],['Celina','C',740,false],['Dawid','D',870,false]];
+  let h=`<div class="t">Przygotowanie · stół TUMI</div><div class="h">Obejrzyj karty wiedzy. Gra rusza, gdy wszyscy są gotowi.</div><div class="h" style="left:420px;top:112px;color:#F7EFDC;font-weight:800;font-size:18px">Scenariusz 1 · Biedna aukcja</div><div class="h" style="left:420px;top:138px">Na start każdy ma 1000 zł i gotowego Blokera.</div>`;
+  ppl.forEach(([n,k,cx,rd])=>{ const d=P[k];
+    h+=`<div class="fig${rd?'':' grey'}" data-k="${k}" style="left:${cx-72}px;top:150px;transform:scale(.7)"><div class="body" style="background:${d.col}"></div><div class="head" style="background:${d.skin}"></div></div><div class="nm" style="left:${cx-100}px;top:318px">${n}</div><div class="st${rd?' ok':''}" data-s="${k}" style="left:${cx-100}px;top:344px">${rd?'GOTOWE':'czeka'}</div>`; });
+  h+=`<div class="chips">${['Egipt','Inkowie','Słowianie','Polinezja','Orient','Unikaty'].map((n,i)=>`<button class="chip" data-le="${i}" aria-label="Efekt: ${n}">${glyph(i)}${n}</button>`).join('')}</div>`;
+  h+=`<div class="btn" id="gbtn" style="left:380px;top:486px;width:200px;height:44px">Gotowe</div><div class="h" id="undo" style="left:596px;top:498px;font-size:14px;font-weight:800;color:#CDBFA6;opacity:0">dotknij ponownie, aby cofnąć</div>`;
+  const L=el('lobby',h); S.lobby=L;
+  // ikona kategorii w lobby otwiera to samo okno efektu co przycisk „i” przy karcie
+  L.querySelectorAll('[data-le]').forEach(b=>b.onclick=()=>toggleDrawer('lefekt-'+b.dataset.le));
+  await anim(L,[{opacity:0},{opacity:1}],{duration:200});
+  toggleDrawer('wiedza-prep'); // karty wiedzy otwarte od razu – to cel przygotowania
+  // lobby czeka, aż sam klikniesz „Gotowy”; w tym czasie można otwierać efekty kategorii
+  const g=L.querySelector('#gbtn'); g.style.cursor='pointer';
+  const setReady=k=>{ const f=L.querySelector(`.fig[data-k="${k}"]`), s=L.querySelector(`[data-s="${k}"]`);
+    f.classList.remove('grey');
+    anim(f,[{transform:'scale(.7) translateY(0)'},{transform:'scale(.7) translateY(-14px)',offset:.45},{transform:'scale(.7) translateY(0)'}],{duration:280},[{opacity:.5},{opacity:1}]);
+    s.textContent='GOTOWE'; s.classList.add('ok');
+    anim(s,[{transform:'scale(.6)',opacity:0},{transform:'scale(1.15)',opacity:1,offset:.6},{transform:'none',opacity:1}],{duration:260}); };
+  const unReady=()=>{ L.querySelector('.fig[data-k="A"]').classList.add('grey'); const st=L.querySelector('[data-s="A"]'); st.textContent='czeka'; st.classList.remove('ok');
+    g.classList.remove('on'); g.textContent='Gotowe'; L.querySelector('#undo').style.opacity=0; SFX.lose(); };
+  for(;;){
+    await new Promise(r=>g.onclick=r);
+    await anim(g,[{transform:'scale(1)'},{transform:'scale(.95)'},{transform:'scale(1)'}],{duration:160},[{opacity:.6},{opacity:1}]);
+    g.classList.add('on'); g.textContent='Gotowe ✓'; buzz(15); SFX.mine(); setReady('A');
+    anim(L.querySelector('#undo'),[{opacity:0},{opacity:1}],{duration:200}).then(()=>{ L.querySelector('#undo').style.opacity=1; });
+    const undone=await new Promise(r=>{ g.onclick=()=>r(true); setTimeout(()=>r(false),2000*SL()); });
+    if(!undone) break; unReady();
+  }
+  g.onclick=null;
+  await wait(1000); setReady('C'); await wait(1000); setReady('D'); await wait(600);
+  const t=el('toast','Wszyscy gotowi · start za 3 s'); t.style.zIndex=7;
+  await anim(t,[{opacity:0,transform:'translate(-50%,12px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:180});
+  await wait(1600);
+  await closeDrawer();
+  await anim(L,[{opacity:1},{opacity:0}],{duration:250},[{opacity:1},{opacity:0}]); L.remove(); S.lobby=null; t.remove();
+}
+// ---------- stany w trakcie gry (pakiet 3) ----------
+// losowanie: złota obwódka krąży po plakietkach, zwalnia i staje na zwycięzcy
+async function spotlight(keys,winner){
+  const steps=RM()?1:keys.length*3+keys.indexOf(winner)+1;
+  for(let n=0;n<steps;n++){ keys.forEach(k=>S.pl[k].plate.classList.remove('spot')); const k=RM()?winner:keys[n%keys.length]; S.pl[k].plate.classList.add('spot'); buzz(5); SFX.draw(); await wait(60+n*n*4); }
+  anim(S.pl[winner].plate,[{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:300},[{opacity:.5},{opacity:1}]); buzz(25); SFX.win();
+}
+const clearSpot=()=>Object.values(S.pl).forEach(p=>p.plate.classList.remove('spot'));
+function showResult(html){ stage.querySelectorAll('.result').forEach(r=>r.remove()); const r=el('result',html); anim(r,[{opacity:0,transform:'scale(.92)'},{opacity:1,transform:'none'}],{duration:220}); return r; }
+// karta bez ofert wychodzi z gry (jak w zasadach): karta blednie i odpływa, bez losowania
+async function noBids(){
+  stage.querySelectorAll('.result').forEach(r=>r.remove()); clearSpot();
+  if(S.card) S.card.remove(); S.card=makeCard(376,20,CAT[3],'Muszla Pū'); stage.querySelector('.title').textContent='Runda 1 · 8/8';
+  Object.keys(S.bubbles).forEach(b=>fadeBubble(b,200)); S.leader=null; setTimer(0,'#A39785');
+  S.priceEl.textContent='Brak ofert · karta wychodzi z gry'; S.btns.forEach(b=>b.classList.add('dis')); SFX.lose();
+  if(S.card){ await anim(S.card,[{opacity:1,transform:'none',filter:'grayscale(0)'},{opacity:0,transform:'translateY(-24px) scale(.9)',filter:'grayscale(1)'}],{duration:400},[{opacity:1},{opacity:0}]); S.card.style.visibility='hidden'; }
+  showResult('<b>Brak ofert</b><div>Nikt nie licytował</div><div>Muszla Pū wychodzi z gry</div>');
+  await wait(2200);
+}
+async function tieDraw(){
+  stage.querySelectorAll('.result').forEach(r=>r.remove()); clearSpot(); setTimer(0,'#A39785');
+  S.priceEl.textContent='Dogrywka bez przebicia · losowanie…'; S.btns.forEach(b=>b.classList.add('dis'));
+  await spotlight(['B','A'],'B');
+  showResult('<b>Losowanie: Bartek</b><div>Remis 450 zł, nikt nie przebił</div><div>Bartek płaci 450 zł za parę</div>');
+  await wait(2200); clearSpot();
+}
+function lowCash(){
+  Object.keys(S.bubbles).forEach(k=>{ S.bubbles[k].remove(); delete S.bubbles[k]; });
+  S.price=680; S.leader='D'; setBubble('D','680 zł','top'); refreshPrice(); renewTimer();
+  toast('Przebicia ponad saldo są wyłączone');
+}
+function gain(k,amount,color){
+  (amount>0?SFX.coin:SFX.lose)();
+  const q=S.pl[k], pr=q.plate, x=parseFloat(pr.style.left)+95, y=parseFloat(pr.style.top)-4;
+  const f=el('float',(amount>0?'+':'−')+Math.abs(amount)+' zł',{left:(x-24)+'px',top:y+'px',color});
+  anim(f,[{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-30px)'}],{duration:900,easing:'ease-out'},[{opacity:1},{opacity:0}]).then(()=>f.remove());
+  countTo(pr.querySelector('.m'),q.money,q.money+amount,400); q.money+=amount;
+}
+function addTile(k,cat){
+  const p=S.pl[k]; p.mini.push([cat,1,1]); p.tiles.innerHTML=tilesHTML(p.mini,p,k);
+  anim(p.tiles.lastElementChild,[{transform:'scale(0)'},{transform:'scale(1.2)',offset:.6},{transform:'scale(1)'}],{duration:260});
+}
+// Inkowie: złoto od razu po wygraniu karty
+async function inkiEffect(){
+  showResult('<b>Bartek wygrywa</b><div>Złote tumi za 250 zł</div><div>Inkowie (2. karta): +100 zł od razu</div>');
+  addTile('B',1); gain('B',-250,'#FF9A8A'); await wait(700); gain('B',100,'#8FD694'); refreshPrice(true);
+}
+// Słowianie: użyty Bloker znowu gotowy
+async function slavEffect(){
+  const b=S.blk; b.classList.add('dis'); b.textContent='Bloker użyty'; S.pl.A.blkUsed=true; S.pl.A.tiles.innerHTML=tilesHTML(S.pl.A.mini,S.pl.A,'A'); await wait(700);
+  showResult('<b>Ania wygrywa parę</b><div>Topór Peruna + Kusanagi za 320 zł</div><div>Słowianie: Twój Bloker znowu gotowy</div>');
+  addTile('A',2); gain('A',-320,'#FF9A8A'); await wait(500);
+  await anim(b,[{transform:'rotateY(0deg)'},{transform:'rotateY(90deg)'}],{duration:150,easing:'ease-in'},[{opacity:1},{opacity:.3}]);
+  b.classList.remove('dis'); b.innerHTML='<span class="lock"></span>Bloker'; S.pl.A.blkUsed=false; S.pl.A.tiles.innerHTML=tilesHTML(S.pl.A.mini,S.pl.A,'A');
+  await anim(b,[{transform:'rotateY(90deg)',boxShadow:'0 0 0 0 rgba(242,210,122,.9)'},{transform:'none',boxShadow:'0 0 0 10px rgba(242,210,122,0)'}],{duration:350},[{opacity:.3},{opacity:1}]); buzz(20);
+  refreshPrice(true);
+}
+// własne połączenie: pasek u góry, przyciski wyłączone, po powrocie potwierdzenie
+async function netLoss(){
+  const n=el('net','<span class="spin"></span>Brak połączenia · łączę ponownie…'); S.btns.forEach(b=>b.classList.add('dis'));
+  anim(n,[{opacity:0,transform:'translate(-50%,-10px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:200});
+  await wait(2600);
+  n.innerHTML='Połączono · jesteś na swoim miejscu'; n.classList.add('ok'); buzz(15); SFX.mine();
+  refreshPrice(true); await wait(1500);
+  await anim(n,[{opacity:1},{opacity:0}],{duration:250},[{opacity:1},{opacity:0}]); n.remove();
+}
+const DEMOS=[
+  ['Przebicie','220 ms',demoBid],
+  ['Ktoś Cię uprzedził','bufor 1 s, przyciski przygaszone',rejected],
+  ['Odnowienie czasu','450 ms',renewTimer],
+  ['Ostatnie 3 sekundy','puls co 1 s',last3],
+  ['Blokada (Dawid → Celina)','260 ms',()=>block('C')],
+  ['Blokada prowadzącego (Dawid → Bartek)','oferta zostaje, 260 ms',()=>{ if(S.leader!=='B'){ Object.keys(S.bubbles).forEach(k=>{ S.bubbles[k].remove(); delete S.bubbles[k]; }); S.price=450; S.leader='B'; setBubble('B','450 zł','top',true); refreshPrice(true); } block('B'); }],
+  ['Wynik licytacji','450 ms + 900 ms',win],
+  ['Nowa karta na stole','320 ms',flipIn],
+  ['Odsłonięcie ofert w ciemno','2 × 150 ms',revealR2],
+  ['Odkrycie zakrytej karty','420 ms',revealR3],
+  ['Komunikat przed rundą','6 s, dopłata +500 zł',roundMsg],
+  ['Koniec partii','wiersze co 140 ms',endGame],
+  ['Gotowość w lobby','widok lobby, 280 ms',ready],
+  ['Karta bez ofert','wychodzi z gry, 400 ms',noBids],
+  ['Dogrywka · losowanie','obwódka krąży, ~1 s',tieDraw],
+  ['Za mało gotówki','+50 wyłączone',lowCash],
+  ['Efekt Inków','+50 zł do salda',inkiEffect],
+  ['Efekt Słowian','Bloker znowu gotowy',slavEffect],
+  ['Brak połączenia','pasek, ok. 4 s',netLoss],
+  ['Panel Wiedza','260 ms',()=>toggleDrawer('wiedza')]
+];
+const box=$('#demos');
+DEMOS.forEach(([n,t,f])=>{ const b=document.createElement('button'); b.className='demo'; b.innerHTML=`${n}<span>${t}</span>`; b.onclick=()=>f(); box.appendChild(b); });
+$('#reset').onclick=build;
+document.addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('input,textarea')||e.metaKey||e.ctrlKey||e.altKey) return;
+  const k=e.key.toLowerCase();
+  if(k==='1') playerRaise(10); else if(k==='2') playerRaise(20); else if(k==='5') playerRaise(50);
+  else if(k==='w') toggleDrawer('wiedza'); else if(k==='b') pickTarget(); else if(k==='escape'){ if(S.picking){ endPick(); refreshPrice(true); } else closeDrawer(); } else return;
+  e.preventDefault(); });
+build(); fit();
+</script>
+</body>
+</html>

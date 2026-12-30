@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licytator – UX/UI v2: Ciepły stół (iteracja 7)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#6f6c68;font-family:'Nunito Sans',system-ui,sans-serif;padding:24px;color:#f4f4f4}
+h1{font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:28px;margin:0 0 6px;color:#fff}
+h2{font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:22px;margin:30px 0 6px;color:#fff}
+.lede{margin:0 0 18px;max-width:100ch;font-size:15px}
+.fr{margin:0 0 22px}
+.fr p{margin:0 0 6px;font-size:14px}
+.fr p b{font-size:15px}
+svg{display:block;width:960px;height:540px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+svg.phone{width:844px;height:390px;border-radius:18px}
+svg.portrait{width:390px;height:844px;border-radius:24px}
+.portraits{display:flex;flex-wrap:wrap;gap:22px}
+.portraits .fr{width:390px}
+#report{background:#fff;color:#1B1B1B;border-radius:12px;padding:16px 20px;margin:0 0 18px;font-size:14px;max-width:920px}
+#report li{margin:3px 0}
+.ok{color:#1d6b3a;font-weight:800}.bad{color:#a32020;font-weight:800}
+</style>
+</head>
+<body>
+<h1>Licytator – UX/UI v2 · Ciepły stół · iteracja 7</h1>
+<p class="lede"><b>Nowe w iteracji 5:</b> osobny przycisk „Wiedza” (panel z Twoimi wartościami kart, otwierany w trakcie licytacji bez zasłaniania ceny, czasu i przycisków), przycisk „i” przy karcie (efekt kategorii z Twoim wyliczeniem) i lista kart innego gracza po dotknięciu jego kafelków. Ekrany z panelami są zaraz po wyborze celu Blokera (poziom) i w sekcji pionu.</p>
+<p class="lede">Poprawki po niezależnym badaniu UX/UI: bezpieczne obszary telefonu, stała linia ceny („450 zł · prowadzi Bartek”) i przyciski pokazujące cenę po przebiciu, +50 w innym kolorze i dalej od kciuka, „−10” w ofercie w ciemno, złoty cel Blokera i kłódka przy zablokowanym, większe kafelki kart, pasek czasu przy przyciskach na telefonie, ekran „Ty jesteś zablokowany”, spójne dane, postęp partii w tytule, cofnięcie gotowości. Karty bez zmian (wiedza o wartości i efekt kategorii przy karcie – razem z kartami).</p>
+<p class="lede"><b>Nowe w iteracji 6 (29.12.2026):</b> zasady – blokada prowadzącego nie unieważnia jego oferty (wygrywa, jeśli nikt nie przebije), czas przy wyborze celu Blokera biegnie, pokazywanie kart wiedzy wyłączone, wspólnik wspólnej karty jawny; runda 2 z jednym przyciskiem „Złóż ofertę”, potwierdzeniem i stanem „oferta złożona”; ta sama kolejność przebić wszędzie (+50 najdalej od kciuka); spójne dane partii (salda, karty, bonusy); nowe ekrany: odkrycie zakrytej karty w R3, tabela wartości 30 kart, ankieta, koniec partii u gracza; „Gra i ustawienia” jako ten sam panel co Wiedza; brak połączenia bez okna; na telefonie w poziomie Bloker w prawej kolumnie nad ceną.</p>
+<div id="report"></div>
+<div id="app"></div>
+
+<script>
+// paleta A (test kolorów kategorii zaliczony): kontrast ≥3:1 na karcie, rozróżnialne przy daltonizmie, zawsze z kształtem
+const CAT={Egipt:'#A86B00',Inkowie:'#2E7D32',Slowianie:'#1F5FA0',Polinezja:'#C0392B',Orient:'#A3305F',Unikaty:'#5B2C9E'};
+const CATN=[['Egipt','Egipt',CAT.Egipt],['Inkowie','Inkowie',CAT.Inkowie],['Slowianie','Słowianie',CAT.Slowianie],['Polinezja','Polinezja',CAT.Polinezja],['Orient','Orient',CAT.Orient],['Unikaty','Unikaty',CAT.Unikaty]];
+const SHAPE=['circle','square','triangle','diamond','star','hex'];
+const TH={bg:'#4A3B2E',panel:'#F4EBD9',text:'#F7EFDC',panelText:'#1B1B1B',muted:'#E4D7BF',dim:'#CDBFA6',gold:'#F2D27A',acc:'#E0A030',btnTxt:'#1B1B1B',chipBg:'#FBF6EA',chipInk:'#1B1B1B',ink:'#1B1A1F',red:'#FF6B6B',plateOut:'#CDBFA6',plateOutTxt:'#3A2F24',warmTxt:'#6B4A12',minus:'#FF9A8A'};
+const SEC=Object.assign({},TH,{acc:TH.panel,btnTxt:TH.panelText});
+const BIG=Object.assign({},TH,{acc:'#2E2419',btnTxt:'#F2D27A',ink:'#F2D27A',sw:3}); // +50: ciemny ze złotym napisem – inny niż +10/+20 i niż stan wybrany
+const DIS=Object.assign({},TH,{acc:'#B8AA94',btnTxt:'#3A2F24'});
+const REG=[];
+function T(x,y,t,o){
+  const a=o.anchor||'start', w=o.w||700;
+  if(!o.noReg) REG.push({label:t,fg:o.fg,bg:o.bg,size:o.size,w,op:o.op||1,body:!!o.body});
+  return `<text x="${x}" y="${y}" text-anchor="${a}" font-family="${o.font||'Nunito Sans'}" font-weight="${w}" font-size="${o.size}" fill="${o.fg}">${t}</text>`;
+}
+// przycisk; l2 = druga linia (np. cena po przebiciu)
+const BLKTH=Object.assign({},TH,{acc:'#C62828',btnTxt:'#FFFFFF',ink:TH.ink,sw:3}); // Bloker gotowy: pełna czerwień, biała kłódka (blokada gracza to tylko obwódka)
+function BTN(x,y,w,h,label,th,l2){
+  th=th||TH; const blk=label==='Bloker'&&th!==DIS; if(blk) th=BLKTH;
+  REG.push({label:'przycisk: '+label,fg:th.btnTxt,bg:th.acc,size:17,w:800,op:1,target:Math.min(w,h)});
+  let s=`<rect data-btn="1" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${th.acc}" stroke="${th.ink}" stroke-width="${th.sw||3}"/>`;
+  if(l2) s+=T(x+w/2,y+24,label,{fg:th.btnTxt,bg:th.acc,size:17,w:800,anchor:'middle'})+T(x+w/2,y+46,l2,{fg:th.btnTxt,bg:th.acc,size:14,w:700,anchor:'middle'});
+  else s+=T(x+w/2+(blk?8:0),y+h/2+6,label,{fg:th.btnTxt,bg:th.acc,size:17,w:800,anchor:'middle'});
+  if(blk) s+=LOCK(x+14,y+h/2-7,'#FFFFFF');
+  return s;
+}
+function GLYPH(i,cx,cy,r){
+  const col=CATN[i][2], pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  switch(SHAPE[i]){
+    case 'circle': return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"/>`;
+    case 'square': return `<rect x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" fill="${col}"/>`;
+    case 'triangle': return `<polygon points="${pts([[cx,cy-r-1],[cx+r+1,cy+r],[cx-r-1,cy+r]])}" fill="${col}"/>`;
+    case 'diamond': return `<polygon points="${pts([[cx,cy-r-1],[cx+r+1,cy],[cx,cy+r+1],[cx-r-1,cy]])}" fill="${col}"/>`;
+    case 'star': { const p=[]; for(let k=0;k<10;k++){ const a=-Math.PI/2+k*Math.PI/5, rr=k%2?r*0.5:r+1.5; p.push([cx+rr*Math.cos(a),cy+rr*Math.sin(a)]); } return `<polygon points="${pts(p)}" fill="${col}"/>`; }
+    default: { const p=[]; for(let k=0;k<6;k++){ const a=-Math.PI/2+k*Math.PI/3; p.push([cx+(r+1)*Math.cos(a),cy+(r+1)*Math.sin(a)]); } return `<polygon points="${pts(p)}" fill="${col}"/>`; }
+  }
+}
+function CHIP(x,y,i,count){
+  const [,name]=CATN[i];
+  return `<g transform="translate(${x},${y})"><rect width="142" height="32" rx="6" fill="${TH.chipBg}" stroke="${TH.ink}" stroke-width="2"/><rect x="0" y="0" width="7" height="32" rx="3" fill="${CATN[i][2]}"/>${GLYPH(i,20,16,7)}
+    ${T(36,21,name+(count===''?'':' '+count),{fg:TH.chipInk,bg:TH.chipBg,size:14,w:800})}</g>`;
+}
+function fig(x,y,s,i,grey){
+  const SK=['#F2C9A0','#D9A072','#8D5A3B','#F5DCC0'],HR=['#3B2A1E','#1B1A1F','#C9832E','#6B3E2E'],CO=['#1F6FA8','#B02A3A','#4F7A2E','#6B4BA8'];
+  return `<g data-fig="1" transform="translate(${x},${y}) scale(${s})" ${grey?'opacity="0.5" filter="url(#gry)"':''}>
+    <path d="M-72 0 Q-72 -64 0 -66 Q72 -64 72 0 Z" fill="${CO[i]}" stroke="#1B1A1F" stroke-width="4"/>
+    <path d="M-20 -66 L0 -40 L20 -66" fill="#F4F3EF" stroke="#1B1A1F" stroke-width="3"/>
+    <rect x="-12" y="-80" width="24" height="18" fill="${SK[i]}" stroke="#1B1A1F" stroke-width="3"/>
+    <circle cx="0" cy="-106" r="30" fill="${SK[i]}" stroke="#1B1A1F" stroke-width="4"/>
+    <path d="M-31 -108 Q-30 -142 0 -138 Q31 -142 31 -108 Q18 -122 0 -120 Q-18 -122 -31 -108 Z" fill="${HR[i]}" stroke="#1B1A1F" stroke-width="3"/>
+    <circle cx="-11" cy="-106" r="3.5" fill="#1B1A1F"/><circle cx="11" cy="-106" r="3.5" fill="#1B1A1F"/>
+  </g>`;
+}
+// szablon karty bez ilustracji: ciemny ton kategorii (60%), jasne pola (30%), kolor kategorii (10%: pasek i symbol)
+// mała skala (< 0,36): wariant kompaktowy – sam pasek z symbolem i duża nazwa, żeby na telefonie miała ≥ 14 px
+const TRIO={'#A86B00':['#30261A','#F2E9D9'],'#2E7D32':['#1E2922','#E0ECE0'],'#1F5FA0':['#1C2432','#DDE7F1'],'#C0392B':['#341F21','#F6E1DF'],'#A3305F':['#2F1D29','#F1E0E7'],'#5B2C9E':['#251D32','#E6DFF0']};
+function wrapName(name,max){ const w=name.split(' '), out=['']; w.forEach(x=>{ const l=out[out.length-1]; if(l&&(l+' '+x).length>max) out.push(x); else out[out.length-1]=l?l+' '+x:x; }); return out; }
+function card(x,y,s,color,name){
+  const ci=Object.values(CAT).indexOf(color), [dark,light]=TRIO[color]||['#2E2419','#F4F3EF'], compact=s<0.45;
+  const fs=Math.min(70,Math.max(34,15/s)), lines=wrapName(name,compact?11:16), lh=fs*1.3;
+  REG.push({label:'karta: '+name,fg:'#1B1B1B',bg:light,size:+(fs*s).toFixed(1),w:900,op:1});
+  let g=`<rect width="378" height="528" rx="18" fill="${dark}" stroke="#F2D27A" stroke-width="8"/>`;
+  g+=`<rect x="18" y="18" width="342" height="60" rx="8" fill="${color}"/><circle cx="54" cy="48" r="22" fill="${light}"/>${GLYPH(ci,54,48,13)}`;
+  if(compact){
+    const top=96, hgt=414; g+=`<rect x="18" y="${top}" width="342" height="${hgt}" rx="8" fill="${light}"/>`;
+    const y0=top+hgt/2-(lines.length-1)*lh/2+fs*0.35;
+    lines.forEach((l,i)=>{ g+=`<text x="189" y="${(y0+i*lh).toFixed(0)}" text-anchor="middle" font-family="Fraunces" font-weight="900" font-size="${fs.toFixed(0)}" fill="#1B1B1B">${l}</text>`; });
+  } else {
+    const nh=Math.max(90,lines.length*lh+26);
+    g+=`<rect x="18" y="88" width="342" height="${nh}" rx="8" fill="${light}"/>`;
+    lines.forEach((l,i)=>{ g+=`<text x="189" y="${(88+nh/2-(lines.length-1)*lh/2+fs*0.35+i*lh).toFixed(0)}" text-anchor="middle" font-family="Fraunces" font-weight="900" font-size="${fs.toFixed(0)}" fill="#1B1B1B">${l}</text>`; });
+    const ay=98+nh, ah=410-ay; // pole ilustracji: na razie wzór z symbolem kategorii
+    g+=`<rect x="18" y="${ay}" width="342" height="${ah}" rx="8" fill="${dark}" stroke="${color}" stroke-width="3"/><g opacity="0.55">${GLYPH(ci,189,ay+ah/2,Math.min(60,ah/2-16))}</g>`;
+    const fe=Math.max(26,14/s);
+    REG.push({label:'karta: efekt '+CATN[ci][1],fg:'#1B1B1B',bg:light,size:+(fe*s).toFixed(1),w:800,op:1});
+    g+=`<rect x="18" y="420" width="342" height="90" rx="8" fill="${light}"/><text x="189" y="${(420+(90-2.3*fe)/2+fe*0.95).toFixed(0)}" text-anchor="middle" font-family="Nunito Sans" font-weight="800" font-size="${fe.toFixed(0)}" fill="#1B1B1B">${CATN[ci][1]}</text><text x="189" y="${(420+(90-2.3*fe)/2+fe*2.2).toFixed(0)}" text-anchor="middle" font-family="Nunito Sans" font-weight="800" font-size="${fe.toFixed(0)}" fill="#1B1B1B">${CAT_DESC[ci]}</text>`;
+  }
+  return `<g data-card="1" filter="url(#sh)" transform="translate(${x},${y}) scale(${s})">${g}</g>`;
+}
+function cardBack(x,y,s){
+  return `<g data-card="1" filter="url(#sh)" transform="translate(${x},${y}) scale(${s})">
+    <rect width="378" height="528" rx="18" fill="#2E2419" stroke="#F2D27A" stroke-width="10"/>
+    <rect x="30" y="30" width="318" height="468" rx="10" fill="none" stroke="#F2D27A" stroke-width="4" stroke-dasharray="14 10"/>
+    <text x="189" y="310" text-anchor="middle" font-family="Fraunces" font-weight="900" font-size="150" fill="#F2D27A">?</text>
+  </g>`;
+}
+function defs(){return `<defs><filter id="gry"><feColorMatrix type="saturate" values="0"/></filter><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity="0.45"/></filter><radialGradient id="vg" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="0.3"/></radialGradient></defs>`;}
+// data-safe: obszar, w którym musi leżeć cała treść (margines kadru albo bezpieczny obszar telefonu)
+function frameGen(W,H,cls,safe,inner){
+  return `<svg ${cls?`class="${cls}"`:''} data-safe="${safe}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${defs()}<rect width="${W}" height="${H}" fill="${TH.bg}"/>${inner}<rect width="${W}" height="${H}" fill="url(#vg)"/></svg>`;
+}
+const frame=inner=>frameGen(960,540,'','8 8 952 532',inner);
+const framePhone=inner=>frameGen(844,390,'phone','47 8 797 369',inner);      // wycięcie z boków, pasek systemowy u dołu
+const framePortrait=inner=>frameGen(390,844,'portrait','8 59 382 810',inner); // pasek stanu u góry, pasek home u dołu
+function TIMER(cx,cy,r,label,ring){
+  return `<g transform="translate(${cx},${cy})"><circle r="${r}" fill="${TH.panel}" stroke="${TH.gold}" stroke-width="4"/><circle r="${r}" fill="none" stroke="${ring||TH.acc}" stroke-width="10" stroke-dasharray="${(r*4).toFixed(0)} 400" transform="rotate(-90)"/>${T(0,r/4+3,label,{fg:TH.panelText,bg:TH.panel,size:r>35?24:r<30?14:20,w:800,anchor:'middle'})}</g>`;
+}
+function NOGO(x,y){ return `<circle cx="${x+6}" cy="${y+8}" r="6" fill="none" stroke="${TH.ink}" stroke-width="2.2"/><path d="M${x+1.8} ${y+12.2} L${x+10.2} ${y+3.8}" stroke="${TH.ink}" stroke-width="2.2"/>`; }
+function LOCK(x,y,c){ c=c||TH.ink; return `<path d="M${x+2} ${y+6} v-2 a3 3 0 0 1 6 0 v2" fill="none" stroke="${c}" stroke-width="2"/><rect x="${x}" y="${y+6}" width="10" height="8" rx="1" fill="${c}"/>`; }
+// plakietka: '' | 'red' (zablokowany: czerwona obwódka i znak ⊘ – kłódka oznacza tylko Blokera) | 'target' (cel Blokera: złota przerywana) | 'out' | 'won' (wygrał kartę)
+function plateStyle(kind){
+  const out=kind==='red'||kind==='out';
+  return {fill:out?TH.plateOut:kind==='won'?TH.gold:TH.panel, txt:out?TH.plateOutTxt:TH.panelText,
+    stroke:kind==='red'?`stroke="${TH.red}" stroke-width="3"`:kind==='target'?`stroke="${TH.gold}" stroke-width="3" stroke-dasharray="8 5"`:`stroke="${TH.ink}" stroke-width="2"`};
+}
+function TAG(cx,y,label,kind,w){
+  w=w||190; const p=plateStyle(kind), lock=kind==='red';
+  return `<rect ${kind==='target'?'data-target="1"':''} x="${cx-w/2}" y="${y}" width="${w}" height="30" rx="15" fill="${p.fill}" ${p.stroke}/>`+(lock?NOGO(cx-w/2+11,y+7):'')+T(cx+(lock?8:0),y+21,label,{fg:p.txt,bg:p.fill,size:16,w:800,anchor:'middle'});
+}
+function TAG2(cx,y,name,money,kind,w){
+  w=w||116; const p=plateStyle(kind), lock=kind==='red';
+  return `<rect ${kind==='target'?'data-target="1"':''} x="${cx-w/2}" y="${y}" width="${w}" height="48" rx="12" fill="${p.fill}" ${p.stroke}/>`+(lock?NOGO(cx-w/2+8,y+6):'')+
+    T(cx+(lock?6:0),y+20,name,{fg:p.txt,bg:p.fill,size:16,w:800,anchor:'middle'})+T(cx,y+41,money,{fg:p.txt,bg:p.fill,size:14,w:700,anchor:'middle'});
+}
+function BADGE(cx,y,label,w){
+  return `<rect x="${cx-w/2}" y="${y}" width="${w}" height="22" rx="11" fill="${TH.ink}"/>`+T(cx,y+16,label,{fg:TH.text,bg:TH.ink,size:14,w:800,anchor:'middle'});
+}
+// dymek: 'top' (najwyższa oferta), '' (oferta), 'fade' (poprzednia, zanika), 'status' (ciemny); ogonek: w dół, 'left' albo 'right'
+function BUB(cx,y,label,kind,tail){
+  const w=Math.max(84,label.length*9+28), h=32, x=cx-w/2;
+  const dark=kind==='status', fill=dark?TH.ink:TH.chipBg, txt=dark?TH.text:TH.chipInk;
+  const tl=tail==='left'?`<polygon points="${x},${y+10} ${x-10},${y+22} ${x},${y+22}" fill="${TH.ink}"/>`:tail==='right'?`<polygon points="${x+w},${y+10} ${x+w+10},${y+22} ${x+w},${y+22}" fill="${TH.ink}"/>`:`<polygon points="${cx-8},${y+h} ${cx+8},${y+h} ${cx},${y+h+10}" fill="${TH.ink}"/>`;
+  const ring=kind==='top'?`<rect x="${x-3}" y="${y-3}" width="${w+6}" height="${h+6}" rx="14" fill="none" stroke="${TH.gold}" stroke-width="3"/>`:'';
+  return `<g ${kind==='fade'?'opacity="0.5"':''}>${ring}${tl}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${fill}" stroke="${TH.ink}" stroke-width="2"/>`+
+    T(cx,y+22,label,{fg:txt,bg:fill,size:16,w:800,anchor:'middle',noReg:kind==='fade'})+`</g>`;
+}
+// zebrane karty: kafelek 26 px z symbolem kategorii (kolor + kształt), liczba od 2 kart; zawija się, gdy brak miejsca; trzeci element = karta właśnie wygrana
+// kafelek 'B' = Bloker gracza (pełna czerwień z białą kłódką = gotowy; przygaszony = gotowy, ale gracz jest teraz zablokowany; szary, przekreślony = użyty; złota obwódka = właśnie odnowiony)
+// kafelek 'W' = wspólnik: ten gracz zna Twoją wspólną kartę wiedzy
+const BLK_DEF={D:'used'};
+function marks(k,items,o){ let st=((o&&o.blk)||BLK_DEF)[k]||'ready'; if(st==='ready'&&o&&o.tag&&o.tag[k]==='red') st='dim'; const out=[['B',st]]; if(!(o&&o.noPartner)&&k==='B') out.push(['W']); return out.concat(items); }
+function MINI(cx,y,items,maxW){
+  maxW=maxW||190;
+  if(!items.length) return T(cx,y+18,'brak kart',{fg:TH.dim,bg:TH.bg,size:14,w:700,anchor:'middle'});
+  const W=it=>typeof it[1]==='number'&&it[1]>1?42:26, gap=4, rows=[[]]; let rw=0;
+  items.forEach(it=>{ const w=W(it), row=rows[rows.length-1]; if(row.length&&rw+gap+w>maxW){ rows.push([it]); rw=w; } else { rw+=(row.length?gap:0)+w; row.push(it); } });
+  let s='';
+  rows.forEach((row,ri)=>{
+    const total=row.reduce((a,it)=>a+W(it),0)+gap*(row.length-1);
+    let x=cx-total/2; const yy=y+ri*30;
+    row.forEach(it=>{
+      const [ci,cnt,nowa]=it, w=W(it);
+      if(ci==='B'){ const used=cnt==='used', fresh=cnt==='new';
+        s+=`<g${cnt==='dim'?' opacity="0.45"':''}><rect x="${x}" y="${yy}" width="26" height="26" rx="6" fill="${used?'#B8AA94':'#C62828'}" stroke="${fresh?TH.gold:TH.ink}" stroke-width="${fresh?3:2}"/>${LOCK(x+8,yy+5,used?TH.ink:'#FFFFFF')}${used?`<path d="M${x+5} ${yy+21} L${x+21} ${yy+5}" stroke="${TH.ink}" stroke-width="2.5"/>`:''}</g>`; x+=w+gap; return; }
+      if(ci==='W'){ s+=`<g><rect x="${x}" y="${yy}" width="26" height="26" rx="6" fill="${TH.chipBg}" stroke="${TH.ink}" stroke-width="2" stroke-dasharray="4 3"/>${T(x+13,yy+19,'W',{fg:TH.chipInk,bg:TH.chipBg,size:14,w:800,anchor:'middle'})}</g>`; x+=w+gap; return; }
+      s+=`<g><rect x="${x}" y="${yy}" width="${w}" height="26" rx="6" fill="${TH.chipBg}" stroke="${nowa?TH.gold:TH.ink}" stroke-width="${nowa?3:2}"/>${GLYPH(ci,x+13,yy+13,7)}${cnt>1?T(x+32,yy+19,String(cnt),{fg:TH.chipInk,bg:TH.chipBg,size:14,w:800,anchor:'middle'}):''}</g>`;
+      x+=w+gap;
+    });
+  });
+  return s;
+}
+// dane partii: runda 1 przed kartą 7 z 8 (sprzedano 6 kart), runda 2 po rundzie 1 (8 kart), runda 3 po rundzie 2 (16 kart)
+const M1={B:[[0,1],[2,1]],C:[[4,1]],D:[[1,1]],A:[[0,1],[5,1]]};
+const M2={B:[[0,2],[2,1]],C:[[4,1]],D:[[1,1]],A:[[0,1],[5,1]]};
+const M3={B:[[0,2],[1,1],[2,2]],C:[[3,1],[4,1],[5,1]],D:[[1,1],[3,1],[4,1]],A:[[0,2],[4,1],[5,1]]};
+// salda: runda 1 przed kartą 7 – Ania 700, Bartek 600, Celina 640, Dawid 870; po rundzie 1 Bartek kupił kartę 7 za 450, karta 8 bez ofert; +500 zł
+const R2M={A:'1200 zł',B:'650 zł',C:'1140 zł',D:'1370 zł'}, R3M={A:'1150 zł',B:'650 zł',C:'1240 zł',D:'1420 zł'};
+// przebieg (scenariusz 1): R1 – Ania: Oko Horusa 100, Diament Hope 150; Bartek: Posąg Anubisa 200, Kwiat paproci 150; Dawid: Kipu 130 (+50 Inkowie); Celina: Lampa dżina 360 (Orient: inni −50);
+//   karta 7 Skarabeusz serca – Bartek 450; karta 8 Muszla Pū bez ofert. R2 – para 1 Złota lama + Róg Światowida: remis 450 (Bartek, Ania), losowanie Bartek (+50 Inkowie);
+//   para 2 Złota maska + Maska Nō: Ania 500 (Orient −50); para 3 Terakotowy wojownik + Podwójne kanu: Dawid 400 (Orient −50); para 4 Haczyk Hei Matau + Złoty Stołek: Celina 300; Ania użyła Blokera.
+//   R3 – para 1 Topór Peruna + Kusanagi: Ania 320 (Słowianie: Bloker odnowiony; Orient 2. karta: inni −100); para 2 Jajo Fabergé + Idol ze Zbrucza: Dawid 300; para 3 Złote tumi + Płaszcz ʻahu ʻula: Bartek 250 (+100 Inkowie);
+//   para 4 Excalibur + Kryształowa czaszka bez ofert. Odłożone: Hak i bicz, Złoty Pręt, Intihuatana, Bursztyn, Posąg Moai, Waza Ming. Kostka: 4.
+const R3B={D:'used',A:'used',C:'used'}, R2P2M={A:'1200 zł',B:'250 zł',C:'1140 zł',D:'1370 zł'}, FINM={A:'830 zł',B:'400 zł',C:'1140 zł',D:'1020 zł'}, R1START={A:'1000 zł',B:'1000 zł',C:'1000 zł',D:'1000 zł'};
+const MFIN={A:[[0,2],[2,1],[4,2],[5,1]],B:[[0,2],[1,2],[2,2],[3,1]],C:[[3,1],[4,1],[5,1]],D:[[1,1],[2,1],[3,1],[4,1],[5,1]]};
+
+// ---------- poziom 16:9 (960×540) ----------
+const PRESS=Object.assign({},TH,{acc:'#9A6414',btnTxt:'#FFFFFF'}); // przycisk otwartego panelu
+function header(title,timer,ring,open){
+  return T(36,50,title,{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900})+GEAR(36,66,open==='info')+BTN(88,66,82,44,'Wiedza',open==='wiedza'?PRESS:SEC)+TIMER(880,56,40,timer,ring)+
+    `<ellipse cx="480" cy="330" rx="260" ry="120" fill="${TH.panel}"/>`;
+}
+const PL={
+  B:{x:140,y:290,s:1,i:0,name:'Bartek · 600 zł',tagY:318,miniY:356,bub:[140,118],top:1},
+  C:{x:810,y:230,s:1,i:1,name:'Celina · 640 zł',tagY:258,miniY:296,bub:[780,50],top:1},
+  D:{x:270,y:460,s:0.85,i:2,name:'Dawid · 870 zł',tagY:468,miniY:504,bub:[395,332,'left']},
+  A:{x:600,y:460,s:1,i:3,name:'Ania (ty) · 700 zł',tagY:468,miniY:504,bub:[500,326,'right']}
+};
+function players(o){
+  o=Object.assign({grey:{},tag:{},badge:{},bub:{},mini:M1},o||{});
+  let s='';
+  for(const k of ['B','C','D','A']){
+    if(o.only&&!o.only.includes(k)) continue;
+    const p=PL[k];
+    s+=fig(p.x,p.y,p.s,p.i,o.grey[k]);
+    s+=TAG(p.x,p.tagY,o.money&&o.money[k]?p.name.split(' · ')[0]+' · '+o.money[k]:p.name,o.tag[k]||'');
+    if(o.badge[k]){ s+=BADGE(p.x,p.tagY+34,o.badge[k][0],o.badge[k][1]); if(p.top) s+=MINI(p.x,p.tagY+62,marks(k,o.mini[k],o)); }
+    else s+=MINI(p.x,p.miniY,marks(k,o.mini[k],o),k==='B'?150:190);
+    if(o.bub[k]){ const [lab,kind]=o.bub[k]; s+=BUB(p.bub[0],p.bub[1],lab,kind,p.bub[2]); }
+  }
+  return s;
+}
+// strefa akcji: stała linia ceny + przyciski z ceną po przebiciu; +50 inny i najdalej od kciuka (u góry), +10 najbliżej
+function raiseZone(price,base,disabled){
+  let s=T(840,372,price,{fg:TH.text,bg:TH.bg,size:16,w:800,anchor:'middle'});
+  [[50,380],[20,432],[10,484]].forEach(([d,y])=>{ s+=BTN(750,y,180,44,`+${d} → ${base+d} zł`,disabled?DIS:d===50?BIG:TH); });
+  return s;
+}
+const blockerBtn=()=>BTN(20,484,140,44,'Bloker',SEC);
+
+// ---------- wejście do gry i lobby (pakiet 1) ----------
+// pole tekstowe: etykieta nad polem, wartość albo podpowiedź
+function INPUT(x,y,w,label,val,ph,lbg,err){
+  REG.push({label:'pole: '+label,fg:TH.chipInk,bg:TH.chipBg,size:18,w:800,op:1,target:48});
+  return T(x,y-10,label,{fg:TH.muted,bg:lbg||TH.bg,size:14,w:800})+`<rect data-btn="1" x="${x}" y="${y}" width="${w}" height="48" rx="10" fill="${TH.chipBg}" stroke="${err?TH.red:TH.ink}" stroke-width="${err?3:2}"/>`+
+    T(x+14,y+31,val||ph,{fg:val?TH.chipInk:'#6B5E4C',bg:TH.chipBg,size:18,w:val?800:700});
+}
+// pole wyboru: obszar dotyku 44×44, kwadrat 24 px, etykieta obok
+function CHECK(x,y,label,on){
+  REG.push({label:'pole wyboru: '+label,fg:TH.text,bg:TH.bg,size:16,w:800,op:1,target:44});
+  return `<rect data-btn="1" x="${x}" y="${y}" width="44" height="44" rx="8" fill="${TH.bg}"/><rect x="${x+10}" y="${y+10}" width="24" height="24" rx="5" fill="${TH.chipBg}" stroke="${TH.ink}" stroke-width="2"/>`+
+    (on?`<path d="M${x+15} ${y+22} l5 5 l10 -11" fill="none" stroke="${TH.ink}" stroke-width="3" stroke-linecap="round"/>`:'')+T(x+50,y+28,label,{fg:TH.text,bg:TH.bg,size:16,w:800});
+}
+// miejsce przy stole w lobby: gracz, bot (z „Usuń bota” dla gospodarza) albo wolne („+ Dodaj bota”)
+const SEATBG='#3F3226';
+function SEAT(x,y,w,h,o,sc){
+  const cx=x+w/2; sc=sc||{fig:96,s:0.55,name:124,role:146,btn:156};
+  if(o.empty) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="none" stroke="#8A7A63" stroke-width="2" stroke-dasharray="8 6"/>`+
+    T(cx,y+sc.name-40,'Wolne miejsce',{fg:TH.dim,bg:TH.bg,size:16,w:800,anchor:'middle'})+(o.add?BTN(cx-80,y+sc.name-20,160,44,'+ Dodaj bota',SEC):'');
+  let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${SEATBG}" stroke="#8A7A63" stroke-width="2"/>`;
+  s+=fig(cx,y+sc.fig,sc.s,o.fi,false)+T(cx,y+sc.name,o.name,{fg:TH.text,bg:SEATBG,size:17,w:800,anchor:'middle'});
+  if(o.remove) s+=BTN(cx-65,y+sc.btn,130,44,'Usuń bota',SEC);
+  else s+=T(cx,y+sc.role,o.role,{fg:o.gold?TH.gold:TH.muted,bg:SEATBG,size:14,w:800,anchor:'middle'});
+  return s;
+}
+const SCEN_BTNS=[['1 · Biedna',150],['2 · Klasyczna',170],['3 · Bogata',150],['Losowy',120]];
+function start(){
+  let s=T(36,96,'Licytator',{fg:TH.text,bg:TH.bg,size:48,font:'Fraunces',w:900})+T(36,128,'Aukcja kolekcji dla 4 graczy',{fg:TH.muted,bg:TH.bg,size:18,body:true});
+  s+=INPUT(36,196,360,'Twój pseudonim','Ania')+BTN(36,262,360,52,'Utwórz stół');
+  s+=T(36,354,'albo dołącz do stołu',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=INPUT(36,394,200,'Kod stołu (4 litery)','','np. TUMI')+BTN(244,394,152,48,'Dołącz',SEC);
+  s+=T(36,478,'Masz link od znajomego? Otwórz go, a kod wpisze się sam.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  s+=card(560,70,0.5,CAT.Orient,'Waza Ming')+card(720,120,0.5,CAT.Egipt,'Skarabeusz serca')+BTN(804,26,120,44,'Ustawienia',SEC);
+  return frame(s);
+}
+function lobbyTop(sub){
+  return T(36,50,'Lobby · stół TUMI',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900})+BTN(616,26,120,44,'Jak grać',SEC)+BTN(744,26,180,44,'Kopiuj link',SEC)+
+    T(36,82,sub,{fg:TH.muted,bg:TH.bg,size:16,body:true});
+}
+function hostLobby(){
+  let s=lobbyTop('Jesteś gospodarzem: wybierz scenariusz, dosadź boty i rozpocznij.');
+  [{name:'Ania (ty)',role:'gospodarz',gold:1,fi:3},{name:'Bartek',role:'gracz',fi:0},{name:'Bot 1',fi:1,remove:1},{empty:1,add:1}].forEach((o,i)=>{ s+=SEAT(36+i*228,100,204,204,o); });
+  s+=T(36,334,'Scenariusz',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  let x=36; SCEN_BTNS.forEach(([l,w],i)=>{ s+=BTN(x,344,w,44,l,i===0?PRESS:SEC); x+=w+8; });
+  s+=T(36,414,'Biedna aukcja: karty warte mniej niż gotówka graczy.',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=CHECK(36,430,'Stół testowy (skróty dla gospodarza)',false);
+  s+=T(924,458,'Brakuje 1 gracza: dodaj bota albo poczekaj',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'end'})+BTN(724,470,200,52,'Rozpocznij partię',DIS);
+  return frame(s);
+}
+function guestLobby(){
+  let s=lobbyTop('Jesteś przy stole. Partię rozpoczyna gospodarz.');
+  [{name:'Ania',role:'gospodarz',gold:1,fi:3},{name:'Bartek (ty)',role:'gracz',fi:0},{name:'Bot 1',role:'bot',fi:1},{name:'Bot 2',role:'bot',fi:2}].forEach((o,i)=>{ s+=SEAT(36+i*228,100,204,204,o); });
+  s+=T(36,334,'Scenariusz (wybiera gospodarz)',{fg:TH.muted,bg:TH.bg,size:14,w:800})+T(36,364,'1 · Biedna aukcja',{fg:TH.text,bg:TH.bg,size:18,w:800});
+  s+=T(36,392,'Karty warte mniej niż gotówka graczy.',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=T(924,458,'Czekamy, aż Ania rozpocznie partię…',{fg:TH.gold,bg:TH.bg,size:18,w:800,anchor:'end'})+BTN(36,470,160,48,'Opuść stół',SEC);
+  return frame(s);
+}
+// „Jak grać”: skrót zasad w lobby i w przygotowaniu; ikony otwierają okno efektu kategorii
+const HOWTO=[['Cel',['Zdobądź najwyższą sumę: gotówka','+ wartość kart + bonusy.']],
+  ['Przebieg',['Runda 1: 8 kart, licytacja jawna.','Runda 2: 4 pary, oferty w ciemno.','Runda 3: 4 pary, jedna zakryta.','Przed rundą 2 i 3: +500 zł.']],
+  ['Licytacja',['Przebijaj o 10, 20 lub 50 zł.','Każde przebicie daje 10 s,','kartę bierze ostatnia oferta.']],
+  ['Wiedza',['Znasz wartości kart swojej','kategorii i jednej wspólnej.','Reszta to blef i wyczucie.']],
+  ['Bloker',['Raz na partię wykluczasz gracza z licytacji.','Jawna: jego oferta zostaje; runda 2:','oferta się nie liczy. Słowianie odnawiają.']]];
+function HOWBLOCK(x,y,items){
+  let s='';
+  items.forEach(([h,ls])=>{ s+=T(x,y,h,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}); y+=24; ls.forEach(l=>{ s+=T(x,y,l,{fg:TH.panelText,bg:TH.panel,size:16,body:true}); y+=22; }); y+=12; });
+  return {s,y};
+}
+const LOBBY_UNDER=()=>[150,378,606,834].map((x,i)=>fig(x,196,0.55,[3,0,1,2][i],false)).join('');
+function howTo(){
+  let s=`<g data-under="1">${LOBBY_UNDER()}</g><rect width="960" height="540" fill="${TH.ink}" opacity="0.7"/>`;
+  s+=`<rect x="120" y="40" width="720" height="384" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(150,88,'Jak grać',{fg:TH.panelText,bg:TH.panel,size:24,font:'Fraunces',w:900})+CLOSEX(784,56);
+  s+=HOWBLOCK(150,128,HOWTO.slice(0,3)).s;
+  const r=HOWBLOCK(500,128,HOWTO.slice(3));
+  s+=r.s+T(500,r.y,'Efekty kategorii',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  for(let i=0;i<6;i++) s+=ICONTAB(500+i*52,r.y+12,i,false);
+  return frame(s);
+}
+function lobby(){ return frame(lobbyInner()); }
+// lobby: dotknięcie kategorii otwiera to samo okno efektu co „i” przy karcie (na środku, lobby przyciemnione)
+function lobbyEfekt(){
+  // pod przyciemnieniem tylko postacie (napisy lobby byłyby pod oknem)
+  const under=[150,370,590,810].map((x,i)=>fig(x,300,0.9,[3,0,1,2][i],i>1)).join('');
+  return frame(`<g data-under="1">${under}</g><rect width="960" height="540" fill="${TH.ink}" opacity="0.7"/><g transform="translate(292,0)">`+
+    DRAWER('Efekt: Egipt',{head:[0,'Bonus na koniec partii','na razie nie masz kart'],rows:EFEKT_ROWS.map(r=>[r[0],r[1],r[2]]),foot:['Bonus liczy się po rundzie 3.']})+'</g>');
+}
+function lobbyInner(){
+  const names=[['Ania (ty)',true,'GOTOWE',3],['Bartek',true,'GOTOWE',0],['Celina',false,'czeka',1],['Dawid',false,'czeka',2]];
+  let s=T(36,50,'Przygotowanie · stół TUMI',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900})+BTN(572,34,100,44,'Wiedza',PRESS)+BTN(680,34,120,44,'Jak grać',SEC);
+  s+=T(36,82,'Obejrzyj karty wiedzy. Gra rusza, gdy wszyscy są gotowi.',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=TIMER(880,56,40,'42 s');
+  s+=T(420,136,'Scenariusz 1 · Biedna aukcja',{fg:TH.text,bg:TH.bg,size:18,w:800})+T(420,162,'Na start każdy ma 1000 zł i gotowego Blokera.',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  [480,610,740,870].forEach((x,i)=>{
+    const [n,ready,st,fi]=names[i];
+    s+=fig(x,330,0.7,fi,!ready);
+    s+=T(x,358,n,{fg:ready?TH.text:TH.dim,bg:TH.bg,size:17,w:800,anchor:'middle'});
+    s+=T(x,380,st,{fg:ready?TH.gold:TH.dim,bg:TH.bg,size:14,w:800,anchor:'middle'});
+  });
+  s+=DRAWER('Twoja wiedza',{tabs:'moja',rows:WIEDZA_ROWS.map(r=>[r[0],r[1],r[2]]),foot:['Wspólną (Inkowie) zna też Bartek.']});
+  s+=T(420,416,'Kategorie (dotknij: efekt)',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  CATN.forEach((c,i)=>{ s+=CHIP(36+i*150,444,i,''); });
+  s+=BTN(380,486,200,44,'Gotowe ✓',Object.assign({},TH,{acc:'#9A6414',btnTxt:'#FFFFFF'}));
+  s+=T(596,514,'dotknij ponownie, aby cofnąć',{fg:TH.dim,bg:TH.bg,size:14,w:800});
+  return s;
+}
+function r1(){
+  return frame(header('Runda 1 · 7/8','7 s')+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+BTN(592,20,44,44,'i',SEC)+
+    players({grey:{C:1},tag:{C:'red'},badge:{C:['blokada: Dawid',196]},bub:{B:['450 zł','top'],D:['440 zł','fade']}})+
+    raiseZone('450 zł · prowadzi Bartek',450)+blockerBtn());
+}
+// blokada prowadzącego (zasada 29.12.2026): Bartek już nie przebija, ale jego 450 zł zostaje; bez przebicia wygrywa; timer odnowiony do 10 s
+function r1BlockLeader(){
+  return frame(header('Runda 1 · 7/8','10 s')+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+BTN(592,20,44,44,'i',SEC)+
+    players({grey:{B:1},tag:{B:'red'},badge:{B:['blokada: Dawid',196]},bub:{B:['450 zł','top']}})+
+    T(930,346,'Bartek: oferta zostaje w mocy',{fg:TH.gold,bg:TH.bg,size:14,w:800,anchor:'end'})+
+    raiseZone('450 zł · prowadzi Bartek',450)+blockerBtn());
+}
+// pierwsza oferta na nowej karcie: cena 0, przyciski pokazują pierwszą kwotę
+function r1First(){
+  return frame(header('Runda 1 · 1/8','10 s')+card(376,20,0.55,CAT.Egipt,'Oko Horusa')+BTN(592,20,44,44,'i',SEC)+
+    players({money:R1START,blk:{},mini:{A:[],B:[],C:[],D:[]}})+raiseZone('Brak ofert · zacznij',0)+blockerBtn());
+}
+// „Ktoś Cię uprzedził”: przez 1 s po zmianie ceny dotknięcie liczy się jako przebicie starej ceny i jest odrzucane
+function r1Blocked(){
+  return frame(header('Runda 1 · 7/8','6 s')+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+BTN(592,20,44,44,'i',SEC)+
+    players({grey:{A:1},tag:{A:'red'},badge:{A:['blokada: Dawid',196]},bub:{B:['450 zł','top']}})+
+    T(20,430,'Blokada na Tobie: Dawid.',{fg:TH.text,bg:TH.bg,size:14,w:800})+T(20,450,'Nie licytujesz tej karty.',{fg:TH.muted,bg:TH.bg,size:14,w:800})+
+    raiseZone('450 zł · prowadzi Bartek',450,true)+BTN(20,484,140,44,'Zablokowano',DIS));
+}
+function r1Rejected(){
+  return frame(header('Runda 1 · 7/8','10 s')+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+BTN(592,20,44,44,'i',SEC)+
+    players({bub:{D:['460 zł','top'],B:['450 zł','fade']}})+
+    T(840,346,'Ktoś Cię uprzedził',{fg:TH.gold,bg:TH.bg,size:16,w:800,anchor:'middle'})+T(840,372,'460 zł · prowadzi Dawid',{fg:TH.text,bg:TH.bg,size:16,w:800,anchor:'middle'})+
+    BTN(750,380,180,44,'+50 → 510 zł',DIS)+BTN(750,432,180,44,'+20 → 480 zł',DIS)+BTN(750,484,180,44,'+10 → 470 zł',DIS)+blockerBtn());
+}
+// inny gracz offline: nie licytuje, gra nie czeka; plakietka szara ze znacznikiem
+function r1PeerOff(){
+  return frame(header('Runda 1 · 7/8','7 s')+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+BTN(592,20,44,44,'i',SEC)+
+    players({grey:{C:1},tag:{C:'out'},badge:{C:['offline · wróci na miejsce',220]},bub:{B:['450 zł','top']}})+raiseZone('450 zł · prowadzi Bartek',450)+blockerBtn());
+}
+function r1BlokerTaken(){
+  return frame(header('Runda 1 · 7/8','5 s')+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+
+    players({grey:{C:1},tag:{C:'red',B:'target',D:'target'},badge:{C:['blokada: Dawid',196]},bub:{B:['450 zł','top']}})+
+    raiseZone('450 zł · prowadzi Bartek',450,true)+
+    T(20,404,'Ten gracz jest już',{fg:TH.gold,bg:TH.bg,size:14,w:800})+T(20,422,'zablokowany.',{fg:TH.gold,bg:TH.bg,size:14,w:800})+
+    T(20,444,'Wybierz innego,',{fg:TH.muted,bg:TH.bg,size:14,w:800})+T(20,462,'Bloker niezużyty.',{fg:TH.muted,bg:TH.bg,size:14,w:800})+BTN(20,484,140,44,'Anuluj',SEC));
+}
+function r1Bloker(){
+  return frame(header('Runda 1 · 7/8','6 s')+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+
+    players({grey:{C:1},tag:{C:'red',B:'target',D:'target'},badge:{C:['blokada: Dawid',196]},bub:{B:['450 zł','top']}})+
+    raiseZone('450 zł · prowadzi Bartek',450,true)+
+    T(20,446,'Wybierz gracza',{fg:TH.gold,bg:TH.bg,size:16,w:800})+T(20,468,'do blokady',{fg:TH.gold,bg:TH.bg,size:16,w:800})+BTN(20,484,140,44,'Anuluj',SEC));
+}
+// panel z lewej (x 16–360): nie zasłania karty, ceny, czasu ani przycisków; licytacja trwa dalej
+// zakładka-ikona 44×44 z symbolem kategorii; wybrana: mocniejsza ramka, jaśniejsze tło i kreska pod spodem
+function ICONTAB(x,y,i,on){
+  const fill=on?TH.chipBg:TH.panel;
+  REG.push({label:'zakładka: '+CATN[i][1],fg:TH.panelText,bg:fill,size:17,w:800,op:1,target:44});
+  return `<rect data-btn="1" x="${x}" y="${y}" width="44" height="44" rx="10" fill="${fill}" stroke="${on?TH.ink:'#8A7A63'}" stroke-width="${on?3:2}"/>`+GLYPH(i,x+22,y+22,10)+(on?`<rect x="${x+10}" y="${y+48}" width="24" height="4" rx="2" fill="#9A6414"/>`:'');
+}
+// etykieta w wierszu (na stole, u Bartka, kategoria); xr = prawa krawędź
+function KTAG(xr,y,label,hl){
+  const w=Math.round(label.length*7.6+18), x=xr-w, fill=hl?TH.ink:'#E8DCC4', fg=hl?TH.text:TH.panelText;
+  return `<rect x="${x}" y="${y-16}" width="${w}" height="22" rx="11" fill="${fill}"/>`+T(x+w/2,y,label,{fg,bg:fill,size:14,w:800,anchor:'middle'});
+}
+// przycisk zamknięcia: wyraźny krzyżyk rysowany liniami (znak „×” w foncie jest za mały)
+function CLOSEX(x,y){
+  REG.push({label:'przycisk: Zamknij',fg:TH.panelText,bg:TH.panel,size:17,w:800,op:1,target:44});
+  return `<rect data-btn="1" x="${x}" y="${y}" width="44" height="44" rx="10" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/><path d="M${x+15} ${y+15} L${x+29} ${y+29} M${x+29} ${y+15} L${x+15} ${y+29}" stroke="${TH.ink}" stroke-width="3" stroke-linecap="round"/>`;
+}
+// powrót z efektu kategorii do panelu „Gra i ustawienia”: strzałka w lewo
+function BACKX(x,y){
+  REG.push({label:'przycisk: Wróć',fg:TH.panelText,bg:TH.panel,size:17,w:800,op:1,target:44});
+  return `<rect data-btn="1" x="${x}" y="${y}" width="44" height="44" rx="10" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/><path d="M${x+21} ${y+14} L${x+13} ${y+22} L${x+21} ${y+30} M${x+13} ${y+22} L${x+31} ${y+22}" fill="none" stroke="${TH.ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+// koło zębate: otwiera panel „Gra i ustawienia” (wciśnięte = PRESS, koło białe)
+function GEAR(x,y,on){
+  const th=on?PRESS:SEC, c=on?'#FFFFFF':TH.ink;
+  REG.push({label:'przycisk: Gra i ustawienia',fg:th.btnTxt,bg:th.acc,size:17,w:800,op:1,target:44});
+  let t=''; for(let i=0;i<8;i++) t+=`<rect x="-2.5" y="-12" width="5" height="6" rx="1" fill="${c}" transform="rotate(${i*45})"/>`;
+  return `<rect data-btn="1" x="${x}" y="${y}" width="44" height="44" rx="10" fill="${th.acc}" stroke="${th.ink}" stroke-width="3"/><g transform="translate(${x+22},${y+22})">${t}<circle r="7.5" fill="${c}"/><circle r="3" fill="${th.acc}"/></g>`;
+}
+const WLAB={moja:['Specjalność · Egipt','znasz ją tylko Ty'],wsp:['Wspólna · Inkowie','zna ją też Bartek (W)']};
+// panel z lewej: tytuł i „×” w rogu, zakładki-ikony (Wiedza) albo podtytuł, wiersze nazwa · etykieta · kwota; wysokość według treści
+function DRAWER(title,o){
+  const rows=o.rows, foot=o.foot||[], tab=o.tabs;
+  // cats: rząd 6 ikon efektów kategorii pod stopką (Gra i ustawienia); howto: przycisk „Jak grać”; back: strzałka powrotu do Info
+  const r0=(tab||o.head)?262:212, last=r0+(rows.length-1)*30, fy=last+32, bottom=o.cats?fy+(o.sets?158:98):(foot.length?fy+(foot.length-1)*22:last)+20;
+  let s=`<rect x="16" y="118" width="344" height="${bottom-118}" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=(o.back?BACKX(36,124):'')+T(o.back?92:36,152,title,{fg:TH.panelText,bg:TH.panel,size:22,font:'Fraunces',w:900})+(o.howto?BTN(196,124,100,44,'Jak grać',SEC):'')+CLOSEX(304,124);
+  if(tab){ const on=tab==='moja';
+    s+=ICONTAB(36,176,0,on)+ICONTAB(88,176,1,!on);
+    s+=T(146,195,WLAB[tab][0],{fg:TH.panelText,bg:TH.panel,size:16,w:800})+T(146,215,WLAB[tab][1],{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+    s+=`<rect x="28" y="234" width="320" height="2" fill="#D8CBB3"/>`;
+  } else if(o.head){ const [ic,l1,l2]=o.head, lx=ic===null?36:92;
+    if(ic!==null) s+=`<rect x="36" y="176" width="44" height="44" rx="10" fill="${TH.chipBg}" stroke="#D8CBB3" stroke-width="2"/>`+GLYPH(ic,58,198,10);
+    s+=T(lx,195,l1,{fg:TH.panelText,bg:TH.panel,size:16,w:800})+T(lx,215,l2,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+    s+=`<rect x="28" y="234" width="320" height="2" fill="#D8CBB3"/>`;
+  } else s+=T(36,184,o.sub,{fg:TH.panelText,bg:TH.panel,size:14,w:800});
+  rows.forEach(([a,tag,b,hl],i)=>{ const y=r0+i*30, bg=hl?TH.gold:TH.panel, g=typeof tag==='number';
+    if(hl) s+=`<rect x="26" y="${y-20}" width="324" height="28" rx="6" fill="${TH.gold}"/>`;
+    s+=(g?GLYPH(tag,44,y-5,6):'')+T(g?58:36,y,a,{fg:TH.panelText,bg,size:16,w:hl?800:700,body:true})+(tag&&!g?KTAG(274,y,tag,hl):'')+T(344,y,b,{fg:TH.panelText,bg,size:16,w:800,anchor:'end',body:true}); });
+  foot.forEach((f,i)=>{ s+=T(36,fy+i*22,f,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}); });
+  if(o.cats){ s+=T(36,fy+30,'Efekty kategorii',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}); for(let i=0;i<6;i++) s+=ICONTAB(36+i*52,fy+38,i,false); }
+  // ustawienia w panelu „Gra i ustawienia”: działają od razu
+  if(o.sets) s+=`<rect x="28" y="${fy+96}" width="320" height="2" fill="#D8CBB3"/>`+PCHECK(36,fy+104,'Dźwięk',true)+PCHECK(176,fy+104,'Wibracje',true);
+  return s;
+}
+const WIEDZA_ROWS=[['Skarabeusz serca','','150 zł',1],['Złota maska faraona','','400 zł'],['Posąg Anubisa','','100 zł'],['Hak i bicz faraona','','50 zł'],['Oko Horusa','','100 zł']];
+// wspólna karta wiedzy Ani i Bartka: Inkowie, scenariusz 1 (Kipu wygrał Dawid)
+const WSP_ROWS=[['Złoty Pręt Manco Capaca','','400 zł'],['Kipu','','150 zł'],['Złote tumi','','100 zł'],['Złota lama','','50 zł'],['Intihuatana','','100 zł']];
+const EFEKT_ROWS=[['1 karta','','0 zł'],['2 karty','','200 zł',1],['3 karty','','400 zł'],['4 karty','','800 zł'],['5 kart','','1600 zł']];
+// karty gracza: drugi element = indeks kategorii (symbol przy nazwie)
+const KARTY_B_ROWS=[['Posąg Anubisa',0,'200 zł'],['Kwiat paproci',2,'150 zł']];
+const EFEKT_FOOT=['Ta karta da Ci +200 zł na koniec partii.'];
+const EFEKT_HEAD=[0,'Bonus na koniec partii','masz 1 kartę Egiptu'], KARTY_B_HEAD=[null,'Saldo 600 zł','Bloker gotowy'], KARTY_FOOT=['Kwota to cena zakupu.','Wspólna wiedza z Tobą: Inkowie.'];
+const r1Base=(open,iOpen)=>header('Runda 1 · 7/8','6 s','',open)+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+BTN(592,20,44,44,'i',iOpen?PRESS:SEC)+
+  players({only:['C','A'],grey:{C:1},tag:{C:'red'},badge:{C:['blokada: Dawid',196]}})+raiseZone('450 zł · prowadzi Bartek',450)+blockerBtn();
+function r1Wiedza(){
+  return frame(r1Base('wiedza')+DRAWER('Twoja wiedza',{tabs:'moja',rows:WIEDZA_ROWS}));
+}
+function r1WiedzaWsp(){
+  return frame(r1Base('wiedza')+DRAWER('Twoja wiedza',{tabs:'wsp',rows:WSP_ROWS}));
+}
+function r1Efekt(){
+  return frame(r1Base('',1)+DRAWER('Efekt: Egipt',{head:EFEKT_HEAD,rows:EFEKT_ROWS,foot:EFEKT_FOOT}));
+}
+function r1Karty(){
+  return frame(r1Base('')+DRAWER('Karty gracza: Bartek',{head:KARTY_B_HEAD,rows:KARTY_B_ROWS,foot:KARTY_FOOT}));
+}
+function blindZone(st){
+  let s='';
+  if(st==='sent'){
+    s+=T(830,372,'Twoja oferta złożona',{fg:TH.text,bg:TH.bg,size:16,w:800,anchor:'middle'});
+    s+=`<rect x="730" y="380" width="200" height="44" rx="10" fill="${TH.chipBg}" stroke="${TH.gold}" stroke-width="3"/>`+T(830,409,'450 zł ✓',{fg:TH.chipInk,bg:TH.chipBg,size:20,w:800,anchor:'middle'});
+    s+=T(830,452,'Czekamy na: Celina',{fg:TH.muted,bg:TH.bg,size:16,body:true,anchor:'middle'});
+    s+=T(830,476,'Ujawnienie, gdy złożą wszyscy',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'})+T(830,496,'(max 30 s).',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'});
+    return s;
+  }
+  const c=st==='confirm', D=th=>c?DIS:th;
+  s+=T(830,372,c?'Oferta jest ostateczna':'W ciemno · max 1200 zł',{fg:c?TH.gold:TH.text,bg:TH.bg,size:16,w:800,anchor:'middle'});
+  s+=`<rect x="730" y="380" width="82" height="44" rx="10" fill="${TH.chipBg}" stroke="${c?TH.gold:TH.ink}" stroke-width="3"/>`+T(771,409,'450 zł',{fg:TH.chipInk,bg:TH.chipBg,size:20,w:800,anchor:'middle'});
+  s+=BTN(820,380,51,44,'−50',D(SEC))+BTN(879,380,51,44,'−10',D(SEC));
+  s+=BTN(730,432,61,44,'+50',D(BIG))+BTN(799,432,61,44,'+20',D(TH))+BTN(868,432,62,44,'+10',D(TH));
+  s+=c?BTN(730,484,82,44,'Wróć',SEC)+BTN(820,484,110,44,'Tak, złóż'):BTN(730,484,200,44,'Złóż ofertę');
+  return s;
+}
+function r2(st){
+  const bub={B:['złożona ✓','status'],D:['złożona ✓','status']};
+  return frame(header('Runda 2 · 1/4',st==='sent'?'18 s':'24 s')+card(256,20,0.55,CAT.Inkowie,'Złota lama')+card(496,20,0.55,CAT.Slowianie,'Róg Światowida')+
+    players({money:R2M,bub,mini:M2})+
+    T(780,72,'myśli…',{fg:TH.dim,bg:TH.bg,size:14,w:800,anchor:'middle'})+blindZone(st)+blockerBtn());
+}
+function r2Reveal(){
+  return frame(header('Runda 2 · 2/4','0 s','#A39785')+card(256,20,0.55,CAT.Egipt,'Złota maska faraona')+card(496,20,0.55,CAT.Orient,'Maska teatru Nō')+
+    players({money:R2P2M,tag:{A:'won'},bub:{A:['500 zł','top'],B:['200 zł',''],C:['300 zł',''],D:['450 zł','']},mini:Object.assign({},M2,{B:[[0,2],[1,1],[2,2]]})})+
+    T(840,350,'Najwyższa oferta wygrywa parę',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'})+T(840,372,'Ania wygrywa · płaci raz 500 zł',{fg:TH.text,bg:TH.bg,size:16,w:800,anchor:'middle'}));
+}
+// wybór celu Blokera w rundzie 2: czas bez zmian, pole oferty wyłączone do wyboru
+function r2Bloker(){
+  return frame(header('Runda 2 · 4/4','22 s')+card(256,20,0.55,CAT.Polinezja,'Haczyk Hei Matau')+card(496,20,0.55,CAT.Unikaty,'Złoty Stołek Aszanti')+
+    players({money:{A:'650 zł',B:'150 zł',C:'1040 zł',D:'920 zł'},blk:{D:'used',C:'used'},tag:{B:'target',C:'target',D:'target'},bub:{C:['złożona ✓','status']},mini:{A:[[0,2],[4,1],[5,1]],B:[[0,2],[1,1],[2,2]],C:[[4,1]],D:[[1,1],[3,1],[4,1]]}})+
+    T(830,372,'Wybierz gracza do blokady',{fg:TH.gold,bg:TH.bg,size:16,w:800,anchor:'middle'})+T(830,398,'czas biegnie bez zmian',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'})+
+    T(830,420,'oferta zablokowanego się nie liczy',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'})+BTN(730,484,200,44,'Złóż ofertę',DIS)+BTN(20,484,140,44,'Anuluj',SEC));
+}
+function r2DogOut(){
+  return frame(header('Runda 2 · 1/4','10 s')+card(256,20,0.55,CAT.Inkowie,'Złota lama')+card(496,20,0.55,CAT.Slowianie,'Róg Światowida')+
+    players({money:R2M,grey:{A:1,C:1},badge:{A:['poza dogrywką',150],C:['poza dogrywką',150]},bub:{B:['450 zł','top'],D:['450 zł','top'],C:['300 zł','']},mini:M2})+
+    raiseZone('Dogrywka: Bartek i Dawid',450,true)+BTN(20,484,140,44,'Bez blokad',DIS));
+}
+function r2Dog(){
+  return frame(header('Runda 2 · 1/4','10 s')+card(256,20,0.55,CAT.Inkowie,'Złota lama')+card(496,20,0.55,CAT.Slowianie,'Róg Światowida')+
+    players({money:R2M,grey:{C:1,D:1},badge:{C:['poza dogrywką',150],D:['poza dogrywką',150]},bub:{B:['450 zł','top'],A:['450 zł','top'],C:['300 zł',''],D:['200 zł','']},mini:M2})+
+    raiseZone('Remis 450 zł · dogrywka',450)+
+    BTN(20,484,140,44,'Bez blokad',DIS));
+}
+// ---------- stany w trakcie gry (pakiet 3) ----------
+// za mało gotówki: przebicie ponad saldo jest wyłączone i mówi dlaczego
+function r1Cash(){
+  let s=header('Runda 1 · 7/8','8 s')+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+BTN(592,20,44,44,'i',SEC)+players({bub:{D:['680 zł','top']}})+blockerBtn();
+  s+=T(840,372,'680 zł · prowadzi Dawid',{fg:TH.text,bg:TH.bg,size:16,w:800,anchor:'middle'});
+  s+=BTN(750,380,180,44,'+50 · brak gotówki',DIS)+BTN(750,432,180,44,'+20 → 700 zł')+BTN(750,484,180,44,'+10 → 690 zł');
+  return frame(s);
+}
+// zablokowany w rundzie 2: oferta się nie liczy, pole oferty znika
+function r2Blocked(){
+  return frame(header('Runda 2 · 3/4','24 s')+card(256,20,0.55,CAT.Orient,'Terakotowy wojownik')+card(496,20,0.55,CAT.Polinezja,'Podwójne kanu')+
+    players({money:{A:'700 zł',B:'200 zł',C:'1090 zł',D:'1320 zł'},blk:{D:'used',C:'used'},grey:{A:1},tag:{A:'red'},badge:{A:['blokada: Celina',196]},bub:{B:['złożona ✓','status']},mini:{A:[[0,2],[4,1],[5,1]],B:[[0,2],[1,1],[2,2]],C:[[4,1]],D:[[1,1]]}})+
+    T(830,392,'Blokada na Tobie: Celina.',{fg:TH.text,bg:TH.bg,size:16,w:800,anchor:'middle'})+T(830,418,'W tej parze Twoja',{fg:TH.muted,bg:TH.bg,size:16,body:true,anchor:'middle'})+
+    T(830,442,'oferta się nie liczy.',{fg:TH.muted,bg:TH.bg,size:16,body:true,anchor:'middle'})+BTN(20,484,140,44,'Zablokowano',DIS));
+}
+// karta bez ofert: losowanie gracza (złota obwódka krąży po plakietkach i zatrzymuje się na zwycięzcy)
+function drawResult(title,lines,cat,name,round,o){
+  let s=header(round,'0 s','#A39785')+card(240,140,0.28,cat,name);
+  s+=`<rect x="360" y="150" width="330" height="110" rx="14" fill="${TH.chipBg}" stroke="${TH.gold}" stroke-width="4"/>`;
+  const c={fg:TH.chipInk,bg:TH.chipBg,size:16,body:true,anchor:'middle'};
+  s+=T(525,190,title,{fg:TH.chipInk,bg:TH.chipBg,size:24,font:'Fraunces',w:900,anchor:'middle'})+T(525,218,lines[0],c)+T(525,244,lines[1],c);
+  return s+players(o)+T(840,372,lines[2],{fg:TH.text,bg:TH.bg,size:16,w:800,anchor:'middle'});
+}
+// karta bez ofert wychodzi z gry (zasady bez zmian)
+function noBids(){
+  return frame(drawResult('Brak ofert',['Nikt nie licytował','Muszla Pū wychodzi z gry','Dalej za 3 s'],CAT.Polinezja,'Muszla Pū','Runda 1 · 8/8',{}));
+}
+function tieDraw(){
+  return frame(drawResult('Losowanie: Bartek',['Remis 450 zł, nikt nie przebił','Płaci 450 zł · Inkowie: +50 zł','Dogrywka bez przebicia'],CAT.Inkowie,'Złota lama','Runda 2 · 1/4',
+    {money:Object.assign({},R2M,{B:'250 zł'}),tag:{B:'won'},grey:{C:1,D:1},mini:Object.assign({},M2,{B:[[0,2],[1,1,1],[2,2,1]]})}));
+}
+// utrata własnego połączenia: gra toczy się dalej, miejsce czeka
+function offline(){
+  return frame(header('Runda 1 · 7/8','7 s')+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+BTN(592,20,44,44,'i',SEC)+players({bub:{B:['450 zł','top']}})+
+    T(840,346,'Twoje miejsce czeka',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'})+raiseZone('Brak połączenia · łączę…',450,true)+BTN(20,484,140,44,'Bloker',DIS));
+}
+function r3(){
+  return frame(header('Runda 3 · 1/4','6 s')+card(256,20,0.55,CAT.Slowianie,'Topór Peruna')+cardBack(496,20,0.55)+
+    players({money:R3M,blk:R3B,bub:{A:['320 zł','top'],D:['300 zł','fade']},mini:M3})+raiseZone('320 zł · prowadzisz',320,true)+BTN(20,484,140,44,'Bloker użyty',DIS));
+}
+// runda 3: po licytacji odkrywa się zakryta karta – także gdy para wychodzi z gry
+function r3Reveal(nob){
+  const A=nob?[CAT.Unikaty,'Excalibur w kamieniu',CAT.Unikaty,'Kryształowa czaszka']:[CAT.Slowianie,'Topór Peruna',CAT.Orient,'Kusanagi'];
+  let s=header(nob?'Runda 3 · 4/4':'Runda 3 · 1/4','0 s','#A39785')+card(200,140,0.28,A[0],A[1])+card(316,140,0.28,A[2],A[3]);
+  s+=`<rect x="432" y="146" width="320" height="108" rx="14" fill="${TH.chipBg}" stroke="${TH.gold}" stroke-width="4"/>`;
+  const c={fg:TH.chipInk,bg:TH.chipBg,size:16,body:true,anchor:'middle'};
+  s+=T(592,184,nob?'Brak ofert':'Ania wygrywa parę',{fg:TH.chipInk,bg:TH.chipBg,size:24,font:'Fraunces',w:900,anchor:'middle'});
+  s+=T(592,212,'Odkryta karta: '+A[3],c)+T(592,238,nob?'Para wychodzi z gry':'320 zł · Orient: inni −100 zł',c);
+  s+=players(nob?{money:FINM,blk:{C:'used'},mini:MFIN}:{money:{A:'830 zł',B:'550 zł',C:'1140 zł',D:'1320 zł'},blk:{D:'used',C:'used',A:'new'},tag:{A:'won'},mini:Object.assign({},M3,{A:[[0,2],[2,1,1],[4,2,1],[5,1]]})});
+  if(!nob) s+=T(930,350,'Słowianie: Bloker znów gotowy',{fg:TH.gold,bg:TH.bg,size:14,w:800,anchor:'end'});
+  return frame(s+T(840,372,nob?'Dalej za 3 s':'Sprzedane · 320 zł',{fg:TH.text,bg:TH.bg,size:16,w:800,anchor:'middle'}));
+}
+function wynik(){
+  let s=header('Runda 1 · 7/8','0 s','#A39785')+card(240,140,0.28,CAT.Egipt,'Skarabeusz serca');
+  s+=`<rect x="360" y="150" width="330" height="110" rx="14" fill="${TH.chipBg}" stroke="${TH.gold}" stroke-width="4"/>`;
+  const c={fg:TH.chipInk,bg:TH.chipBg,size:16,body:true,anchor:'middle'};
+  s+=T(525,190,'Bartek wygrywa',{fg:TH.chipInk,bg:TH.chipBg,size:24,font:'Fraunces',w:900,anchor:'middle'})+T(525,218,'Skarabeusz serca za 450 zł',c)+T(525,244,'Egipt: bonus na koniec partii',c);
+  s+=players({money:{B:'150 zł'},tag:{B:'won'},mini:Object.assign({},M1,{B:[[0,2,1],[2,1]]})});
+  const m={fg:TH.minus,bg:TH.bg,size:16,w:800};
+  s+=T(140,416,'−450 zł',Object.assign({anchor:'middle'},m));
+  return frame(s);
+}
+function dimTable(){
+  let s=`<ellipse cx="480" cy="330" rx="260" ry="120" fill="${TH.panel}"/>`;
+  for(const k of ['B','C','D','A']){ const p=PL[k]; s+=fig(p.x,p.y,p.s,p.i,false); }
+  return `<g data-under="1">${s}</g><rect width="960" height="540" fill="${TH.ink}" opacity="0.7"/>`;
+}
+function komunikat(){
+  let s=dimTable()+`<rect x="250" y="140" width="460" height="250" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  const c={fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'};
+  s+=T(480,196,'Koniec rundy 1',{fg:TH.panelText,bg:TH.panel,size:28,font:'Fraunces',w:900,anchor:'middle'});
+  s+=T(480,240,'Dopłata: +500 zł dla każdego gracza',c)+T(480,268,'Runda 2: pary kart, oferty w ciemno, 30 s',c)+T(480,296,'Remis najwyższych ofert = dogrywka',c);
+  s+=T(480,350,'Start za 6 s',{fg:TH.warmTxt,bg:TH.panel,size:18,w:800,anchor:'middle'});
+  return frame(s);
+}
+function komunikatStart(){
+  let s=dimTable()+`<rect x="250" y="140" width="460" height="250" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  const c={fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'};
+  s+=T(480,196,'Zaczynamy',{fg:TH.panelText,bg:TH.panel,size:28,font:'Fraunces',w:900,anchor:'middle'});
+  s+=T(480,240,'Runda 1: 8 kart po kolei, licytacja jawna, 10 s',c)+T(480,268,'Przebijasz o +10, +20 lub +50 zł',c)+T(480,296,'Kartę bierze ostatnia oferta',c);
+  s+=T(480,350,'Start za 6 s',{fg:TH.warmTxt,bg:TH.panel,size:18,w:800,anchor:'middle'});
+  return frame(s);
+}
+function pKomStart(){
+  let s=pDim()+`<rect x="20" y="260" width="350" height="300" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  const c={fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'};
+  s+=T(195,316,'Zaczynamy',{fg:TH.panelText,bg:TH.panel,size:26,font:'Fraunces',w:900,anchor:'middle'});
+  s+=T(195,362,'Runda 1: 8 kart po kolei, jawnie',c)+T(195,390,'Czas: 10 s po każdym przebiciu',c)+T(195,418,'Przebijasz o +10, +20 lub +50 zł',c)+T(195,446,'Kartę bierze ostatnia oferta',c);
+  s+=T(195,510,'Start za 6 s',{fg:TH.warmTxt,bg:TH.panel,size:18,w:800,anchor:'middle'});
+  return framePortrait(s);
+}
+function phKomStart(){
+  let s=PHDIM()+`<rect x="222" y="70" width="400" height="240" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  const c={fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'};
+  s+=T(422,116,'Zaczynamy',{fg:TH.panelText,bg:TH.panel,size:24,font:'Fraunces',w:900,anchor:'middle'})+T(422,152,'Runda 1: 8 kart po kolei, jawnie',c)+T(422,178,'Przebijasz o +10, +20 lub +50 zł',c)+T(422,204,'Kartę bierze ostatnia oferta',c);
+  s+=T(422,268,'Start za 6 s',{fg:TH.warmTxt,bg:TH.panel,size:18,w:800,anchor:'middle'});
+  return framePhone(s);
+}
+// Gra i ustawienia: tylko to, czego nie ma w innych panelach – scenariusz, przebieg partii, dopłata, efekty wszystkich kategorii, instrukcja
+const INFO_HEAD=[null,'Scenariusz 1 · Biedna aukcja','Runda 1 z 3 · karta 7 z 8'];
+const INFO_ROWS=[['Runda 1','','8 kart · jawnie · 10 s',1],['Runda 2','','4 pary · w ciemno · 30 s'],['Runda 3','','4 pary · jedna zakryta']];
+const INFO_FOOT=['Dopłata +500 zł przed rundą 2 i 3.'];
+// krótki opis efektu każdej kategorii; pełna tabela kwot po dotknięciu wiersza (strzałka ›)
+const CAT_DESC=['bonus na koniec partii','złoto od razu','odnawia Blokera','stawka × Twoje karty','inni od razu tracą','kwota × rzut kostką'];
+const CHEV=(x,y)=>`<path d="M${x} ${y-10} L${x+5} ${y-5} L${x} ${y}" fill="none" stroke="${TH.warmTxt}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+// panel Info: scenariusz, przebieg partii, dopłata i 6 kafelków kategorii; kafelek otwiera okno z efektem
+// panel „Gra i ustawienia” (koło zębate): jest wyższy i zasłania Blokera, więc tło bez niego; cena i przebicia działają
+function info(){
+  return frame(r1Base('info')+DRAWER('Gra i ustawienia',{sub:INFO_HEAD[1],rows:INFO_ROWS,foot:INFO_FOOT,cats:1,sets:1}));
+}
+// po dotknięciu kafelka Polinezji: okno z efektem, strzałka wraca do Info
+function infoPol(){
+  return frame(r1Base('info')+DRAWER('Efekt: Polinezja',{back:1,head:[3,'Na koniec: stawka × Twoje karty','nie masz jeszcze kart'],
+    rows:[['1 karta','','50 zł × karty'],['2 karty','','100 zł × karty'],['3 karty','','150 zł × karty'],['4 karty','','200 zł × karty'],['5 kart','','250 zł × karty']],
+    foot:['Liczą się karty ze wszystkich kategorii.']}));
+}
+// ---------- koniec partii i meczu (pakiet 2) ----------
+// gotówka Ani: 2000 − 1070 (zakupy) − 100 (Orient Celiny i Dawida) = 830; wartości ze scenariusza 1
+const END_ROWS=[['Ania (ty)','830 zł','1450 zł','+600 zł','2880 zł'],['Dawid','1020 zł','850 zł','+650 zł','2520 zł'],['Bartek','400 zł','1000 zł','+550 zł','1950 zł'],['Celina','1140 zł','250 zł','+550 zł','1940 zł']];
+const POS='#23662A', NEG='#A1241B';
+// pasek ankiety pod tabelą wyników (zasady: ankieta pod arkuszem wyników); pierwsza odpowiedź otwiera resztę pytań
+function ANKSTRIP(x,y,w,bw,step){
+  let s=`<rect x="${x}" y="${y}" width="${w}" height="104" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`+T(x+16,y+30,'Ankieta (1 min): Jak oceniasz tę partię?',{fg:TH.panelText,bg:TH.panel,size:16,w:800});
+  ANK1.forEach((l,i)=>{ s+=BTN(x+16+i*step,y+44,bw,44,l,SEC); });
+  return s+BTN(x+w-16-104,y+44,104,44,'Pomiń',SEC);
+}
+function endScreen(guest){
+  const ROWS=guest?END_ROWS.map(r=>[r[0]==='Ania (ty)'?'Ania':r[0]==='Bartek'?'Bartek (ty)':r[0],...r.slice(1)]):END_ROWS;
+  let s=T(36,50,'Koniec partii · wygrywa Ania',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900});
+  s+=`<rect x="36" y="66" width="888" height="210" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  s+=`<rect x="48" y="104" width="864" height="32" rx="8" fill="${TH.gold}" stroke="${TH.ink}" stroke-width="2"/>`;
+  const xs=[60,250,400,560,800];
+  ['Gracz','Gotówka','Wartość kart','Bonusy','Suma'].forEach((h,i)=>{ s+=T(xs[i],94,h,{fg:TH.panelText,bg:TH.panel,size:14,w:800}); });
+  ROWS.forEach((r,ri)=>r.forEach((c,ci)=>{ s+=T(xs[ci],126+ri*40,c,{fg:TH.panelText,bg:ri===0?TH.gold:TH.panel,size:16,w:ci===0||ci===4?800:700,body:true}); }));
+  s+=BTN(36,288,200,48,'Szczegóły bonusów',SEC)+BTN(244,288,160,48,'Karty i ceny',SEC)+BTN(412,288,160,48,'Wartości kart',SEC);
+  s+=guest?T(924,318,'Następną partię rozpocznie gospodarz (Ania).',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'end'}):BTN(704,288,220,48,'Następna partia');
+  s+=T(36,372,'Mecz do 2 wygranych: Ania 1 · pozostali 0 · Rzut kostką Unikatów: 4',{fg:TH.text,bg:TH.bg,size:16,body:true});
+  return frame(s+ANKSTRIP(36,392,888,138,146));
+}
+// zakupy gracza: runda, kategorie, karty, zapłacono, wartość ze scenariusza; para to jeden zakup
+const BUYS_A=[['R1',[0],'Oko Horusa',100,100],['R1',[5],'Diament Hope',150,50],['R2',[0,4],'Złota maska faraona + Maska teatru Nō',500,500],['R3',[2,4],'Topór Peruna + Kusanagi',320,800]];
+const DIFF=(v,p)=>{ const d=v-p; return {t:(d>0?'+':d<0?'−':'')+Math.abs(d)+' zł',c:d>0?POS:d<0?NEG:TH.panelText}; };
+// tabela wartości 30 kart scenariusza 1 – widoczna po rundzie 3; bez wskazania kart odłożonych; podświetlone: Twoje karty
+const VALS=[[0,[['Skarabeusz serca',150],['Złota maska faraona',400],['Posąg Anubisa',100],['Hak i bicz faraona',50],['Oko Horusa',100]]],
+  [1,[['Złoty Pręt Manco Capaca',400],['Kipu',150],['Złote tumi',100],['Złota lama',50],['Intihuatana',100]]],
+  [2,[['Róg Światowida',150],['Idol ze Zbrucza',100],['Kwiat paproci',50],['Topór Peruna',400],['Bursztyn z komarem',100]]],
+  [3,[['Płaszcz ʻahu ʻula',400],['Posąg Moai',150],['Haczyk Hei Matau',100],['Podwójne kanu',50],['Muszla Pū',100]]],
+  [4,[['Kusanagi',400],['Lampa dżina',50],['Terakotowy wojownik',150],['Waza Ming',100],['Maska teatru Nō',100]]],
+  [5,[['Złoty Stołek Aszanti',100],['Diament Hope',50],['Jajo Fabergé',400],['Kryształowa czaszka',100],['Excalibur w kamieniu',150]]]];
+const MINE=['Oko Horusa','Diament Hope','Złota maska faraona','Maska teatru Nō','Topór Peruna','Kusanagi'];
+function endValues(){
+  let s=T(36,50,'Wartości kart · scenariusz 1',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900});
+  s+=`<rect x="36" y="70" width="888" height="356" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  VALS.forEach(([ci,rows],k)=>{ const x=58+(k%3)*292, y0=104+Math.floor(k/3)*170;
+    s+=GLYPH(ci,x+7,y0-6,7)+T(x+22,y0,CATN[ci][1],{fg:TH.panelText,bg:TH.panel,size:16,w:800});
+    rows.forEach(([n,v],i)=>{ const y=y0+28+i*24, mine=MINE.includes(n), bg=mine?TH.gold:TH.panel;
+      if(mine) s+=`<rect x="${x-8}" y="${y-18}" width="276" height="24" rx="6" fill="${TH.gold}"/>`;
+      s+=T(x,y,n,{fg:TH.panelText,bg,size:16,w:mine?800:700,body:true})+T(x+260,y,v+' zł',{fg:TH.panelText,bg,size:16,w:800,anchor:'end',body:true}); }); });
+  s+=T(36,452,'Podświetlone: Twoje karty. Karty odłożone nie są oznaczone.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  return frame(s+BTN(36,468,200,48,'Wróć do wyniku',SEC));
+}
+// ankieta po partii (pytania z kodu klienta); wszystkie nieobowiązkowe
+const ANK1=['Bardzo słabo','Słabo','Przeciętnie','Dobrze','Bardzo dobrze'], ANK2=['Na pewno nie','Raczej nie','Nie wiem','Raczej tak','Na pewno tak'];
+function survey(){
+  let s=T(36,50,'Ankieta po partii',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900})+T(924,50,'pytania 1–2 z 9',{fg:TH.muted,bg:TH.bg,size:16,w:800,anchor:'end'});
+  s+=`<rect x="36" y="74" width="888" height="330" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  s+=T(60,116,'Jak oceniasz tę partię?',{fg:TH.panelText,bg:TH.panel,size:18,w:800});
+  ANK1.forEach((l,i)=>{ s+=BTN(60+i*168,130,160,44,l,i===3?PRESS:SEC); });
+  s+=T(60,226,'Zagrasz jeszcze raz?',{fg:TH.panelText,bg:TH.panel,size:18,w:800});
+  ANK2.forEach((l,i)=>{ s+=BTN(60+i*168,240,160,44,l,SEC); });
+  s+=T(60,330,'Wszystkie pytania są nieobowiązkowe. Odpowiedzi są anonimowe.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  return frame(s+BTN(36,428,200,48,'Pomiń ankietę',SEC)+BTN(724,428,200,48,'Dalej'));
+}
+// szablon karty (bez ilustracji): 6 kategorii, rewers i karta postaci Blokera (czerwień blokady, kłódka zamiast symbolu kategorii)
+// pozostałe strony ankiety (16:9): skale, doświadczenie, co było niejasne (wielokrotny wybór, „nic” odznacza resztę), pytania otwarte, podziękowanie
+const NIEJ=['Licytacja','Runda 2 (w ciemno)','Runda 3 (zakryta karta)','Bloker','Karty wiedzy','Efekty kategorii','Punktacja','Nic, wszystko jasne'];
+function CHIPSEL(x,y,w,label,on){ return BTN(x,y,w,44,(on?'✓ ':'')+label,on?PRESS:SEC); }
+function surveyPage(n){
+  let s=T(36,50,'Ankieta po partii',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900});
+  const cnt={2:'pytania 3–4 z 9',3:'pytanie 5 z 9',4:'pytanie 6 z 9',5:'pytania 7–9 z 9'}[n];
+  if(n<6) s+=T(924,50,cnt,{fg:TH.muted,bg:TH.bg,size:16,w:800,anchor:'end'});
+  s+=`<rect x="36" y="74" width="888" height="330" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  const q={fg:TH.panelText,bg:TH.panel,size:18,w:800}, note={fg:TH.warmTxt,bg:TH.panel,size:14,w:800};
+  if(n===2){ s+=T(60,116,'Tempo licytacji było…',q); ['Za wolne','Trochę za wolne','W sam raz','Trochę za szybkie','Za szybkie'].forEach((l,i)=>{ s+=BTN(60+i*168,130,160,44,l,i===2?PRESS:SEC); });
+    s+=T(60,226,'Na ile rozumiesz, co dzieje się w grze?',q); ['Prawie nic','Niewiele','Częściowo','Większość','Wszystko'].forEach((l,i)=>{ s+=BTN(60+i*168,240,160,44,l,SEC); }); }
+  if(n===3){ s+=T(60,116,'Twój wynik zależał bardziej od…',q); ['Głównie szczęścia','Raczej szczęścia','Po równo','Raczej decyzji','Głównie decyzji'].forEach((l,i)=>{ s+=BTN(60+i*168,130,160,44,l,SEC); });
+    s+=T(60,226,'Ile partii Licytatora masz za sobą (przed tą)?',q); ['0','1–2','3–5','więcej'].forEach((l,i)=>{ s+=BTN(60+i*120,240,112,44,l,i===1?PRESS:SEC); }); }
+  if(n===4){ s+=T(60,116,'Co było niejasne? (można kilka)',q);
+    NIEJ.forEach((l,i)=>{ s+=CHIPSEL(60+(i%4)*212,130+Math.floor(i/4)*56,204,l,i===1||i===3); });
+    s+=T(60,268,'„Nic, wszystko jasne” odznacza pozostałe. Kolejność opcji jest losowa.',note); }
+  if(n===5){ [['Co było najlepsze?','Szybkie przebijanie i blef z wiedzą.',36],['Co warto zmienić?','',0],['Czego brakuje w grze?','',0]].forEach(([l,v,c],i)=>{ const y=104+i*96;
+      s+=T(60,y,l,q)+`<rect data-btn="1" x="60" y="${y+12}" width="840" height="48" rx="10" fill="${TH.chipBg}" stroke="${TH.ink}" stroke-width="2"/>`;
+      s+=T(76,y+43,v||'Twoja odpowiedź (opcjonalnie)',{fg:v?TH.chipInk:'#6B5E4C',bg:TH.chipBg,size:16,w:700})+T(900,y+78,`${c} / 500`,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800,anchor:'end'}); }); }
+  if(n===6){ s+=T(480,190,'Dzięki za odpowiedzi!',{fg:TH.panelText,bg:TH.panel,size:26,font:'Fraunces',w:900,anchor:'middle'})+T(480,226,'Pomogą nam ulepszyć grę.',{fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'});
+    s+=T(480,276,'Gdy gospodarz zacznie następną partię, niewysłana ankieta',note.anchor?note:Object.assign({anchor:'middle'},note))+T(480,296,'się zamyka – wyślij ją wcześniej.',Object.assign({anchor:'middle'},note));
+    return frame(s+BTN(380,428,200,48,'Wróć do wyniku',SEC)); }
+  return frame(s+BTN(36,428,200,48,'Pomiń ankietę',SEC)+BTN(724,428,200,48,n===5?'Wyślij':'Dalej'));
+}
+function pSurveyPage(n){
+  let s=T(16,96,'Ankieta po partii',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900});
+  if(n<6) s+=T(374,96,n===4?'pytanie 6 z 9':'pytania 7–9 z 9',{fg:TH.muted,bg:TH.bg,size:16,w:800,anchor:'end'});
+  s+=`<rect x="12" y="120" width="366" height="${n===6?260:600}" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  const q={fg:TH.panelText,bg:TH.panel,size:18,w:800}, note={fg:TH.warmTxt,bg:TH.panel,size:14,w:800};
+  if(n===4){ s+=T(28,160,'Co było niejasne?',q)+T(28,182,'Można zaznaczyć kilka.',note); NIEJ.forEach((l,i)=>{ s+=CHIPSEL(28,196+i*52,334,l,i===1||i===3); }); s+=T(28,632,'„Nic, wszystko jasne” odznacza resztę.',note); }
+  if(n===5){ [['Co było najlepsze?','Szybkie przebijanie.',20],['Co warto zmienić?','',0],['Czego brakuje w grze?','',0]].forEach(([l,v,c],i)=>{ const y=160+i*150;
+      s+=T(28,y,l,q)+`<rect data-btn="1" x="28" y="${y+14}" width="334" height="88" rx="10" fill="${TH.chipBg}" stroke="${TH.ink}" stroke-width="2"/>`+T(44,y+44,v||'Twoja odpowiedź',{fg:v?TH.chipInk:'#6B5E4C',bg:TH.chipBg,size:16,w:700})+T(362,y+124,`${c} / 500`,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800,anchor:'end'}); }); }
+  if(n===6){ s+=T(195,220,'Dzięki za odpowiedzi!',{fg:TH.panelText,bg:TH.panel,size:24,font:'Fraunces',w:900,anchor:'middle'})+T(195,254,'Pomogą nam ulepszyć grę.',{fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'});
+    s+=T(195,300,'Gdy gospodarz zacznie partię,',Object.assign({anchor:'middle'},note))+T(195,320,'niewysłana ankieta się zamyka.',Object.assign({anchor:'middle'},note));
+    return framePortrait(s+BTN(16,754,200,48,'Wróć do wyniku',SEC)); }
+  return framePortrait(s+BTN(16,754,170,48,'Pomiń ankietę',SEC)+BTN(204,754,170,48,n===5?'Wyślij':'Dalej'));
+}
+function pSurveyOne(){
+  let s=T(16,96,'Ankieta po partii',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900})+T(374,96,'pytanie 2 z 9',{fg:TH.muted,bg:TH.bg,size:16,w:800,anchor:'end'});
+  s+=`<rect x="12" y="120" width="366" height="380" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`+T(28,160,'Zagrasz jeszcze raz?',{fg:TH.panelText,bg:TH.panel,size:18,w:800});
+  ['Na pewno nie','Raczej nie','Nie wiem','Raczej tak','Na pewno tak'].forEach((l,i)=>{ s+=BTN(28,180+i*52,334,44,l,SEC); });
+  s+=T(28,470,'Kolejne: tempo, zrozumienie, wpływ.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  return framePortrait(s+BTN(16,754,170,48,'Pomiń ankietę',SEC)+BTN(204,754,170,48,'Dalej'));
+}
+function phSurveyScale(){
+  let s=T(57,34,'Ankieta po partii',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900})+T(787,34,'pytania 3–4 z 9',{fg:TH.muted,bg:TH.bg,size:16,w:800,anchor:'end'});
+  s+=`<rect x="57" y="48" width="730" height="252" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  s+=T(73,84,'Tempo licytacji było…',{fg:TH.panelText,bg:TH.panel,size:18,w:800});
+  ['Za wolne','Trochę za wolne','W sam raz','Trochę za szybkie','Za szybkie'].forEach((l,i)=>{ s+=BTN(73+i*142,98,134,44,l,i===2?PRESS:SEC); });
+  s+=T(73,182,'Na ile rozumiesz, co dzieje się w grze?',{fg:TH.panelText,bg:TH.panel,size:18,w:800});
+  ['Prawie nic','Niewiele','Częściowo','Większość','Wszystko'].forEach((l,i)=>{ s+=BTN(73+i*142,196,134,44,l,SEC); });
+  s+=T(73,276,'Strona 3 (wpływ, doświadczenie) ma ten sam układ.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  return framePhone(s+BTN(57,316,190,48,'Pomiń ankietę',SEC)+BTN(597,316,190,48,'Dalej'));
+}
+function phSurveyPage(n){
+  let s=T(57,34,'Ankieta po partii',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900});
+  if(n<6) s+=T(787,34,n===4?'pytanie 6 z 9':'pytania 7–9 z 9',{fg:TH.muted,bg:TH.bg,size:16,w:800,anchor:'end'});
+  s+=`<rect x="57" y="48" width="730" height="${n===6?200:256}" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  const q={fg:TH.panelText,bg:TH.panel,size:18,w:800}, note={fg:TH.warmTxt,bg:TH.panel,size:14,w:800};
+  if(n===4){ s+=T(73,82,'Co było niejasne? (można kilka)',q); NIEJ.forEach((l,i)=>{ s+=CHIPSEL(73+(i%4)*176,96+Math.floor(i/4)*52,168,l.replace(' (w ciemno)','').replace(' (zakryta karta)','').replace('Nic, wszystko jasne','Nic'),i===1||i===3); }); s+=T(73,224,'„Nic” odznacza resztę. Kolejność opcji jest losowa.',note); }
+  if(n===5){ [['Co było najlepsze?','Szybkie przebijanie.',20],['Co warto zmienić?','',0],['Czego brakuje w grze?','',0]].forEach(([l,v,c],i)=>{ const y=76+i*74;
+      s+=T(73,y,l,{fg:TH.panelText,bg:TH.panel,size:16,w:800})+T(771,y,`${c} / 500`,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800,anchor:'end'})+`<rect data-btn="1" x="73" y="${y+10}" width="698" height="44" rx="10" fill="${TH.chipBg}" stroke="${TH.ink}" stroke-width="2"/>`+T(89,y+38,v||'Twoja odpowiedź',{fg:v?TH.chipInk:'#6B5E4C',bg:TH.chipBg,size:16,w:700}); }); }
+  if(n===6){ s+=T(422,120,'Dzięki za odpowiedzi!',{fg:TH.panelText,bg:TH.panel,size:22,font:'Fraunces',w:900,anchor:'middle'})+T(422,150,'Pomogą nam ulepszyć grę.',{fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'})+T(422,196,'Gdy gospodarz zacznie partię, niewysłana ankieta się zamyka.',Object.assign({anchor:'middle'},note));
+    return framePhone(s+BTN(57,316,200,48,'Wróć do wyniku',SEC)); }
+  return framePhone(s+BTN(57,316,190,48,'Pomiń ankietę',SEC)+BTN(597,316,190,48,n===5?'Wyślij':'Dalej'));
+}
+// potwierdzenie „Następna partia”, gdy ktoś jeszcze wypełnia ankietę (wspólne okno dla trzech układów)
+function NEXTCONF(cx,cy,w){
+  const x=cx-w/2, y=cy-90;
+  return `<rect x="${x}" y="${y}" width="${w}" height="180" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`+
+    T(cx,y+40,'Zacząć następną partię?',{fg:TH.panelText,bg:TH.panel,size:22,font:'Fraunces',w:900,anchor:'middle'})+
+    T(cx,y+70,'Bartek i Celina wypełniają ankietę.',{fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'})+
+    BTN(x+20,y+112,(w-48)/2,48,'Wróć',SEC)+BTN(x+28+(w-48)/2,y+112,(w-48)/2,48,'Zacznij');
+}
+const endConfirm=()=>frame(`<g data-under="1">${fig(480,300,1,3,false)}</g>`+DARK(960,540)+NEXTCONF(480,270,440));
+const pEndConfirm=()=>framePortrait(DARK(390,844)+NEXTCONF(195,422,350));
+const phEndConfirm=()=>framePhone(DARK(844,390)+NEXTCONF(422,195,440));
+function cardTemplate(){
+  let s=T(36,44,'Szablon karty · bez ilustracji',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900});
+  [[CAT.Egipt,'Skarabeusz serca'],[CAT.Inkowie,'Złota lama'],[CAT.Slowianie,'Topór Peruna'],[CAT.Polinezja,'Posąg Moai'],[CAT.Orient,'Kusanagi'],[CAT.Unikaty,'Diament Hope']].forEach(([c,n],i)=>{ s+=card(36+i*112,64,0.27,c,n); });
+  [[CAT.Egipt,'Złota maska faraona'],[CAT.Orient,'Terakotowy wojownik']].forEach(([c,n],i)=>{ s+=card(36+i*178,226,0.45,c,n); });
+  s+=cardBack(392,226,0.45);
+  s+=`<g data-card="1" filter="url(#sh)" transform="translate(570,226) scale(0.45)"><rect width="378" height="528" rx="18" fill="#2A1416" stroke="#F2D27A" stroke-width="8"/><rect x="18" y="18" width="342" height="60" rx="8" fill="#D32F2F"/><circle cx="54" cy="48" r="22" fill="#FBE3E1"/><g transform="translate(40,32) scale(2.8)">${LOCK(0,0)}</g><rect x="18" y="88" width="342" height="90" rx="8" fill="#FBE3E1"/><text x="189" y="146" text-anchor="middle" font-family="Fraunces" font-weight="900" font-size="40" fill="#1B1B1B">Bloker</text><rect x="18" y="188" width="342" height="222" rx="8" fill="#2A1416" stroke="#FF6B6B" stroke-width="3"/><rect x="18" y="420" width="342" height="90" rx="8" fill="#FBE3E1"/><text x="189" y="455" text-anchor="middle" font-family="Nunito Sans" font-weight="800" font-size="32" fill="#1B1B1B">Wyklucz gracza</text><text x="189" y="498" text-anchor="middle" font-family="Nunito Sans" font-weight="800" font-size="35" fill="#1B1B1B">z licytacji</text></g>`;
+  REG.push({label:'przycisk: Bloker (biały na czerwieni)',fg:'#FFFFFF',bg:'#C62828',size:17,w:800,op:1});
+  REG.push({label:'karta Blokera',fg:'#1B1B1B',bg:'#FBE3E1',size:14,w:800,op:1});
+  const n={fg:TH.muted,bg:TH.bg,size:14,w:800};
+  s+=T(760,250,'Szablon 378×528:',{fg:TH.text,bg:TH.bg,size:16,w:800});
+  ['· tło: ciemny ton (60%)','· nazwa, opis: jasny (30%)','· pasek, symbol: kolor (10%)','· nazwa min. 14 px','· ilustracja: na razie','  symbol kategorii','· skala < 0,45: sama nazwa','· Bloker: czerwień, kłódka','  (nigdy romb Polinezji)'].forEach((t,i)=>{ s+=T(760,274+i*22,t,n); });
+  return frame(s);
+}
+function kartyCeny(){
+  let s=T(36,50,'Karty i ceny · partia 1',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900});
+  [['Ania (ty)',130],['Bartek',110],['Celina',110],['Dawid',110]].reduce((x,[l,w],i)=>{ s+=BTN(x,66,w,44,l,i===0?PRESS:SEC); return x+w+8; },36);
+  s+=`<rect x="36" y="126" width="888" height="280" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  const h={fg:TH.panelText,bg:TH.panel,size:14,w:800};
+  s+=T(60,156,'Runda',h)+T(130,156,'Karta',h)+T(640,156,'Zapłacono',Object.assign({anchor:'end'},h))+T(760,156,'Wartość',Object.assign({anchor:'end'},h))+T(900,156,'Różnica',Object.assign({anchor:'end'},h));
+  let P=0,V=0;
+  BUYS_A.forEach(([r,cats,n,p,v],i)=>{ const y=190+i*36, d=DIFF(v,p), c={fg:TH.panelText,bg:TH.panel,size:16,body:true};
+    P+=p; V+=v;
+    s+=T(60,y,r,Object.assign({w:800},c))+cats.map((ci,k)=>GLYPH(ci,136+k*16,y-5,6)).join('')+T(130+cats.length*16+8,y,n,Object.assign({w:700},c));
+    s+=T(640,y,p+' zł',Object.assign({w:700,anchor:'end'},c))+T(760,y,v+' zł',Object.assign({w:700,anchor:'end'},c))+T(900,y,d.t,{fg:d.c,bg:TH.panel,size:16,w:800,anchor:'end',body:true}); });
+  const d=DIFF(V,P), b={fg:TH.panelText,bg:TH.panel,size:16,w:800,body:true};
+  s+=`<rect x="48" y="356" width="864" height="2" fill="#D8CBB3"/>`+T(60,384,'Razem',b)+T(640,384,P+' zł',Object.assign({anchor:'end'},b))+T(760,384,V+' zł',Object.assign({anchor:'end'},b))+T(900,384,d.t,{fg:d.c,bg:TH.panel,size:16,w:800,anchor:'end',body:true});
+  s+=T(36,436,'Różnica = wartość ze scenariusza minus cena. Para to jeden zakup.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  s+=BTN(36,460,200,48,'Wróć do wyniku',SEC);
+  return frame(s);
+}
+// kostka: ścianka z oczkami (1–6)
+function DIE(x,y,sz,n){
+  const P={1:[[.5,.5]],2:[[.25,.25],[.75,.75]],3:[[.25,.25],[.5,.5],[.75,.75]],4:[[.25,.25],[.75,.25],[.25,.75],[.75,.75]],5:[[.25,.25],[.75,.25],[.5,.5],[.25,.75],[.75,.75]],6:[[.25,.25],[.75,.25],[.25,.5],[.75,.5],[.25,.75],[.75,.75]]};
+  return `<rect x="${x}" y="${y}" width="${sz}" height="${sz}" rx="${sz*.15}" fill="#FFFFFF" stroke="${TH.ink}" stroke-width="4"/>`+P[n].map(([a,b])=>`<circle cx="${x+a*sz}" cy="${y+b*sz}" r="${sz*.08}" fill="${TH.ink}"/>`).join('');
+}
+function dice(){
+  let s=dimTable()+`<rect x="290" y="84" width="380" height="372" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  const c={fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'};
+  s+=T(480,132,'Rzut kostką Unikatów',{fg:TH.panelText,bg:TH.panel,size:26,font:'Fraunces',w:900,anchor:'middle'})+DIE(420,156,120,4);
+  s+=T(480,316,'Wynik: 4',{fg:TH.panelText,bg:TH.panel,size:22,w:800,anchor:'middle'})+T(480,344,'Jeden wspólny rzut dla wszystkich',c);
+  s+=T(480,378,'Twoje Unikaty: 100 zł × 4 = +400 zł',Object.assign({},c,{w:800}))+T(480,420,'Wynik partii za 3 s',{fg:TH.warmTxt,bg:TH.panel,size:16,w:800,anchor:'middle'});
+  return frame(s);
+}
+// koniec meczu: kto zdobył 2 wygrane, punkty, historia partii; gospodarz zaczyna nowy mecz
+function matchEnd(shared,guest){
+  let s=T(36,50,shared?'Koniec meczu · wspólna wygrana':'Koniec meczu · wygrywa Ania',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900});
+  s+=T(36,82,shared?'Druga wygrana w tej samej partii: Ania i Bartek.':'Ania: pierwsze 2 wygrane partie.',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  const pts=shared?[2,2,0,0]:[2,1,0,0], win=shared?[1,1,0,0]:[1,0,0,0];
+  [['Ania (ty)',3],['Bartek',0],['Celina',1],['Dawid',2]].forEach(([n,fi],i)=>{ const x=150+i*220;
+    s+=fig(x,232,0.8,fi,false)+TAG(x,240,n,win[i]?'won':'',170)+T(x,298,pts[i]+(pts[i]===1?' wygrana':pts[i]?' wygrane':' wygranych'),{fg:win[i]?TH.gold:TH.muted,bg:TH.bg,size:16,w:800,anchor:'middle'}); });
+  s+=`<rect x="36" y="316" width="888" height="124" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  const h={fg:TH.panelText,bg:TH.panel,size:14,w:800}, c={fg:TH.panelText,bg:TH.panel,size:16,body:true};
+  s+=T(60,342,'Partia',h)+T(160,342,'Scenariusz',h)+T(420,342,'Zwycięstwo',h)+T(640,342,'Wynik zwycięzcy',h);
+  [['1','1 · Biedna','Ania','2880 zł'],['2','2 · Klasyczna','Bartek','2840 zł'],['3','3 · Bogata',shared?'Ania i Bartek (remis)':'Ania','3460 zł']].forEach((r,i)=>{ const y=368+i*24;
+    r.forEach((t,k)=>{ s+=T([60,160,420,640][k],y,t,c); }); });
+  s+=guest?BTN(36,462,180,52,'Wyjdź do startu',SEC)+T(232,494,'Nowy mecz rozpocznie gospodarz (Ania).',{fg:TH.muted,bg:TH.bg,size:16,body:true}):BTN(36,462,200,52,'Nowy mecz')+BTN(244,462,180,52,'Wyjdź do startu',SEC)+T(440,494,'Nowy mecz: ci sami gracze wracają do lobby.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  return frame(s);
+}
+function endScreenOld(){
+  let s=T(36,50,'Koniec partii · wygrywa Ania',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900});
+  s+=`<rect x="36" y="74" width="888" height="250" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  s+=`<rect x="48" y="118" width="864" height="34" rx="8" fill="${TH.gold}" stroke="${TH.ink}" stroke-width="2"/>`;
+  const xs=[60,250,400,560,800];
+  ['Gracz','Gotówka','Wartość kart','Bonusy','Suma'].forEach((h,i)=>{ s+=T(xs[i],106,h,{fg:TH.panelText,bg:TH.panel,size:14,w:800}); });
+  [['Ania (ty)','420 zł','1490 zł','+1200 zł','3110 zł'],['Bartek','180 zł','1650 zł','+300 zł','2130 zł'],['Dawid','95 zł','1295 zł','+400 zł','1790 zł'],['Celina','510 zł','1140 zł','0 zł','1650 zł']]
+    .forEach((r,ri)=>r.forEach((c,ci)=>{ s+=T(xs[ci],140+ri*44,c,{fg:TH.panelText,bg:ri===0?TH.gold:TH.panel,size:16,w:ci===0||ci===4?800:700,body:true}); }));
+  s+=BTN(36,344,220,48,'Następny scenariusz')+BTN(264,344,130,48,'Ankieta',SEC)+BTN(402,344,200,48,'Szczegóły bonusów',SEC);
+  s+=T(620,362,'Mecz do 2 wygranych:',{fg:TH.text,bg:TH.bg,size:16,body:true})+T(620,386,'Ania 1 · pozostali 0',{fg:TH.text,bg:TH.bg,size:16,body:true});
+  s+=T(620,410,'Rzut kostką Unikatów: 4',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=T(36,440,'Twoje karty (Ania)',{fg:TH.muted,bg:TH.bg,size:14});
+  [3,0,1,0,1,2].forEach((n,i)=>{ s+=CHIP(36+i*150,452,i,String(n)); });
+  return frame(s);
+}
+// szczegóły bonusów: ile gracz dostał za każdy bonus; efekty z gry (już w gotówce) osobno, żeby nie liczyć ich dwa razy
+const BONUS=[
+  ['Ania (ty) · bonusy +600 zł','Na koniec: Egipt (2 karty) +200 zł · Unikaty (1 karta) 100 zł × rzut 4 = +400 zł','W grze (już w gotówce): Twój Orient – inni −50 zł, potem −100 zł; Orienty innych – Ty −100 zł'],
+  ['Dawid · bonusy +650 zł','Na koniec: Polinezja (1 karta) 50 zł × 5 kart = +250 zł · Unikaty (1 karta) 100 zł × rzut 4 = +400 zł','W grze: Inkowie +50 zł; Orient: Dawid – inni −50 zł; Orienty innych – Dawid −200 zł'],
+  ['Bartek · bonusy +550 zł','Na koniec: Egipt (2 karty) +200 zł · Polinezja (1 karta) 50 zł × 7 kart = +350 zł','W grze: Inkowie +50 i +100 zł; Orienty innych – Bartek −250 zł'],
+  ['Celina · bonusy +550 zł','Na koniec: Polinezja (1 karta) 50 zł × 3 karty = +150 zł · Unikaty (1 karta) 100 zł × rzut 4 = +400 zł','W grze: Orient: Celina – inni −50 zł; Orienty innych – Celina −200 zł']];
+function endBonus(){
+  let s=dimTable()+`<rect x="120" y="30" width="720" height="480" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(150,74,'Szczegóły bonusów',{fg:TH.panelText,bg:TH.panel,size:24,font:'Fraunces',w:900});
+  BONUS.forEach(([n,a,b],i)=>{ const y=112+i*84;
+    s+=T(150,y,n,{fg:TH.panelText,bg:TH.panel,size:16,w:800,body:true})+T(150,y+24,a,{fg:TH.panelText,bg:TH.panel,size:16,body:true})+T(150,y+46,b,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}); });
+  s+=BTN(380,452,200,48,'Wróć do tabeli');
+  return frame(s);
+}
+// ---------- telefon w poziomie 844×390 (bez 47 px z boków i 21 px u dołu) ----------
+function phoneR1(){
+  let s=T(57,34,'Runda 1 · 7/8',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900})+GEAR(57,44,false)+BTN(109,44,90,44,'Wiedza',SEC);
+  s+=`<ellipse cx="405" cy="215" rx="190" ry="80" fill="${TH.panel}"/>`+card(330,14,0.4,CAT.Egipt,'Skarabeusz serca')+BTN(489,14,44,44,'i',SEC);
+  s+=fig(140,214,0.55,0,false)+TAG(140,222,'Bartek · 600 zł','',172)+MINI(140,258,marks('B',M1.B),172)+BUB(140,98,'450 zł','top');
+  s+=fig(575,150,0.55,1,true)+TAG(575,158,'Celina · 640 zł','red',172)+BADGE(575,192,'blokada: Dawid',116)+MINI(575,220,marks('C',M1.C),172);
+  s+=fig(270,300,0.5,2,false)+TAG(270,306,'Dawid · 870 zł','',172)+MINI(270,340,marks('D',M1.D),172)+BUB(280,190,'440 zł','fade');
+  s+=fig(500,300,0.5,3,false)+TAG(500,306,'Ania (ty) · 700 zł','',172)+MINI(500,340,marks('A',M1.A),172);
+  s+=T(726,168,'450 zł',{fg:TH.text,bg:TH.bg,size:20,w:800,anchor:'middle'})+T(726,190,'prowadzi Bartek · 7 s',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'});
+  s+=`<rect x="665" y="198" width="122" height="8" rx="4" fill="#2E2419"/><rect x="665" y="198" width="85" height="8" rx="4" fill="${TH.acc}"/>`;
+  s+=BTN(665,214,122,44,'+50 → 500 zł',BIG)+BTN(665,266,122,44,'+20 → 470 zł')+BTN(665,318,122,44,'+10 → 460 zł');
+  s+=phBlk();
+  return framePhone(s);
+}
+// ---------- telefon w pionie 390×844 (bez 59 px u góry i 34 px u dołu) ----------
+const OPP={B:{x:70,i:0,name:'Bartek',money:'600 zł'},C:{x:195,i:1,name:'Celina',money:'640 zł'},D:{x:320,i:2,name:'Dawid',money:'870 zł'}};
+function pTop(title,open,noTable){
+  return GEAR(16,64,open==='info')+(open==='hideW'?'':BTN(154,758,110,48,'Wiedza',open==='wiedza'?PRESS:SEC))+T(374,92,title,{fg:TH.text,bg:TH.bg,size:18,font:'Fraunces',w:900,anchor:'end'})+(noTable?'':`<ellipse cx="195" cy="445" rx="175" ry="100" fill="${TH.panel}"/>`);
+}
+function pPlayers(o){
+  o=Object.assign({grey:{},tag:{},badge:{},bub:{},mini:M1},o||{});
+  let s='';
+  for(const k of ['B','C','D']){
+    const p=OPP[k];
+    s+=fig(p.x,224,0.45,p.i,o.grey[k])+TAG2(p.x,230,p.name,(o.money&&o.money[k])||p.money,o.tag[k]||'');
+    if(o.badge[k]){ s+=BADGE(p.x,284,o.badge[k],116)+MINI(p.x,312,marks(k,o.mini[k],o),120); }
+    else s+=MINI(p.x,284,marks(k,o.mini[k],o),120);
+    if(o.bub[k]){ const [lab,kind]=o.bub[k]; s+=BUB(p.x,118,lab,kind); }
+  }
+  if(!o.hideA) s+=fig(44,600,0.4,3,o.grey.A)+TAG2(160,552,'Ania (ty)',(o.money&&o.money.A)||'700 zł',o.tag.A||'',140)+MINI(300,563,marks('A',o.mini.A,o),140);
+  return s;
+}
+function pBar(frac){ return `<rect x="16" y="676" width="358" height="8" rx="4" fill="#2E2419"/><rect x="16" y="676" width="${(358*frac).toFixed(0)}" height="8" rx="4" fill="${TH.acc}"/>`; }
+// rząd przebić: +50 z lewej (dalej od kciuka prawej ręki, inny kolor), +10 z prawej; druga linia = cena po przebiciu
+function pRaise(base,disabled,y){
+  y=y||692;
+  return BTN(16,y,112,56,'+50',disabled?DIS:BIG,`→ ${base+50} zł`)+BTN(138,y,112,56,'+20',disabled?DIS:TH,`→ ${base+20} zł`)+BTN(260,y,114,56,'+10',disabled?DIS:TH,`→ ${base+10} zł`);
+}
+const pLine=(txt,time)=>T(16,666,txt,{fg:TH.text,bg:TH.bg,size:16,w:800})+(time?T(374,666,time,{fg:TH.gold,bg:TH.bg,size:16,w:800,anchor:'end'}):'');
+function pR1(){
+  return framePortrait(pTop('Runda 1 · 7/8')+card(127,350,0.36,CAT.Egipt,'Skarabeusz serca')+BTN(271,350,44,44,'i',SEC)+
+    pPlayers({grey:{C:1},tag:{C:'red'},badge:{C:'blokada: Dawid'},bub:{B:['450 zł','top'],D:['440 zł','fade']}})+
+    pLine('450 zł · prowadzi Bartek','7 s')+pBar(0.7)+pRaise(450)+BTN(16,758,130,48,'Bloker',SEC));
+}
+function pBloker(){
+  return framePortrait(pTop('Runda 1 · 7/8')+card(127,350,0.36,CAT.Egipt,'Skarabeusz serca')+
+    pPlayers({grey:{C:1},tag:{C:'red',B:'target',D:'target'},badge:{C:'blokada: Dawid'},bub:{B:['450 zł','top']}})+
+    T(16,666,'Wybierz gracza do blokady',{fg:TH.gold,bg:TH.bg,size:16,w:800})+T(374,666,'6 s',{fg:TH.gold,bg:TH.bg,size:16,w:800,anchor:'end'})+pBar(0.6)+pRaise(450,true)+BTN(16,758,130,48,'Anuluj',SEC));
+}
+function pBlockLeader(){
+  return framePortrait(pTop('Runda 1 · 7/8')+card(127,350,0.36,CAT.Egipt,'Skarabeusz serca')+BTN(271,350,44,44,'i',SEC)+
+    pPlayers({grey:{B:1},tag:{B:'red'},badge:{B:'blokada: Dawid'},bub:{B:['450 zł','top']}})+
+    T(16,642,'Bartek: oferta zostaje w mocy',{fg:TH.gold,bg:TH.bg,size:14,w:800})+
+    pLine('450 zł · prowadzi Bartek','10 s')+pBar(1)+pRaise(450)+BTN(16,758,130,48,'Bloker',SEC));
+}
+function pFirst(){ return framePortrait(pTop('Runda 1 · 1/8')+card(127,350,0.36,CAT.Egipt,'Oko Horusa')+BTN(271,350,44,44,'i',SEC)+pPlayers({money:R1START,blk:{},mini:{A:[],B:[],C:[],D:[]}})+pLine('Brak ofert · zacznij','10 s')+pBar(1)+pRaise(0)+BTN(16,758,130,48,'Bloker',SEC)); }
+function pRejected(){ return framePortrait(pTop('Runda 1 · 7/8')+card(127,350,0.36,CAT.Egipt,'Skarabeusz serca')+BTN(271,350,44,44,'i',SEC)+
+  pPlayers({bub:{D:['460 zł','top'],B:['450 zł','fade']}})+T(16,642,'Ktoś Cię uprzedził',{fg:TH.gold,bg:TH.bg,size:14,w:800})+pLine('460 zł · prowadzi Dawid','10 s')+pBar(1)+pRaise(460,true)+BTN(16,758,130,48,'Bloker',SEC)); }
+function pPeerOff(){ return framePortrait(pTop('Runda 1 · 7/8')+card(127,350,0.36,CAT.Egipt,'Skarabeusz serca')+BTN(271,350,44,44,'i',SEC)+
+  pPlayers({grey:{C:1},tag:{C:'out'},badge:{C:'offline'},bub:{B:['450 zł','top']}})+pLine('450 zł · prowadzi Bartek','7 s')+pBar(0.7)+pRaise(450)+BTN(16,758,130,48,'Bloker',SEC)); }
+function pBlokerTaken(){
+  return framePortrait(pTop('Runda 1 · 7/8')+card(127,350,0.36,CAT.Egipt,'Skarabeusz serca')+
+    pPlayers({grey:{C:1},tag:{C:'red',B:'target',D:'target'},badge:{C:'blokada: Dawid'},bub:{B:['450 zł','top']}})+
+    T(16,620,'Ten gracz jest już zablokowany przez innego',{fg:TH.gold,bg:TH.bg,size:14,w:800})+T(16,640,'gracza. Bloker niezużyty – wybierz innego.',{fg:TH.gold,bg:TH.bg,size:14,w:800})+
+    T(16,666,'Wybierz gracza do blokady',{fg:TH.gold,bg:TH.bg,size:16,w:800})+T(374,666,'5 s',{fg:TH.gold,bg:TH.bg,size:16,w:800,anchor:'end'})+pBar(0.5)+pRaise(450,true)+BTN(16,758,130,48,'Anuluj',SEC));
+}
+function pBlocked(){
+  return framePortrait(pTop('Runda 1 · 7/8')+card(127,350,0.36,CAT.Egipt,'Skarabeusz serca')+
+    pPlayers({grey:{A:1},tag:{A:'red'},bub:{B:['450 zł','top']}})+
+    T(16,624,'Blokada na Tobie: Dawid.',{fg:TH.muted,bg:TH.bg,size:16,body:true})+T(16,646,'Nie licytujesz tej karty.',{fg:TH.muted,bg:TH.bg,size:16,body:true})+
+    pLine('450 zł · prowadzi Bartek','6 s')+pBar(0.6)+pRaise(450,true)+BTN(16,758,130,48,'Zablokowano',DIS));
+}
+function pR2(st){
+  const c=st==='confirm', sent=st==='sent', D=th=>c?DIS:th, bub={B:['złożona ✓','status'],D:['złożona ✓','status']};
+  let s=pTop('Runda 2 · 1/4',c?'hideW':'')+card(52,350,0.36,CAT.Inkowie,'Złota lama')+card(202,350,0.36,CAT.Slowianie,'Róg Światowida');
+  s+=pPlayers({money:R2M,bub,mini:M2})+T(195,144,'myśli…',{fg:TH.dim,bg:TH.bg,size:14,w:800,anchor:'middle'});
+  s+=T(16,618,sent?'Twoja oferta złożona':c?'Oferta jest ostateczna':'W ciemno · max 1200 zł',{fg:c?TH.gold:TH.text,bg:TH.bg,size:16,w:800})+T(374,618,sent?'18 s':'24 s',{fg:TH.gold,bg:TH.bg,size:16,w:800,anchor:'end'});
+  s+=`<rect x="16" y="628" width="358" height="8" rx="4" fill="#2E2419"/><rect x="16" y="628" width="${sent?161:215}" height="8" rx="4" fill="${TH.acc}"/>`;
+  if(sent){
+    s+=`<rect x="16" y="646" width="358" height="48" rx="10" fill="${TH.chipBg}" stroke="${TH.gold}" stroke-width="3"/>`+T(195,678,'450 zł ✓',{fg:TH.chipInk,bg:TH.chipBg,size:20,w:800,anchor:'middle'});
+    s+=T(16,722,'Czekamy na: Celina',{fg:TH.muted,bg:TH.bg,size:16,body:true})+T(16,744,'Ujawnienie, gdy złożą wszyscy (max 30 s).',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+    return framePortrait(s+BTN(16,758,130,48,'Bloker',SEC));
+  }
+  s+=`<rect x="16" y="646" width="184" height="48" rx="10" fill="${TH.chipBg}" stroke="${c?TH.gold:TH.ink}" stroke-width="3"/>`+T(108,678,'450 zł',{fg:TH.chipInk,bg:TH.chipBg,size:20,w:800,anchor:'middle'});
+  s+=BTN(208,646,79,48,'−50',D(SEC))+BTN(295,646,79,48,'−10',D(SEC));
+  s+=BTN(16,702,112,48,'+50',D(BIG))+BTN(138,702,112,48,'+20',D(TH))+BTN(260,702,114,48,'+10',D(TH));
+  s+=c?BTN(16,758,130,48,'Wróć',SEC)+BTN(154,758,220,48,'Tak, złóż'):BTN(16,758,130,48,'Bloker',SEC)+BTN(272,758,102,48,'Złóż ofertę');
+  return framePortrait(s);
+}
+function pR2Reveal(){ return framePortrait(pTop('Runda 2 · 2/4')+card(52,350,0.36,CAT.Egipt,'Złota maska faraona')+card(202,350,0.36,CAT.Orient,'Maska teatru Nō')+
+  pPlayers({money:R2P2M,tag:{A:'won'},bub:{B:['200 zł',''],C:['300 zł',''],D:['450 zł','']},mini:Object.assign({},M2,{B:[[0,2],[1,1],[2,2]]})})+T(16,642,'Twoja oferta 500 zł jest najwyższa',{fg:TH.gold,bg:TH.bg,size:14,w:800})+pLine('Ania wygrywa · płaci raz 500 zł','')); }
+function pR2Bloker(){ return framePortrait(pTop('Runda 2 · 4/4')+card(52,350,0.36,CAT.Polinezja,'Haczyk Hei Matau')+card(202,350,0.36,CAT.Unikaty,'Złoty Stołek Aszanti')+
+  pPlayers({money:{A:'650 zł',B:'150 zł',C:'1040 zł',D:'920 zł'},blk:{D:'used',C:'used'},tag:{B:'target',C:'target',D:'target'},bub:{C:['złożona ✓','status']},mini:{A:[[0,2],[4,1],[5,1]],B:[[0,2],[1,1],[2,2]],C:[[4,1]],D:[[1,1],[3,1],[4,1]]}})+
+  T(16,666,'Wybierz gracza do blokady',{fg:TH.gold,bg:TH.bg,size:16,w:800})+T(374,666,'22 s',{fg:TH.gold,bg:TH.bg,size:16,w:800,anchor:'end'})+pBar(0.73)+T(16,708,'Czas biegnie bez zmian. Oferta',{fg:TH.muted,bg:TH.bg,size:14,w:800})+T(16,728,'zablokowanego się nie liczy.',{fg:TH.muted,bg:TH.bg,size:14,w:800})+BTN(16,758,130,48,'Anuluj',SEC)); }
+function pDog(){
+  return framePortrait(pTop('Runda 2 · 1/4')+card(52,350,0.36,CAT.Inkowie,'Złota lama')+card(202,350,0.36,CAT.Slowianie,'Róg Światowida')+
+    pPlayers({money:R2M,grey:{C:1,D:1},badge:{C:'poza dogrywką',D:'poza dogrywką'},bub:{B:['450 zł','top'],C:['300 zł',''],D:['200 zł','']},mini:M2})+
+    T(16,642,'Remis 450 zł: Ty i Bartek',{fg:TH.gold,bg:TH.bg,size:14,w:800})+pLine('Dogrywka · przebij, by prowadzić','10 s')+pBar(1)+pRaise(450)+BTN(16,758,130,48,'Bez blokad',DIS));
+}
+function pDogOut(){
+  return framePortrait(pTop('Runda 2 · 1/4')+card(52,350,0.36,CAT.Inkowie,'Złota lama')+card(202,350,0.36,CAT.Slowianie,'Róg Światowida')+
+    pPlayers({money:R2M,grey:{A:1,C:1},tag:{},badge:{C:'poza dogrywką'},bub:{B:['450 zł','top'],D:['450 zł','top'],C:['300 zł','']},mini:M2})+
+    T(16,642,'Dogrywka: Bartek i Dawid',{fg:TH.gold,bg:TH.bg,size:14,w:800})+pLine('Nie bierzesz udziału','10 s')+pBar(1)+pRaise(450,true)+BTN(16,758,130,48,'Bez blokad',DIS));
+}
+function pR3(){
+  return framePortrait(pTop('Runda 3 · 1/4')+card(52,350,0.36,CAT.Slowianie,'Topór Peruna')+cardBack(202,350,0.36)+
+    pPlayers({money:R3M,blk:R3B,bub:{D:['300 zł','fade']},mini:M3})+pLine('320 zł · prowadzisz','6 s')+pBar(0.6)+pRaise(320,true)+BTN(16,758,130,48,'Bloker użyty',DIS));
+}
+function pR3Reveal(nob){
+  const A=nob?[CAT.Unikaty,'Excalibur w kamieniu',CAT.Unikaty,'Kryształowa czaszka']:[CAT.Slowianie,'Topór Peruna',CAT.Orient,'Kusanagi'];
+  let s=pTop(nob?'Runda 3 · 4/4':'Runda 3 · 1/4')+card(82,350,0.3,A[0],A[1])+card(205,350,0.3,A[2],A[3])+BADGE(262,516,'odkryta',90);
+  s+=pPlayers(nob?{money:FINM,blk:{C:'used'},mini:MFIN}:{money:{A:'830 zł',B:'550 zł',C:'1140 zł',D:'1320 zł'},blk:{D:'used',C:'used',A:'new'},tag:{A:'won'},mini:Object.assign({},M3,{A:[[0,2],[2,1,1],[4,2,1],[5,1]]})});
+  s+=T(16,642,nob?'Odkryta karta: '+A[3]+' · para wychodzi z gry':'Odkryta: Kusanagi · Orient: inni −100 zł',{fg:TH.gold,bg:TH.bg,size:14,w:800})+pLine(nob?'Brak ofert · dalej za 3 s':'Ania wygrywa parę · 320 zł','');
+  return framePortrait(s);
+}
+function pWynik(){
+  let s=pTop('Runda 1 · 7/8');
+  const c={fg:TH.chipInk,bg:TH.chipBg,size:16,body:true,anchor:'middle'};
+  s+=`<rect x="30" y="380" width="330" height="110" rx="14" fill="${TH.chipBg}" stroke="${TH.gold}" stroke-width="4"/>`;
+  s+=T(195,414,'Bartek wygrywa',{fg:TH.chipInk,bg:TH.chipBg,size:22,font:'Fraunces',w:900,anchor:'middle'})+T(195,442,'Skarabeusz serca za 450 zł',c)+T(195,468,'Egipt: bonus na koniec partii',c);
+  s+=pPlayers({money:{B:'150 zł'},tag:{B:'won'},mini:Object.assign({},M1,{B:[[0,2,1],[2,1]]})});
+  const m={fg:TH.minus,bg:TH.bg,size:16,w:800,anchor:'middle'};
+  s+=T(70,362,'−450 zł',m);
+  s+=pLine('Sprzedane za 450 zł','');
+  return framePortrait(s);
+}
+// arkusz od dołu nad strefa akcji (y 344–642): cena, czas i przyciski zostają widoczne
+// arkusz od dołu: ten sam układ co panel z lewej, „×” w prawym górnym rogu
+function SHEET(title,o){
+  const rows=o.rows, foot=o.foot||[], tab=o.tabs, step=(tab||o.head)?26:28, r0=(tab||o.head)?488:440, fy=r0+(rows.length-1)*step+30;
+  let s=`<rect x="8" y="344" width="374" height="298" rx="18" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/><rect x="165" y="352" width="60" height="5" rx="2.5" fill="#B8AA94"/>`;
+  s+=T(24,386,title,{fg:TH.panelText,bg:TH.panel,size:20,font:'Fraunces',w:900})+CLOSEX(328,356);
+  if(tab){ const on=tab==='moja';
+    s+=ICONTAB(24,408,0,on)+ICONTAB(76,408,1,!on);
+    s+=T(134,427,WLAB[tab][0],{fg:TH.panelText,bg:TH.panel,size:16,w:800})+T(134,447,WLAB[tab][1],{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+    s+=`<rect x="20" y="464" width="350" height="2" fill="#D8CBB3"/>`;
+  } else if(o.head){ const [ic,l1,l2]=o.head, lx=ic===null?24:80;
+    if(ic!==null) s+=`<rect x="24" y="408" width="44" height="44" rx="10" fill="${TH.chipBg}" stroke="#D8CBB3" stroke-width="2"/>`+GLYPH(ic,46,430,10);
+    s+=T(lx,427,l1,{fg:TH.panelText,bg:TH.panel,size:16,w:800})+T(lx,447,l2,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+    s+=`<rect x="20" y="464" width="350" height="2" fill="#D8CBB3"/>`;
+  } else s+=T(24,414,o.sub,{fg:TH.panelText,bg:TH.panel,size:14,w:800});
+  rows.forEach(([a,tag,b,hl],i)=>{ const y=r0+i*step, bg=hl?TH.gold:TH.panel, g=typeof tag==='number';
+    if(hl) s+=`<rect x="16" y="${y-20}" width="358" height="27" rx="6" fill="${TH.gold}"/>`;
+    s+=(g?GLYPH(tag,32,y-5,6):'')+T(g?46:24,y,a,{fg:TH.panelText,bg,size:16,w:hl?800:700,body:true})+(tag&&!g?KTAG(296,y,tag,hl):'')+T(366,y,b,{fg:TH.panelText,bg,size:16,w:800,anchor:'end',body:true}); });
+  foot.forEach((f,i)=>{ s+=T(24,fy+i*22,f,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}); });
+  return s;
+}
+const pSheetBase=(open)=>pTop('Runda 1 · 7/8',open,true)+pPlayers({hideA:1,grey:{C:1},tag:{C:'red'},badge:{C:'blokada: Dawid'},bub:{B:['450 zł','top']}})+
+  pLine('450 zł · prowadzi Bartek','6 s')+pBar(0.6)+pRaise(450)+BTN(16,758,130,48,'Bloker',SEC);
+function pWiedza(){ return framePortrait(pSheetBase('wiedza')+SHEET('Twoja wiedza',{tabs:'moja',rows:WIEDZA_ROWS})); }
+function pWiedzaWsp(){ return framePortrait(pSheetBase('wiedza')+SHEET('Twoja wiedza',{tabs:'wsp',rows:WSP_ROWS})); }
+function pEfekt(){ return framePortrait(pSheetBase('')+SHEET('Efekt: Egipt',{head:EFEKT_HEAD,rows:EFEKT_ROWS,foot:EFEKT_FOOT})); }
+function pKarty(){ return framePortrait(pSheetBase('')+SHEET('Karty gracza: Bartek',{head:KARTY_B_HEAD,rows:KARTY_B_ROWS,foot:KARTY_FOOT})); }
+function pDim(){
+  let s=`<ellipse cx="195" cy="445" rx="175" ry="100" fill="${TH.panel}"/>`;
+  for(const k of ['B','C','D']) s+=fig(OPP[k].x,224,0.45,OPP[k].i,false);
+  s+=fig(44,600,0.4,3,false);
+  return `<g data-under="1">${s}</g><rect width="390" height="844" fill="${TH.ink}" opacity="0.7"/>`;
+}
+function pInfoPol(){
+  return framePortrait(pSheetBase('info')+SHEET('    Polinezja',{head:[3,'Na koniec: stawka × Twoje karty','nie masz jeszcze kart'],rows:[['1 karta','','50 zł × karty'],['2 karty','','100 zł × karty'],['3 karty','','150 zł × karty'],['4 karty','','200 zł × karty']],foot:['Liczą się karty ze wszystkich kategorii.']})+BACKX(272,356));
+}
+function pKom(){
+  let s=pDim()+`<rect x="20" y="260" width="350" height="300" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  const c={fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'};
+  s+=T(195,316,'Koniec rundy 1',{fg:TH.panelText,bg:TH.panel,size:26,font:'Fraunces',w:900,anchor:'middle'});
+  s+=T(195,362,'Dopłata: +500 zł dla każdego gracza',c)+T(195,390,'Runda 2: pary kart, oferty w ciemno',c)+T(195,418,'Czas na ofertę: 30 s',c)+T(195,446,'Remis najwyższych ofert = dogrywka',c);
+  s+=T(195,510,'Start za 6 s',{fg:TH.warmTxt,bg:TH.panel,size:18,w:800,anchor:'middle'});
+  return framePortrait(s);
+}
+function pInfo(){
+  let s=pSheetBase('info')+`<rect x="8" y="344" width="374" height="298" rx="18" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/><rect x="165" y="352" width="60" height="5" rx="2.5" fill="#B8AA94"/>`;
+  s+=T(24,386,'Gra i ustawienia',{fg:TH.panelText,bg:TH.panel,size:20,font:'Fraunces',w:900})+CLOSEX(328,356);
+  s+=T(24,414,INFO_HEAD[1],{fg:TH.panelText,bg:TH.panel,size:14,w:800});
+  INFO_ROWS.forEach(([a,,b,hl],i)=>{ const y=440+i*24, bg=hl?TH.gold:TH.panel;
+    if(hl) s+=`<rect x="16" y="${y-18}" width="358" height="24" rx="6" fill="${TH.gold}"/>`;
+    s+=T(24,y,a,{fg:TH.panelText,bg,size:16,w:hl?800:700,body:true})+T(366,y,b,{fg:TH.panelText,bg,size:16,w:800,anchor:'end',body:true}); });
+  s+=T(24,512,INFO_FOOT[0],{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  for(let i=0;i<6;i++) s+=ICONTAB(24+i*52,524,i,false);
+  s+=PCHECK(24,580,'Dźwięk',true)+PCHECK(176,580,'Wibracje',true);
+  return framePortrait(s);
+}
+function pEnd(guest){
+  const ROWS=guest?END_ROWS.map(r=>[r[0]==='Ania (ty)'?'Ania':r[0]==='Bartek'?'Bartek (ty)':r[0],...r.slice(1)]):END_ROWS;
+  let s=T(16,96,'Koniec partii',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900})+T(16,122,'Wygrywa Ania',{fg:TH.gold,bg:TH.bg,size:18,w:800});
+  s+=`<rect x="12" y="136" width="366" height="270" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  s+=`<rect x="20" y="172" width="350" height="54" rx="8" fill="${TH.gold}" stroke="${TH.ink}" stroke-width="2"/>`;
+  const xs=[28,128,214,300];
+  ['Gracz','Gotówka','Wartość','Suma'].forEach((h,i)=>{ s+=T(xs[i],162,h,{fg:TH.panelText,bg:TH.panel,size:14,w:800}); });
+  ROWS.forEach((r,ri)=>{ const y=194+ri*56, bg=ri===0?TH.gold:TH.panel;
+    [r[0],r[1],r[2],r[4]].forEach((c,ci)=>{ s+=T(xs[ci],y,c,{fg:TH.panelText,bg,size:16,w:ci===0||ci===3?800:700,body:true}); });
+    s+=T(28,y+21,'Bonusy: '+r[3],{fg:TH.panelText,bg,size:14,w:700}); });
+  s+=T(16,430,'Mecz do 2 wygranych: Ania 1 · pozostali 0',{fg:TH.text,bg:TH.bg,size:16,body:true})+T(16,452,'Rzut kostką Unikatów: 4',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=BTN(16,466,175,48,'Szczegóły bonusów',SEC)+BTN(199,466,175,48,'Karty i ceny',SEC)+BTN(16,522,175,48,'Wartości kart',SEC);
+  s+=guest?T(199,546,'Następną partię',{fg:TH.muted,bg:TH.bg,size:14,w:800})+T(199,564,'rozpocznie gospodarz.',{fg:TH.muted,bg:TH.bg,size:14,w:800}):BTN(199,522,175,48,'Następna partia');
+  s+=`<rect x="12" y="584" width="366" height="222" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`+T(28,612,'Ankieta (1 min)',{fg:TH.panelText,bg:TH.panel,size:16,w:800})+T(28,634,'Jak oceniasz tę partię?',{fg:TH.panelText,bg:TH.panel,size:16,body:true});
+  for(let i=0;i<5;i++) s+=BTN(28+i*68,646,60,44,String(i+1),SEC);
+  s+=T(28,712,'1 = bardzo słabo',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800})+T(362,712,'5 = bardzo dobrze',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800,anchor:'end'});
+  return framePortrait(s+BTN(28,726,170,44,'Pomiń ankietę',SEC)+T(28,794,'Pytania są nieobowiązkowe.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}));
+}
+function pValues(){
+  let s=T(16,96,'Wartości kart',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900});
+  for(let i=0;i<6;i++) s+=ICONTAB(16+i*52,112,i,i===0);
+  s+=`<rect x="12" y="172" width="366" height="210" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`+T(28,202,'Egipt · scenariusz 1',{fg:TH.panelText,bg:TH.panel,size:16,w:800});
+  VALS[0][1].forEach(([n,v],i)=>{ const y=236+i*30, mine=MINE.includes(n), bg=mine?TH.gold:TH.panel;
+    if(mine) s+=`<rect x="20" y="${y-20}" width="350" height="28" rx="6" fill="${TH.gold}"/>`;
+    s+=T(28,y,n,{fg:TH.panelText,bg,size:16,w:mine?800:700,body:true})+T(362,y,v+' zł',{fg:TH.panelText,bg,size:16,w:800,anchor:'end',body:true}); });
+  s+=T(16,412,'Ikony przełączają kategorie.',{fg:TH.muted,bg:TH.bg,size:14,w:800})+T(16,434,'Podświetlone: Twoje karty.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  return framePortrait(s+BTN(16,754,200,48,'Wróć do wyniku',SEC));
+}
+function pSurvey(){
+  let s=T(16,96,'Ankieta po partii',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900})+T(374,96,'pytanie 1 z 9',{fg:TH.muted,bg:TH.bg,size:16,w:800,anchor:'end'});
+  s+=`<rect x="12" y="120" width="366" height="380" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`+T(28,160,'Jak oceniasz tę partię?',{fg:TH.panelText,bg:TH.panel,size:18,w:800});
+  ANK1.forEach((l,i)=>{ s+=BTN(28,180+i*52,334,44,l,i===3?PRESS:SEC); });
+  s+=T(28,470,'Pytania są nieobowiązkowe.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  return framePortrait(s+BTN(16,754,170,48,'Pomiń ankietę',SEC)+BTN(204,754,170,48,'Dalej'));
+}
+function pKartyCeny(){
+  let s=T(16,96,'Karty i ceny',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900});
+  ['Ania','Bartek','Celina','Dawid'].forEach((l,i)=>{ s+=BTN(16+i*91,112,83,44,l,i===0?PRESS:SEC); });
+  s+=`<rect x="12" y="172" width="366" height="362" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  let P=0,V=0;
+  BUYS_A.forEach(([r,cats,n,p,v],i)=>{ const y=204+i*58, d=DIFF(v,p);
+    P+=p; V+=v;
+    s+=cats.map((ci,k)=>GLYPH(ci,34+k*16,y-5,6)).join('')+T(28+cats.length*16+8,y,n,{fg:TH.panelText,bg:TH.panel,size:16,w:800,body:true});
+    s+=T(28,y+24,`${r} · ${p} zł → warte ${v} zł`,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800})+T(362,y+24,d.t,{fg:d.c,bg:TH.panel,size:16,w:800,anchor:'end',body:true}); });
+  const d=DIFF(V,P);
+  s+=`<rect x="20" y="484" width="350" height="2" fill="#D8CBB3"/>`+T(28,514,`Razem: ${P} zł → ${V} zł`,{fg:TH.panelText,bg:TH.panel,size:16,w:800,body:true})+T(362,514,d.t,{fg:d.c,bg:TH.panel,size:16,w:800,anchor:'end',body:true});
+  s+=T(16,566,'Różnica = wartość minus cena.',{fg:TH.muted,bg:TH.bg,size:14,w:800})+T(16,588,'Para to jeden zakup.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  s+=BTN(16,754,200,48,'Wróć do wyniku',SEC);
+  return framePortrait(s);
+}
+function pDice(){
+  let s=pDim()+`<rect x="24" y="250" width="342" height="360" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  const c={fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'};
+  s+=T(195,296,'Rzut kostką Unikatów',{fg:TH.panelText,bg:TH.panel,size:22,font:'Fraunces',w:900,anchor:'middle'})+DIE(145,318,100,4);
+  s+=T(195,456,'Wynik: 4',{fg:TH.panelText,bg:TH.panel,size:20,w:800,anchor:'middle'})+T(195,484,'Jeden wspólny rzut dla wszystkich',c);
+  s+=T(195,518,'Twoje Unikaty: 100 zł × 4 = +400 zł',Object.assign({},c,{w:800}))+T(195,580,'Wynik partii za 3 s',{fg:TH.warmTxt,bg:TH.panel,size:16,w:800,anchor:'middle'});
+  return framePortrait(s);
+}
+function pMatchEnd(shared,guest){
+  let s=T(16,96,'Koniec meczu',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900})+T(16,122,shared?'Wspólna wygrana: Ania i Bartek':'Wygrywa Ania: 2 wygrane partie',{fg:TH.gold,bg:TH.bg,size:18,w:800});
+  [['Ania (ty)',3,2,1],['Bartek',0,shared?2:1,shared?1:0],['Celina',1,0,0],['Dawid',2,0,0]].forEach(([n,fi,p,w],i)=>{ const x=100+(i%2)*190, y=250+Math.floor(i/2)*170;
+    s+=fig(x,y,0.6,fi,false)+TAG(x,y+6,n,w?'won':'',150)+T(x,y+60,p+(p===1?' wygrana':p?' wygrane':' wygranych'),{fg:w?TH.gold:TH.muted,bg:TH.bg,size:16,w:800,anchor:'middle'}); });
+  s+=`<rect x="12" y="512" width="366" height="118" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  const c={fg:TH.panelText,bg:TH.panel,size:16,body:true};
+  s+=T(28,538,'Partie',{fg:TH.panelText,bg:TH.panel,size:14,w:800});
+  ['1 · Biedna · Ania','2 · Klasyczna · Bartek',shared?'3 · Bogata · Ania i Bartek':'3 · Bogata · Ania'].forEach((t,i)=>{ s+=T(28,564+i*24,t,c); });
+  s+=guest?BTN(16,700,180,52,'Wyjdź do startu',SEC)+T(16,780,'Nowy mecz rozpocznie gospodarz.',{fg:TH.muted,bg:TH.bg,size:16,body:true}):BTN(16,700,200,52,'Nowy mecz')+BTN(224,700,150,52,'Wyjdź do startu',SEC)+T(16,780,'Ci sami gracze wracają do lobby.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  return framePortrait(s);
+}
+function pEndOld(){
+  let s=T(16,96,'Koniec partii',{fg:TH.text,bg:TH.bg,size:24,font:'Fraunces',w:900})+T(16,122,'Wygrywa Ania',{fg:TH.gold,bg:TH.bg,size:18,w:800});
+  s+=`<rect x="12" y="136" width="366" height="300" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  s+=`<rect x="20" y="174" width="350" height="56" rx="8" fill="${TH.gold}" stroke="${TH.ink}" stroke-width="2"/>`;
+  const xs=[28,128,214,300];
+  ['Gracz','Gotówka','Wartość','Suma'].forEach((h,i)=>{ s+=T(xs[i],164,h,{fg:TH.panelText,bg:TH.panel,size:14,w:800}); });
+  [['Ania (ty)','420 zł','1490 zł','3110 zł','Bonusy: +1200 zł'],['Bartek','180 zł','1650 zł','2130 zł','Bonusy: +300 zł'],['Dawid','95 zł','1295 zł','1790 zł','Bonusy: +400 zł'],['Celina','510 zł','1140 zł','1650 zł','Bonusy: 0 zł']].forEach((r,ri)=>{
+    const y=198+ri*62, bg=ri===0?TH.gold:TH.panel;
+    r.slice(0,4).forEach((c,ci)=>{ s+=T(xs[ci],y,c,{fg:TH.panelText,bg,size:16,w:ci===0||ci===3?800:700,body:true}); });
+    s+=T(28,y+21,r[4],{fg:TH.panelText,bg,size:14,w:700});
+  });
+  s+=T(16,466,'Mecz do 2 wygranych:',{fg:TH.text,bg:TH.bg,size:16,body:true})+T(16,490,'Ania 1 · pozostali 0',{fg:TH.text,bg:TH.bg,size:16,body:true});
+  s+=T(16,520,'Rzut kostką Unikatów: 4',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=BTN(16,540,358,48,'Szczegóły bonusów',SEC)+BTN(16,596,226,48,'Następny scenariusz')+BTN(250,596,124,48,'Ankieta',SEC);
+  s+=T(16,672,'Twoje karty (Ania)',{fg:TH.muted,bg:TH.bg,size:14});
+  [3,0,1,0,1,2].forEach((n,i)=>{ s+=CHIP(40+(i%2)*168,682+Math.floor(i/2)*40,i,String(n)); });
+  return framePortrait(s);
+}
+const PBONUS=[
+  ['Ania (ty) · +600 zł','Egipt (2): +200 · Unikaty: 100 × 4 = +400','W grze: Twój Orient – inni −50, potem −100'],
+  ['Dawid · +650 zł','Polinezja: 50 × 5 = +250 · Unikaty: +400','W grze: Inkowie +50, Orienty innych −200'],
+  ['Bartek · +550 zł','Egipt (2): +200 · Polinezja: 50 × 7 = +350','W grze: Inkowie +150, Orienty innych −250'],
+  ['Celina · +550 zł','Polinezja: 50 × 3 = +150 · Unikaty: +400','W grze: Orienty innych −200']];
+function pEndBonus(){
+  let s=pDim()+`<rect x="12" y="70" width="366" height="700" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(32,116,'Szczegóły bonusów',{fg:TH.panelText,bg:TH.panel,size:24,font:'Fraunces',w:900});
+  s+=T(32,140,'Efekty z gry są już w gotówce',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  PBONUS.forEach(([n,a,b],i)=>{ const y=180+i*104;
+    s+=T(32,y,n,{fg:TH.panelText,bg:TH.panel,size:16,w:800,body:true})+T(32,y+26,a,{fg:TH.panelText,bg:TH.panel,size:16,body:true})+T(32,y+48,b,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}); });
+  s+=BTN(95,700,200,48,'Wróć do tabeli');
+  return framePortrait(s);
+}
+function pStart(){
+  let s=T(24,150,'Licytator',{fg:TH.text,bg:TH.bg,size:40,font:'Fraunces',w:900})+T(24,178,'Aukcja kolekcji dla 4 graczy',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=INPUT(24,236,342,'Twój pseudonim','Ania')+BTN(24,300,342,52,'Utwórz stół');
+  s+=T(195,402,'albo dołącz do stołu',{fg:TH.muted,bg:TH.bg,size:16,body:true,anchor:'middle'});
+  s+=INPUT(24,446,200,'Kod stołu (4 litery)','','np. TUMI')+BTN(232,446,134,48,'Dołącz',SEC);
+  s+=T(24,530,'Masz link od znajomego?',{fg:TH.muted,bg:TH.bg,size:14,w:800})+T(24,552,'Otwórz go, a kod wpisze się sam.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  s+=card(96,600,0.38,CAT.Orient,'Waza Ming')+card(236,614,0.38,CAT.Egipt,'Skarabeusz serca')+BTN(246,72,120,44,'Ustawienia',SEC);
+  return framePortrait(s);
+}
+const PSEAT={fig:80,s:0.45,name:106,role:128,btn:118};
+function pLobbyTop(){ return T(16,96,'Lobby · stół TUMI',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900})+BTN(16,112,120,44,'Jak grać',SEC)+BTN(144,112,160,44,'Kopiuj link',SEC); }
+function pHostLobby(){
+  let s=pLobbyTop();
+  [{name:'Ania (ty)',role:'gospodarz',gold:1,fi:3},{name:'Bartek',role:'gracz',fi:0},{name:'Bot 1',fi:1,remove:1},{name:'Bot 2',fi:2,remove:1}].forEach((o,i)=>{ s+=SEAT(16+(i%2)*187,172+Math.floor(i/2)*180,171,170,o,PSEAT); });
+  s+=T(16,552,'Scenariusz',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  [['1 · Biedna',16,562],['2 · Klasyczna',203,562],['3 · Bogata',16,614],['Losowy',203,614]].forEach(([l,x,y],i)=>{ s+=BTN(x,y,171,44,l,i===0?PRESS:SEC); });
+  s+=T(16,684,'Biedna: karty tańsze niż gotówka.',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=CHECK(16,696,'Stół testowy',false)+BTN(16,754,358,52,'Rozpocznij partię');
+  return framePortrait(s);
+}
+function pGuestLobby(){
+  let s=pLobbyTop();
+  [{name:'Ania',role:'gospodarz',gold:1,fi:3},{name:'Bartek (ty)',role:'gracz',fi:0},{name:'Bot 1',role:'bot',fi:1},{name:'Bot 2',role:'bot',fi:2}].forEach((o,i)=>{ s+=SEAT(16+(i%2)*187,172+Math.floor(i/2)*180,171,170,o,PSEAT); });
+  s+=T(16,552,'Scenariusz (wybiera gospodarz)',{fg:TH.muted,bg:TH.bg,size:14,w:800})+T(16,580,'1 · Biedna aukcja',{fg:TH.text,bg:TH.bg,size:18,w:800});
+  s+=T(16,606,'Karty tańsze niż gotówka.',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=T(195,700,'Czekamy, aż Ania rozpocznie…',{fg:TH.gold,bg:TH.bg,size:18,w:800,anchor:'middle'})+BTN(16,754,160,48,'Opuść stół',SEC);
+  return framePortrait(s);
+}
+function pHowTo(){
+  let s=`<rect width="390" height="844" fill="${TH.ink}" opacity="0.7"/><rect x="12" y="70" width="366" height="674" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(32,116,'Jak grać',{fg:TH.panelText,bg:TH.panel,size:24,font:'Fraunces',w:900})+CLOSEX(322,84);
+  const r=HOWBLOCK(32,156,HOWTO);
+  s+=r.s+T(32,r.y,'Efekty kategorii',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  for(let i=0;i<6;i++) s+=ICONTAB(32+i*52,r.y+12,i,false);
+  return framePortrait(s);
+}
+function pLobby(){
+  let s=T(16,96,'Przygotowanie · TUMI',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900})+TIMER(350,90,22,'42 s');
+  s+=T(16,134,'Scenariusz 1 · Biedna aukcja',{fg:TH.text,bg:TH.bg,size:16,w:800})+T(16,156,'Na start: 1000 zł i gotowy Bloker.',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=BTN(16,170,120,44,'Jak grać',SEC)+BTN(144,170,110,44,'Wiedza',PRESS);
+  [['Ania (ty)',true,3],['Bartek',true,0],['Celina',false,1],['Dawid',false,2]].forEach(([n,ready,i],k)=>{ const x=56+k*93;
+    s+=fig(x,290,0.42,i,!ready)+T(x,308,n,{fg:ready?TH.text:TH.dim,bg:TH.bg,size:16,w:800,anchor:'middle'})+T(x,328,ready?'GOTOWE':'czeka',{fg:ready?TH.gold:TH.dim,bg:TH.bg,size:14,w:800,anchor:'middle'});
+  });
+  s+=SHEET('Twoja wiedza',{tabs:'moja',rows:WIEDZA_ROWS.map(r=>[r[0],r[1],r[2]]),foot:['Wspólną (Inkowie) zna też Bartek.']});
+  s+=T(16,666,'Kategorie (dotknij: efekt)',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  for(let i=0;i<6;i++) s+=ICONTAB(16+i*52,676,i,false);
+  s+=BTN(95,740,200,48,'Gotowe ✓',Object.assign({},TH,{acc:'#9A6414',btnTxt:'#FFFFFF'}));
+  s+=T(195,804,'dotknij ponownie, aby cofnąć',{fg:TH.dim,bg:TH.bg,size:14,w:800,anchor:'middle'});
+  return framePortrait(s);
+}
+// ---------- stół testowy (pakiet 4): plakietka i skróty gospodarza ----------
+function r1Test(){
+  let s=header('Runda 1 · 7/8','6 s','','')+BADGE(272,32,'STÓŁ TESTOWY',130)+BTN(178,66,96,44,'Skróty',PRESS)+card(376,20,0.55,CAT.Egipt,'Skarabeusz serca')+BTN(592,20,44,44,'i',SEC)+
+    players({only:['C','A'],grey:{C:1},tag:{C:'red'},badge:{C:['blokada: Dawid',196]}})+raiseZone('450 zł · prowadzi Bartek',450)+blockerBtn();
+  s+=`<rect x="16" y="118" width="344" height="244" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(36,152,'Skróty testowe',{fg:TH.panelText,bg:TH.panel,size:22,font:'Fraunces',w:900})+CLOSEX(304,124);
+  s+=T(36,186,'Tylko gospodarz, tylko na stole testowym.',{fg:TH.panelText,bg:TH.panel,size:14,w:800});
+  s+=BTN(36,200,148,44,'Dalej')+BTN(192,200,148,44,'Do rundy 2')+BTN(36,252,148,44,'Do rundy 3')+BTN(192,252,148,44,'Zakończ partię');
+  s+=T(36,322,'„Dalej”: koniec etapu, jakby minął czas.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800})+T(36,344,'Pominięte karty: losowy gracz płaci 50 zł.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  return frame(s);
+}
+// ---------- pion: brakujące stany (pakiet 4) ----------
+function pCash(){
+  return framePortrait(pTop('Runda 1 · 7/8')+card(127,350,0.36,CAT.Egipt,'Skarabeusz serca')+BTN(271,350,44,44,'i',SEC)+pPlayers({bub:{D:['680 zł','top']}})+
+    pLine('680 zł · prowadzi Dawid','8 s')+pBar(0.8)+BTN(16,692,112,56,'+50',DIS,'brak gotówki')+BTN(138,692,112,56,'+20',TH,'→ 700 zł')+BTN(260,692,114,56,'+10',TH,'→ 690 zł')+BTN(16,758,130,48,'Bloker',SEC));
+}
+function pR2Blocked(){
+  return framePortrait(pTop('Runda 2 · 3/4')+card(52,350,0.36,CAT.Orient,'Terakotowy wojownik')+card(202,350,0.36,CAT.Polinezja,'Podwójne kanu')+
+    pPlayers({money:{A:'700 zł',B:'200 zł',C:'1090 zł',D:'1320 zł'},blk:{D:'used',C:'used'},grey:{A:1},tag:{A:'red'},bub:{B:['złożona ✓','status']},mini:{A:[[0,2],[4,1],[5,1]],B:[[0,2],[1,1],[2,2]],C:[[4,1]],D:[[1,1]]}})+T(374,618,'24 s',{fg:TH.gold,bg:TH.bg,size:16,w:800,anchor:'end'})+
+    T(16,646,'Blokada na Tobie: Celina.',{fg:TH.text,bg:TH.bg,size:16,w:800})+T(16,670,'W tej parze Twoja oferta się nie liczy.',{fg:TH.muted,bg:TH.bg,size:16,body:true})+BTN(16,758,130,48,'Zablokowano',DIS));
+}
+function pDrawRes(round,title,l1,l2,line,o){
+  let s=pTop(round);
+  s+=`<rect x="30" y="380" width="330" height="110" rx="14" fill="${TH.chipBg}" stroke="${TH.gold}" stroke-width="4"/>`;
+  const c={fg:TH.chipInk,bg:TH.chipBg,size:16,body:true,anchor:'middle'};
+  s+=T(195,414,title,{fg:TH.chipInk,bg:TH.chipBg,size:22,font:'Fraunces',w:900,anchor:'middle'})+T(195,442,l1,c)+T(195,468,l2,c);
+  return framePortrait(s+pPlayers(o)+pLine(line,''));
+}
+const pNoBids=()=>pDrawRes('Runda 1 · 8/8','Brak ofert','Nikt nie licytował','Muszla Pū wychodzi z gry','Dalej za 3 s',{});
+const pTieDraw=()=>pDrawRes('Runda 2 · 1/4','Losowanie: Bartek','Remis 450 zł, nikt nie przebił','Płaci 450 zł · Inkowie +50 zł','Dogrywka bez przebicia',{money:Object.assign({},R2M,{B:'250 zł'}),tag:{B:'won'},grey:{C:1,D:1},mini:Object.assign({},M2,{B:[[0,2],[1,1,1],[2,2,1]]})});
+function pOffline(){
+  return framePortrait(pTop('Runda 1 · 7/8')+card(127,350,0.36,CAT.Egipt,'Skarabeusz serca')+BTN(271,350,44,44,'i',SEC)+pPlayers({bub:{B:['450 zł','top']}})+
+    T(16,642,'Twoje miejsce czeka, gra toczy się dalej.',{fg:TH.muted,bg:TH.bg,size:14,w:800})+
+    pLine('Brak połączenia · łączę…','7 s')+pBar(0.7)+pRaise(450,true)+BTN(16,758,130,48,'Bloker',DIS));
+}
+function pPrepEfekt(){
+  return framePortrait(`<rect width="390" height="844" fill="${TH.ink}" opacity="0.7"/>`+SHEET('Efekt: Egipt',{head:[0,'Bonus na koniec partii','na razie nie masz kart'],rows:EFEKT_ROWS.map(r=>[r[0],r[1],r[2]]),foot:['Bonus liczy się po rundzie 3.']}));
+}
+function pTest(){
+  let s=GEAR(16,64,false)+BTN(68,64,96,44,'Wiedza',SEC)+BTN(258,64,116,44,'Skróty',PRESS);
+  s+=pPlayers({hideA:1,grey:{C:1},tag:{C:'red'},badge:{C:'blokada: Dawid'},bub:{B:['450 zł','top']}})+pLine('450 zł · prowadzi Bartek','6 s')+pBar(0.6)+pRaise(450)+BTN(16,758,130,48,'Bloker',SEC);
+  s+=`<rect x="8" y="344" width="374" height="298" rx="18" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/><rect x="165" y="352" width="60" height="5" rx="2.5" fill="#B8AA94"/>`;
+  s+=T(24,386,'Skróty testowe',{fg:TH.panelText,bg:TH.panel,size:20,font:'Fraunces',w:900})+CLOSEX(328,356)+BADGE(89,404,'STÓŁ TESTOWY',130)+T(166,420,'tylko gospodarz',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  s+=BTN(24,440,167,48,'Dalej')+BTN(199,440,167,48,'Do rundy 2')+BTN(24,496,167,48,'Do rundy 3')+BTN(199,496,167,48,'Zakończ partię');
+  s+=T(24,574,'„Dalej”: koniec etapu, jakby minął czas.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800})+T(24,596,'Pominięte karty: losowy gracz płaci 50 zł.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  return framePortrait(s);
+}
+// ---------- telefon w poziomie 844×390: wszystkie ekrany (pakiet 4); treść w x 47–797, y 8–369 ----------
+const PH_ELL=`<ellipse cx="405" cy="215" rx="190" ry="80" fill="${TH.panel}"/>`;
+const phTop=(title,open)=>T(57,34,title,{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900})+GEAR(57,44,open==='info')+BTN(109,44,90,44,'Wiedza',open==='wiedza'?PRESS:SEC);
+const PHP={B:[140,214,0.55,0,'Bartek · 600 zł',222,258,[140,98]],C:[575,150,0.55,1,'Celina · 640 zł',158,192,[585,34]],D:[270,300,0.5,2,'Dawid · 870 zł',306,340,[280,190]],A:[500,300,0.5,3,'Ania (ty) · 700 zł',306,340,[400,250,'right']]};
+function phPlayers(o){
+  o=Object.assign({grey:{},tag:{},badge:{},bub:{},mini:M1},o||{}); let s='';
+  for(const k of ['B','C','D','A']){
+    if(o.only&&!o.only.includes(k)) continue;
+    const [x,y,sc,fi,name,ty,my,b]=PHP[k];
+    s+=fig(x,y,sc,fi,o.grey[k])+TAG(x,ty,o.money&&o.money[k]?name.split(' · ')[0]+' · '+o.money[k]:name,o.tag[k]||'',172);
+    if(o.badge[k]){ s+=BADGE(x,ty+34,o.badge[k],116)+(k==='C'?MINI(x,ty+62,marks(k,o.mini[k],o),180):''); } else s+=MINI(x,my,marks(k,o.mini[k],o),180);
+    if(o.bub[k]){ const [l,kd]=o.bub[k]; s+=BUB(b[0],b[1],l,kd,b[2]); }
+  }
+  return s;
+}
+// strefa przebić: linia ceny, pasek czasu, trzy przyciski z ceną po przebiciu
+function phRaise(l1,l2,base,dis,o){
+  o=o||{}; const w=o.w||122, x=787-w, big=l1.length>8;
+  let s=T(726,168,l1,{fg:o.gold?TH.gold:TH.text,bg:TH.bg,size:big?16:20,w:800,anchor:'middle'})+T(726,190,l2,{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'});
+  s+=`<rect x="665" y="198" width="122" height="8" rx="4" fill="#2E2419"/><rect x="665" y="198" width="${o.bar===undefined?85:o.bar}" height="8" rx="4" fill="${TH.acc}"/>`;
+  (o.labels||[50,20,10].map(d=>`+${d} → ${base+d} zł`)).forEach((l,i)=>{ const d=[50,20,10][i]; s+=BTN(x,214+i*52,w,44,l,dis||(o.disIdx===i)?DIS:d===50?BIG:TH); });
+  return s;
+}
+const phBlk=(th,l)=>BTN(677,100,110,44,l||'Bloker',th||SEC);
+const phCard=()=>card(330,14,0.4,CAT.Egipt,'Skarabeusz serca')+BTN(489,14,44,44,'i',SEC);
+const PHDIM=()=>`<g data-under="1">${PH_ELL}${fig(140,214,0.55,0,false)+fig(575,150,0.55,1,false)+fig(270,300,0.5,2,false)+fig(500,300,0.5,3,false)}</g><rect width="844" height="390" fill="${TH.ink}" opacity="0.7"/>`;
+// panel z lewej na telefonie: x, szerokość 290 (Info 420); tytuł i „×”, zakładki-ikony albo nagłówek, wiersze co 24 px
+function PDR(x,title,o){
+  const w=o.w||290, rows=o.rows||[], foot=o.foot||[], xl=x+16, xr=x+w-16, r0=222, st=24, last=r0+(rows.length-1)*st, fy=last+26;
+  const bottom=o.cats?fy+64:(foot.length?fy+(foot.length-1)*20+12:last+16);
+  let s=`<rect x="${x}" y="96" width="${w}" height="${bottom-96}" rx="14" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(xl,128,title,{fg:TH.panelText,bg:TH.panel,size:20,font:'Fraunces',w:900})+CLOSEX(x+w-54,102);
+  if(o.tabs){ const on=o.tabs==='moja';
+    s+=ICONTAB(xl,146,0,on)+ICONTAB(xl+52,146,1,!on)+T(xl+108,165,WLAB[o.tabs][0],{fg:TH.panelText,bg:TH.panel,size:16,w:800})+T(xl+108,185,WLAB[o.tabs][1],{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  } else { const [ic,l1,l2]=o.head, lx=ic===null?xl:xl+56;
+    if(ic!==null) s+=`<rect x="${xl}" y="146" width="44" height="44" rx="10" fill="${TH.chipBg}" stroke="#D8CBB3" stroke-width="2"/>`+GLYPH(ic,xl+22,168,10);
+    s+=T(lx,165,l1,{fg:TH.panelText,bg:TH.panel,size:16,w:800})+T(lx,185,l2,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}); }
+  s+=`<rect x="${x+12}" y="198" width="${w-24}" height="2" fill="#D8CBB3"/>`;
+  rows.forEach(([a,t,b,hl],i)=>{ const y=r0+i*st, bg=hl?TH.gold:TH.panel, g=typeof t==='number';
+    if(hl) s+=`<rect x="${x+8}" y="${y-18}" width="${w-16}" height="24" rx="6" fill="${TH.gold}"/>`;
+    s+=(g?GLYPH(t,xl+6,y-5,6):'')+T(g?xl+20:xl,y,a,{fg:TH.panelText,bg,size:16,w:hl?800:700,body:true})+T(xr,y,b,{fg:TH.panelText,bg,size:16,w:800,anchor:'end',body:true}); });
+  foot.forEach((f,i)=>{ s+=T(xl,fy+i*20,f,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}); });
+  if(o.cats){ s+=T(xl,fy,'Efekty kategorii',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}); for(let i=0;i<6;i++) s+=ICONTAB(xl+i*52,fy+8,i,false); }
+  return s;
+}
+// baza ekranów z panelem: karta mniejsza, żeby panel jej nie zasłaniał; widoczni Celina i Ty, cena i przebicia działają
+const phPanelBase=open=>phTop('Runda 1 · 7/8',open)+PH_ELL+card(355,14,0.34,CAT.Egipt,'Skarabeusz serca')+BTN(491,14,44,44,'i',open==='efekt'?PRESS:SEC)+
+  phPlayers({only:['C','A'],grey:{C:1},tag:{C:'red'},badge:{C:'blokada: Dawid'}})+phRaise('450 zł','prowadzi Bartek',450)+phBlk();
+function phStart(){
+  let s=T(57,60,'Licytator',{fg:TH.text,bg:TH.bg,size:36,font:'Fraunces',w:900})+T(57,88,'Aukcja kolekcji dla 4 graczy',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=INPUT(57,140,320,'Twój pseudonim','Ania')+BTN(57,200,320,48,'Utwórz stół');
+  s+=T(437,108,'albo dołącz do stołu',{fg:TH.muted,bg:TH.bg,size:16,body:true})+INPUT(437,140,200,'Kod stołu (4 litery)','','np. TUMI')+BTN(645,140,142,48,'Dołącz',SEC);
+  s+=T(437,222,'Masz link? Otwórz go, a kod wpisze się sam.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  s+=card(450,250,0.2,CAT.Orient,'Waza Ming')+card(540,262,0.2,CAT.Egipt,'Skarabeusz serca')+BTN(667,12,130,44,'Ustawienia',SEC);
+  return framePhone(s);
+}
+const PHSEAT={fig:72,s:0.4,name:96,role:116,btn:104};
+const phLobbyTop=()=>T(57,34,'Lobby · stół TUMI',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900})+BTN(537,12,120,44,'Jak grać',SEC)+BTN(665,12,132,44,'Kopiuj link',SEC);
+function phHost(){
+  let s=phLobbyTop();
+  [{name:'Ania (ty)',role:'gospodarz',gold:1,fi:3},{name:'Bartek',role:'gracz',fi:0},{name:'Bot 1',fi:1,remove:1},{empty:1,add:1}].forEach((o,i)=>{ s+=SEAT(57+i*186,62,176,150,o,PHSEAT); });
+  s+=T(57,234,'Scenariusz',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  let x=57; SCEN_BTNS.forEach(([l,w],i)=>{ s+=BTN(x,242,w,44,l,i===0?PRESS:SEC); x+=w+8; });
+  s+=CHECK(57,300,'Stół testowy',false)+T(589,332,'Brakuje 1 gracza',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'end'})+BTN(597,304,200,48,'Rozpocznij partię',DIS);
+  return framePhone(s);
+}
+function phGuest(){
+  let s=phLobbyTop();
+  [{name:'Ania',role:'gospodarz',gold:1,fi:3},{name:'Bartek (ty)',role:'gracz',fi:0},{name:'Bot 1',role:'bot',fi:1},{name:'Bot 2',role:'bot',fi:2}].forEach((o,i)=>{ s+=SEAT(57+i*186,62,176,150,o,PHSEAT); });
+  s+=T(57,238,'Scenariusz (wybiera gospodarz)',{fg:TH.muted,bg:TH.bg,size:14,w:800})+T(57,264,'1 · Biedna aukcja',{fg:TH.text,bg:TH.bg,size:18,w:800})+T(57,290,'Karty warte mniej niż gotówka graczy.',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=BTN(57,310,160,48,'Opuść stół',SEC)+T(797,340,'Czekamy, aż Ania rozpocznie…',{fg:TH.gold,bg:TH.bg,size:16,w:800,anchor:'end'});
+  return framePhone(s);
+}
+const PH_HOWTO=[[['Cel',['Najwyższa suma: gotówka','+ wartość kart + bonusy.']],['Przebieg',['R1: 8 kart, jawnie.','R2: 4 pary, w ciemno.','R3: 4 pary, jedna zakryta.','Przed R2 i R3: +500 zł.']]],
+  [['Licytacja',['Przebijaj o 10, 20, 50 zł.','Przebicie daje 10 s,','wygrywa ostatnia oferta.']],['Wiedza',['Znasz wartości kart','swojej kategorii','i jednej wspólnej.']]],
+  [['Bloker',['Raz na partię wykluczasz','gracza z licytacji. Jawna: oferta','zostaje; R2: się nie liczy.']]]];
+function phHowTo(){
+  let s=PHDIM()+`<rect x="57" y="12" width="730" height="318" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(81,50,'Jak grać',{fg:TH.panelText,bg:TH.panel,size:22,font:'Fraunces',w:900})+CLOSEX(731,20);
+  PH_HOWTO.forEach((col,ci)=>{ s+=HOWBLOCK(81+ci*240,86,col).s; });
+  s+=T(561,188,'Efekty kategorii',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  for(let i=0;i<6;i++) s+=ICONTAB(561+(i%3)*52,198+Math.floor(i/3)*52,i,false);
+  return framePhone(s);
+}
+function phPrep(){
+  let s=T(57,34,'Przygotowanie · TUMI',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900})+BTN(497,12,105,44,'Wiedza',PRESS)+BTN(610,12,120,44,'Jak grać',SEC)+TIMER(762,34,24,'42 s');
+  s+=T(57,82,'Scenariusz 1 · na start 1000 zł i Bloker. Gra rusza, gdy wszyscy są gotowi.',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=PDR(57,'Twoja wiedza',{tabs:'moja',rows:WIEDZA_ROWS.map(r=>[r[0],r[1],r[2]]),foot:['Wspólną (Inkowie) zna też Bartek.']});
+  [['Ania (ty)',true,3],['Bartek',true,0],['Celina',false,1],['Dawid',false,2]].forEach(([n,r,fi],i)=>{ const x=430+i*102;
+    s+=fig(x,160,0.42,fi,!r)+T(x,178,n,{fg:r?TH.text:TH.dim,bg:TH.bg,size:16,w:800,anchor:'middle'})+T(x,198,r?'GOTOWE':'czeka',{fg:r?TH.gold:TH.dim,bg:TH.bg,size:14,w:800,anchor:'middle'}); });
+  s+=T(397,226,'Kategorie (dotknij: efekt)',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  for(let i=0;i<6;i++) s+=ICONTAB(397+i*52,236,i,false);
+  s+=BTN(587,296,200,48,'Gotowe ✓',PRESS)+T(687,364,'dotknij ponownie, aby cofnąć',{fg:TH.dim,bg:TH.bg,size:14,w:800,anchor:'middle'});
+  return framePhone(s);
+}
+function phPrepEfekt(){
+  return framePhone(`<rect width="844" height="390" fill="${TH.ink}" opacity="0.7"/>`+PDR(277,'Efekt: Egipt',{head:[0,'Bonus na koniec partii','na razie nie masz kart'],rows:EFEKT_ROWS.map(r=>[r[0],r[1],r[2]]),foot:['Bonus liczy się po rundzie 3.']}));
+}
+const phBloker=()=>framePhone(phTop('Runda 1 · 7/8')+PH_ELL+phCard()+phPlayers({grey:{C:1},tag:{C:'red',B:'target',D:'target'},badge:{C:'blokada: Dawid'},bub:{B:['450 zł','top']}})+
+  phRaise('Wybierz gracza','do blokady · 6 s',450,true,{gold:1,bar:73})+BTN(677,100,110,44,'Anuluj',SEC));
+const phBlockLeader=()=>framePhone(phTop('Runda 1 · 7/8')+PH_ELL+phCard()+phPlayers({grey:{B:1},tag:{B:'red'},badge:{B:'blokada: Dawid'},bub:{B:['450 zł','top']}})+
+  phRaise('450 zł','Bartek: oferta ważna',450,false,{bar:122})+phBlk());
+const phFirst=()=>framePhone(phTop('Runda 1 · 1/8')+PH_ELL+card(330,14,0.4,CAT.Egipt,'Oko Horusa')+BTN(489,14,44,44,'i',SEC)+phPlayers({money:R1START,blk:{},mini:{A:[],B:[],C:[],D:[]}})+phRaise('Brak ofert','zacznij · 10 s',0,false,{bar:122})+phBlk());
+const phRejected=()=>framePhone(phTop('Runda 1 · 7/8')+PH_ELL+phCard()+phPlayers({bub:{D:['460 zł','top']}})+phRaise('460 zł','Ktoś Cię uprzedził',460,true,{bar:122})+phBlk());
+const phPeerOff=()=>framePhone(phTop('Runda 1 · 7/8')+PH_ELL+phCard()+phPlayers({grey:{C:1},tag:{C:'out'},badge:{C:'offline'},bub:{B:['450 zł','top']}})+phRaise('450 zł','prowadzi Bartek',450)+phBlk());
+const phBlokerTaken=()=>framePhone(phTop('Runda 1 · 7/8')+PH_ELL+phCard()+phPlayers({grey:{C:1},tag:{C:'red',B:'target',D:'target'},badge:{C:'blokada: Dawid'},bub:{B:['450 zł','top']}})+
+  phRaise('Już zablokowany','wybierz innego · 5 s',450,true,{gold:1,bar:61})+BTN(677,100,110,44,'Anuluj',SEC));
+const phWiedza=()=>framePhone(phPanelBase('wiedza')+PDR(57,'Twoja wiedza',{tabs:'moja',rows:WIEDZA_ROWS}));
+const phWiedzaWsp=()=>framePhone(phPanelBase('wiedza')+PDR(57,'Twoja wiedza',{tabs:'wsp',rows:WSP_ROWS}));
+const phEfekt=()=>framePhone(phPanelBase('efekt')+PDR(57,'Efekt: Egipt',{head:EFEKT_HEAD,rows:EFEKT_ROWS,foot:EFEKT_FOOT}));
+const phKarty=()=>framePhone(phPanelBase('')+PDR(57,'Karty gracza: Bartek',{head:KARTY_B_HEAD,rows:KARTY_B_ROWS,foot:KARTY_FOOT}));
+// telefon w poziomie: „Gra i ustawienia” jako okno na całą szerokość – z lewej gra, z prawej ustawienia
+function phInfo(){
+  let s=phPanelBase('info')+`<rect x="57" y="96" width="290" height="272" rx="14" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(73,128,'Gra i ustawienia',{fg:TH.panelText,bg:TH.panel,size:20,font:'Fraunces',w:900})+CLOSEX(293,102);
+  s+=T(73,160,INFO_HEAD[1],{fg:TH.panelText,bg:TH.panel,size:14,w:800})+T(73,180,'Runda 1 z 3 · karta 7 z 8',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  s+=`<rect x="69" y="190" width="266" height="2" fill="#D8CBB3"/>`;
+  for(let i=0;i<6;i++) s+=ICONTAB(73+(i%3)*52,200+Math.floor(i/3)*52,i,false);
+  s+=T(239,226,'Efekty',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800})+T(239,246,'kategorii',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  s+=PCHECK(73,308,'Dźwięk',true)+PCHECK(197,308,'Wibracje',true);
+  return framePhone(s);
+}
+const phInfoPol=()=>framePhone(phPanelBase('info')+PDR(57,'Polinezja',{head:[3,'stawka × Twoje karty','nie masz jeszcze kart'],rows:[['1 karta','','50 zł × karty'],['2 karty','','100 zł × karty'],['3 karty','','150 zł × karty'],['4 karty','','200 zł × karty']],foot:['Liczą się wszystkie Twoje karty.']})+BACKX(241,102));
+const phCash=()=>framePhone(phTop('Runda 1 · 7/8')+PH_ELL+phCard()+phPlayers({bub:{D:['680 zł','top']}})+
+  phRaise('680 zł','prowadzi Dawid',680,false,{w:164,labels:['+50 · brak gotówki','+20 → 700 zł','+10 → 690 zł'],disIdx:0})+phBlk());
+const phBlocked=()=>framePhone(phTop('Runda 1 · 7/8')+PH_ELL+phCard()+phPlayers({grey:{A:1},tag:{A:'red'},bub:{B:['450 zł','top']}})+phRaise('450 zł','prowadzi Bartek',450,true)+phBlk(DIS,'Zablokowano')+
+  T(787,64,'Blokada na Tobie: Dawid.',{fg:TH.text,bg:TH.bg,size:14,w:800,anchor:'end'})+T(787,84,'Nie licytujesz tej karty.',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'end'}));
+function phDrawRes(round,title,l1,l2,line,cat,name,o){
+  let s=phTop(round)+PH_ELL+card(216,98,0.2,cat,name)+`<rect x="296" y="68" width="234" height="84" rx="12" fill="${TH.chipBg}" stroke="${TH.gold}" stroke-width="4"/>`;
+  const c={fg:TH.chipInk,bg:TH.chipBg,size:14,w:800,anchor:'middle'};
+  s+=T(413,96,title,{fg:TH.chipInk,bg:TH.chipBg,size:20,font:'Fraunces',w:900,anchor:'middle'})+T(413,118,l1,c)+T(413,138,l2,c);
+  return framePhone(s+phPlayers(o)+T(726,168,line,{fg:TH.text,bg:TH.bg,size:16,w:800,anchor:'middle'}));
+}
+const phWynik=()=>phDrawRes('Runda 1 · 7/8','Bartek wygrywa','Skarabeusz serca, 450 zł','Egipt: bonus na koniec','Sprzedane',CAT.Egipt,'Skarabeusz serca',{money:{B:'150 zł'},tag:{B:'won'},mini:Object.assign({},M1,{B:[[0,2,1],[2,1]]})});
+const phNoBids=()=>phDrawRes('Runda 1 · 8/8','Brak ofert','Nikt nie licytował','Muszla Pū wychodzi z gry','Dalej za 3 s',CAT.Polinezja,'Muszla Pū',{});
+const phTieDraw=()=>phDrawRes('Runda 2 · 1/4','Losowanie: Bartek','Remis 450 zł, bez przebicia','płaci 450 zł · Inkowie +50','Losowanie',CAT.Inkowie,'Złota lama',{money:Object.assign({},R2M,{B:'250 zł'}),tag:{B:'won'},grey:{C:1,D:1},mini:Object.assign({},M2,{B:[[0,2],[1,1,1],[2,2,1]]})});
+const phR2Cards=(a,b)=>card(300,8,0.28,a[0],a[1])+(b?card(414,8,0.28,b[0],b[1]):cardBack(414,8,0.28));
+function phR2(st){
+  const c=st==='confirm', sent=st==='sent', D=th=>c?DIS:th, bub={B:['złożona ✓','status'],D:['złożona ✓','status']}; if(sent) bub.A=['złożona ✓','status'];
+  let s=phTop('Runda 2 · 1/4')+PH_ELL+phR2Cards([CAT.Inkowie,'Złota lama'],[CAT.Slowianie,'Róg Światowida'])+phPlayers({money:R2M,bub,mini:M2})+T(585,62,'myśli…',{fg:TH.dim,bg:TH.bg,size:14,w:800,anchor:'middle'});
+  if(sent){
+    s+=T(787,204,'Złożona · 18 s',{fg:TH.gold,bg:TH.bg,size:14,w:800,anchor:'end'});
+    s+=`<rect x="607" y="214" width="190" height="44" rx="10" fill="${TH.chipBg}" stroke="${TH.gold}" stroke-width="3"/>`+T(702,243,'450 zł ✓',{fg:TH.chipInk,bg:TH.chipBg,size:20,w:800,anchor:'middle'});
+    s+=T(787,290,'Czekamy na: Celina',{fg:TH.muted,bg:TH.bg,size:16,body:true,anchor:'end'})+T(787,314,'ujawnienie, gdy złożą',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'end'})+T(787,334,'wszyscy (max 30 s)',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'end'});
+    return framePhone(s+phBlk());
+  }
+  s+=T(787,190,c?'Ostateczna oferta':'max 1200 zł · 24 s',{fg:TH.gold,bg:TH.bg,size:14,w:800,anchor:'end'})+`<rect x="607" y="198" width="190" height="8" rx="4" fill="#2E2419"/><rect x="607" y="198" width="114" height="8" rx="4" fill="${TH.acc}"/>`;
+  s+=`<rect x="607" y="214" width="78" height="44" rx="10" fill="${TH.chipBg}" stroke="${c?TH.gold:TH.ink}" stroke-width="3"/>`+T(646,243,'450 zł',{fg:TH.chipInk,bg:TH.chipBg,size:20,w:800,anchor:'middle'})+BTN(693,214,48,44,'−50',D(SEC))+BTN(749,214,48,44,'−10',D(SEC));
+  s+=BTN(607,266,60,44,'+50',D(BIG))+BTN(675,266,60,44,'+20',D(TH))+BTN(743,266,54,44,'+10',D(TH));
+  s+=c?BTN(607,318,86,44,'Wróć',SEC)+BTN(701,318,96,44,'Tak, złóż'):BTN(607,318,190,44,'Złóż ofertę');
+  return framePhone(s+phBlk());
+}
+const phR2Blocked=()=>framePhone(phTop('Runda 2 · 3/4')+PH_ELL+phR2Cards([CAT.Orient,'Terakotowy wojownik'],[CAT.Polinezja,'Podwójne kanu'])+phPlayers({money:{A:'700 zł',B:'200 zł',C:'1090 zł',D:'1320 zł'},blk:{D:'used',C:'used'},grey:{A:1},tag:{A:'red'},bub:{B:['złożona ✓','status']},mini:{A:[[0,2],[4,1],[5,1]],B:[[0,2],[1,1],[2,2]],C:[[4,1]],D:[[1,1]]}})+
+  T(797,240,'Blokada na Tobie: Celina.',{fg:TH.text,bg:TH.bg,size:16,w:800,anchor:'end'})+T(797,264,'W tej parze Twoja',{fg:TH.muted,bg:TH.bg,size:16,body:true,anchor:'end'})+T(797,288,'oferta się nie liczy.',{fg:TH.muted,bg:TH.bg,size:16,body:true,anchor:'end'})+phBlk(DIS,'Zablokowano'));
+const phDog=()=>framePhone(phTop('Runda 2 · 1/4')+PH_ELL+phR2Cards([CAT.Inkowie,'Złota lama'],[CAT.Slowianie,'Róg Światowida'])+
+  phPlayers({money:R2M,grey:{C:1,D:1},badge:{C:'poza dogrywką',D:'poza dogrywką'},bub:{B:['450 zł','top'],A:['450 zł','top']},mini:M2})+phRaise('Remis 450 zł','dogrywka · 10 s',450,false,{bar:122})+phBlk(DIS,'Bez blokad'));
+const phDogOut=()=>framePhone(phTop('Runda 2 · 1/4')+PH_ELL+phR2Cards([CAT.Inkowie,'Złota lama'],[CAT.Slowianie,'Róg Światowida'])+
+  phPlayers({money:R2M,grey:{A:1,C:1},badge:{C:'poza dogrywką'},bub:{B:['450 zł','top'],D:['450 zł','top']},mini:M2})+phRaise('Bartek i Dawid','nie bierzesz udziału',450,true,{bar:122})+phBlk(DIS,'Bez blokad'));
+const phR3=()=>framePhone(phTop('Runda 3 · 1/4')+PH_ELL+phR2Cards([CAT.Slowianie,'Topór Peruna'])+phPlayers({money:R3M,blk:R3B,bub:{A:['320 zł','top'],D:['300 zł','fade']},mini:M3})+phRaise('320 zł','prowadzisz · 6 s',320,true)+phBlk(DIS,'Bloker użyty'));
+const phR3Reveal=nob=>framePhone(phTop(nob?'Runda 3 · 4/4':'Runda 3 · 1/4')+PH_ELL+(nob?phR2Cards([CAT.Unikaty,'Excalibur w kamieniu'],[CAT.Unikaty,'Kryształowa czaszka']):phR2Cards([CAT.Slowianie,'Topór Peruna'],[CAT.Orient,'Kusanagi']))+
+  phPlayers(nob?{money:FINM,blk:{C:'used'},mini:MFIN}:{money:{A:'830 zł',B:'550 zł',C:'1140 zł',D:'1320 zł'},blk:{D:'used',C:'used',A:'new'},tag:{A:'won'},mini:Object.assign({},M3,{A:[[0,2],[2,1,1],[4,2,1],[5,1]]})})+
+  T(726,168,nob?'Brak ofert':'Ania · 320 zł',{fg:TH.text,bg:TH.bg,size:20,w:800,anchor:'middle'})+T(726,190,nob?'para wychodzi z gry':'odkryto: Kusanagi',{fg:TH.gold,bg:TH.bg,size:14,w:800,anchor:'middle'})+phBlk(nob?DIS:SEC,nob?'Bloker':'Bloker'));
+const phR2Reveal=()=>framePhone(phTop('Runda 2 · 2/4')+PH_ELL+phR2Cards([CAT.Egipt,'Złota maska faraona'],[CAT.Orient,'Maska teatru Nō'])+
+  phPlayers({money:R2P2M,tag:{A:'won'},bub:{A:['500 zł','top'],B:['200 zł',''],C:['300 zł',''],D:['450 zł','']},mini:Object.assign({},M2,{B:[[0,2],[1,1],[2,2]]})})+
+  T(726,168,'Ania · 500 zł',{fg:TH.text,bg:TH.bg,size:20,w:800,anchor:'middle'})+T(726,190,'płaci raz za parę',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'}));
+const phR2Bloker=()=>framePhone(phTop('Runda 2 · 4/4')+PH_ELL+phR2Cards([CAT.Polinezja,'Haczyk Hei Matau'],[CAT.Unikaty,'Złoty Stołek Aszanti'])+
+  phPlayers({money:{A:'650 zł',B:'150 zł',C:'1040 zł',D:'920 zł'},blk:{D:'used',C:'used'},tag:{B:'target',C:'target',D:'target'},bub:{C:['złożona ✓','status']},mini:{A:[[0,2],[4,1],[5,1]],B:[[0,2],[1,1],[2,2]],C:[[4,1]],D:[[1,1],[3,1],[4,1]]}})+
+  T(726,168,'Wybierz gracza',{fg:TH.gold,bg:TH.bg,size:16,w:800,anchor:'middle'})+T(726,190,'czas bez zmian · 22 s',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'})+
+  `<rect x="665" y="198" width="122" height="8" rx="4" fill="#2E2419"/><rect x="665" y="198" width="89" height="8" rx="4" fill="${TH.acc}"/>`+BTN(607,318,190,44,'Złóż ofertę',DIS)+BTN(677,100,110,44,'Anuluj',SEC));
+function phKom(){
+  let s=PHDIM()+`<rect x="222" y="70" width="400" height="240" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  const c={fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'};
+  s+=T(422,116,'Koniec rundy 1',{fg:TH.panelText,bg:TH.panel,size:24,font:'Fraunces',w:900,anchor:'middle'})+T(422,152,'Dopłata: +500 zł dla każdego gracza',c)+T(422,178,'Runda 2: pary kart, oferty w ciemno',c)+T(422,204,'Remis najwyższych ofert = dogrywka',c);
+  s+=T(422,268,'Start za 6 s',{fg:TH.warmTxt,bg:TH.panel,size:18,w:800,anchor:'middle'});
+  return framePhone(s);
+}
+function phOffline(){
+  return framePhone(phTop('Runda 1 · 7/8')+PH_ELL+phCard()+phPlayers({bub:{B:['450 zł','top']}})+phRaise('Brak połączenia','łączę ponownie…',450,true)+phBlk(DIS));
+}
+function phTest(){
+  let s=phTop('Runda 1 · 7/8')+BADGE(262,18,'STÓŁ TESTOWY',130)+BTN(697,12,100,44,'Skróty',PRESS)+PH_ELL+card(355,14,0.34,CAT.Egipt,'Skarabeusz serca')+
+    phPlayers({only:['C','A'],grey:{C:1},tag:{C:'red'},badge:{C:'blokada: Dawid'}})+phRaise('450 zł','prowadzi Bartek',450)+phBlk();
+  s+=`<rect x="57" y="96" width="290" height="260" rx="14" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(73,128,'Skróty testowe',{fg:TH.panelText,bg:TH.panel,size:20,font:'Fraunces',w:900})+CLOSEX(293,102)+T(73,166,'Tylko gospodarz, stół testowy.',{fg:TH.panelText,bg:TH.panel,size:14,w:800});
+  s+=BTN(73,180,125,44,'Dalej')+BTN(206,180,133,44,'Do rundy 2')+BTN(73,232,125,44,'Do rundy 3')+BTN(206,232,133,44,'Zakończ partię');
+  s+=T(73,306,'„Dalej”: koniec etapu.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800})+T(73,328,'Pominięte karty: losowy gracz, 50 zł.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  return framePhone(s);
+}
+function phDice(){
+  let s=PHDIM()+`<rect x="247" y="30" width="350" height="320" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  const c={fg:TH.panelText,bg:TH.panel,size:16,body:true,anchor:'middle'};
+  s+=T(422,72,'Rzut kostką Unikatów',{fg:TH.panelText,bg:TH.panel,size:22,font:'Fraunces',w:900,anchor:'middle'})+DIE(372,88,100,4);
+  s+=T(422,222,'Wynik: 4',{fg:TH.panelText,bg:TH.panel,size:20,w:800,anchor:'middle'})+T(422,248,'Jeden wspólny rzut dla wszystkich',c)+T(422,276,'Twoje Unikaty: 100 zł × 4 = +400 zł',Object.assign({},c,{w:800}));
+  s+=T(422,322,'Wynik partii za 3 s',{fg:TH.warmTxt,bg:TH.panel,size:16,w:800,anchor:'middle'});
+  return framePhone(s);
+}
+function phEnd(guest){
+  const ROWS=guest?END_ROWS.map(r=>[r[0]==='Ania (ty)'?'Ania':r[0]==='Bartek'?'Bartek (ty)':r[0],...r.slice(1)]):END_ROWS;
+  let s=T(57,34,'Koniec partii · wygrywa Ania',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900});
+  s+=`<rect x="57" y="44" width="730" height="152" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/><rect x="65" y="82" width="714" height="28" rx="8" fill="${TH.gold}" stroke="${TH.ink}" stroke-width="2"/>`;
+  const xs=[73,253,393,543,703];
+  ['Gracz','Gotówka','Wartość kart','Bonusy','Suma'].forEach((h,i)=>{ s+=T(xs[i],70,h,{fg:TH.panelText,bg:TH.panel,size:14,w:800}); });
+  ROWS.forEach((r,ri)=>r.forEach((c,ci)=>{ s+=T(xs[ci],102+ri*28,c,{fg:TH.panelText,bg:ri===0?TH.gold:TH.panel,size:16,w:ci===0||ci===4?800:700,body:true}); }));
+  s+=BTN(57,204,190,44,'Szczegóły bonusów',SEC)+BTN(255,204,150,44,'Karty i ceny',SEC)+BTN(413,204,140,44,'Wartości kart',SEC);
+  s+=guest?T(787,222,'Następną partię rozpocznie',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'end'})+T(787,240,'gospodarz.',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'end'}):BTN(561,204,226,44,'Następna partia');
+  s+=T(57,268,'Mecz do 2 wygranych: Ania 1 · pozostali 0',{fg:TH.text,bg:TH.bg,size:16,body:true})+T(787,268,'Rzut kostką Unikatów: 4',{fg:TH.muted,bg:TH.bg,size:14,w:800,anchor:'end'});
+  s+=`<rect x="57" y="278" width="730" height="88" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`+T(73,300,'Ankieta (1 min): Jak oceniasz tę partię?',{fg:TH.panelText,bg:TH.panel,size:16,w:800});
+  ANK1.forEach((l,i)=>{ s+=BTN(73+i*124,312,116,44,l,SEC); });
+  return framePhone(s+BTN(695,312,84,44,'Pomiń',SEC));
+}
+function phBonus(){
+  let s=PHDIM()+`<rect x="57" y="12" width="730" height="340" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(81,50,'Szczegóły bonusów',{fg:TH.panelText,bg:TH.panel,size:22,font:'Fraunces',w:900})+CLOSEX(731,20);
+  BONUS.forEach(([n,a,b],i)=>{ const y=84+i*72;
+    s+=T(81,y,n,{fg:TH.panelText,bg:TH.panel,size:16,w:800,body:true})+T(81,y+24,a,{fg:TH.panelText,bg:TH.panel,size:16,body:true})+T(81,y+46,b,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800}); });
+  return framePhone(s);
+}
+function phKartyCeny(){
+  let s=T(57,34,'Karty i ceny · partia 1',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900});
+  [['Ania (ty)',120],['Bartek',100],['Celina',100],['Dawid',100]].reduce((x,[l,w],i)=>{ s+=BTN(x,44,w,44,l,i===0?PRESS:SEC); return x+w+8; },57);
+  s+=BTN(637,44,160,44,'Wróć do wyniku',SEC)+`<rect x="57" y="98" width="730" height="262" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  const h={fg:TH.panelText,bg:TH.panel,size:14,w:800};
+  s+=T(73,120,'Runda',h)+T(120,120,'Karta',h)+T(560,120,'Zapłacono',Object.assign({anchor:'end'},h))+T(660,120,'Wartość',Object.assign({anchor:'end'},h))+T(771,120,'Różnica',Object.assign({anchor:'end'},h));
+  let P=0,V=0;
+  BUYS_A.forEach(([r,cats,n,p,v],i)=>{ const y=148+i*28, d=DIFF(v,p), c={fg:TH.panelText,bg:TH.panel,size:16,body:true};
+    P+=p; V+=v;
+    s+=T(73,y,r,Object.assign({w:800},c))+cats.map((ci,k)=>GLYPH(ci,126+k*16,y-5,6)).join('')+T(120+cats.length*16+8,y,n,Object.assign({w:700},c));
+    s+=T(560,y,p+' zł',Object.assign({w:700,anchor:'end'},c))+T(660,y,v+' zł',Object.assign({w:700,anchor:'end'},c))+T(771,y,d.t,{fg:d.c,bg:TH.panel,size:16,w:800,anchor:'end',body:true}); });
+  const d=DIFF(V,P), b={fg:TH.panelText,bg:TH.panel,size:16,w:800,body:true};
+  s+=`<rect x="65" y="276" width="714" height="2" fill="#D8CBB3"/>`+T(73,302,'Razem',b)+T(560,302,P+' zł',Object.assign({anchor:'end'},b))+T(660,302,V+' zł',Object.assign({anchor:'end'},b))+T(771,302,d.t,{fg:d.c,bg:TH.panel,size:16,w:800,anchor:'end',body:true});
+  s+=T(73,340,'Różnica = wartość minus cena. Para to jeden zakup.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  return framePhone(s);
+}
+function phValues(){
+  let s=T(57,34,'Wartości kart · scenariusz 1',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900})+BTN(627,8,160,44,'Wróć do wyniku',SEC);
+  s+=`<rect x="57" y="60" width="730" height="302" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  VALS.forEach(([ci,rows],k)=>{ const x=75+(k%3)*240, y0=86+Math.floor(k/3)*146;
+    s+=GLYPH(ci,x+6,y0-5,6)+T(x+18,y0,CATN[ci][1],{fg:TH.panelText,bg:TH.panel,size:14,w:800});
+    rows.forEach(([n,v],i)=>{ const y=y0+22+i*22, mine=MINE.includes(n), bg=mine?TH.gold:TH.panel;
+      if(mine) s+=`<rect x="${x-8}" y="${y-16}" width="232" height="22" rx="6" fill="${TH.gold}"/>`;
+      s+=T(x,y,n,{fg:TH.panelText,bg,size:14,w:800})+T(x+218,y,v+' zł',{fg:TH.panelText,bg,size:14,w:800,anchor:'end'}); }); });
+  return framePhone(s);
+}
+function phSurvey(){
+  let s=T(57,34,'Ankieta po partii',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900})+T(787,34,'pytania 1–2 z 9',{fg:TH.muted,bg:TH.bg,size:16,w:800,anchor:'end'});
+  s+=`<rect x="57" y="48" width="730" height="252" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  s+=T(73,84,'Jak oceniasz tę partię?',{fg:TH.panelText,bg:TH.panel,size:18,w:800});
+  ANK1.forEach((l,i)=>{ s+=BTN(73+i*142,98,134,44,l,i===3?PRESS:SEC); });
+  s+=T(73,182,'Zagrasz jeszcze raz?',{fg:TH.panelText,bg:TH.panel,size:18,w:800});
+  ANK2.forEach((l,i)=>{ s+=BTN(73+i*142,196,134,44,l,SEC); });
+  s+=T(73,276,'Pytania są nieobowiązkowe.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+  return framePhone(s+BTN(57,316,190,48,'Pomiń ankietę',SEC)+BTN(597,316,190,48,'Dalej'));
+}
+function phMatchEnd(shared,guest){
+  let s=T(57,34,shared?'Koniec meczu · wspólna wygrana':'Koniec meczu · wygrywa Ania',{fg:TH.text,bg:TH.bg,size:20,font:'Fraunces',w:900})+T(57,58,shared?'Druga wygrana w tej samej partii: Ania i Bartek.':'Ania: pierwsze 2 wygrane partie.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  [['Ania (ty)',3,2,1],['Bartek',0,shared?2:1,shared?1:0],['Celina',1,0,0],['Dawid',2,0,0]].forEach(([n,fi,p,w],i)=>{ const x=150+i*180;
+    s+=fig(x,150,0.55,fi,false)+TAG(x,158,n,w?'won':'',150)+T(x,212,p+(p===1?' wygrana':p?' wygrane':' wygranych'),{fg:w?TH.gold:TH.muted,bg:TH.bg,size:14,w:800,anchor:'middle'}); });
+  s+=`<rect x="57" y="226" width="730" height="92" rx="12" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="3"/>`;
+  const h={fg:TH.panelText,bg:TH.panel,size:14,w:800}, c={fg:TH.panelText,bg:TH.panel,size:14,w:700};
+  s+=T(73,246,'Partia',h)+T(153,246,'Scenariusz',h)+T(393,246,'Zwycięstwo',h)+T(593,246,'Wynik zwycięzcy',h);
+  [['1','1 · Biedna','Ania','2880 zł'],['2','2 · Klasyczna','Bartek','2840 zł'],['3','3 · Bogata',shared?'Ania i Bartek (remis)':'Ania','3460 zł']].forEach((r,i)=>{ r.forEach((t,k)=>{ s+=T([73,153,393,593][k],268+i*20,t,c); }); });
+  s+=guest?BTN(57,324,170,44,'Wyjdź do startu',SEC)+T(243,352,'Nowy mecz rozpocznie gospodarz.',{fg:TH.muted,bg:TH.bg,size:16,body:true}):BTN(57,324,180,44,'Nowy mecz')+BTN(245,324,170,44,'Wyjdź do startu',SEC)+T(431,352,'Ci sami gracze wracają do lobby.',{fg:TH.muted,bg:TH.bg,size:14,w:800});
+  return framePhone(s);
+}
+
+// ---------- błędy przy dołączaniu i ustawienia ----------
+// błąd pola: czerwona obwódka 3 px; komunikat jasnoczerwony (#FF9A8A, 5:1 na stole) z ikoną „!” – nie sam kolor
+const ERRC='#FF9A8A';
+const ERRF=()=>''; // obwódka błędu rysowana przez INPUT(…, err)
+const ERRMSG=(x,y,t)=>`<circle cx="${x+8}" cy="${y-6}" r="8" fill="${ERRC}"/><rect x="${x+6.5}" y="${y-11}" width="3" height="6" fill="${TH.ink}"/><circle cx="${x+8}" cy="${y-2.5}" r="1.6" fill="${TH.ink}"/>`+T(x+24,y,t,{fg:ERRC,bg:TH.bg,size:16,w:800});
+// pełny stół: kremowa informacja z czerwonym paskiem i wyjściem z sytuacji
+const FULLBOX=(x,y,w,l1,l2)=>`<rect x="${x}" y="${y}" width="${w}" height="64" rx="10" fill="${TH.chipBg}" stroke="${TH.ink}" stroke-width="2"/><rect x="${x}" y="${y}" width="7" height="64" rx="3" fill="${TH.red}"/>`+
+  T(x+20,y+26,l1,{fg:TH.chipInk,bg:TH.chipBg,size:16,w:800})+T(x+20,y+50,l2,{fg:TH.chipInk,bg:TH.chipBg,size:14,w:800});
+const ERR_TXT={nick:'Pseudonim „Ania” jest już zajęty przy stole TUMI.',code:'Nie ma stołu o kodzie TUMA. Sprawdź kod.',full:['Stół TUMI jest pełny (4 z 4 miejsc).','Poproś o miejsce albo utwórz własny stół.']};
+function startErr(kind){
+  const nick=kind==='nick', cy=nick?412:394;
+  let s=T(36,96,'Licytator',{fg:TH.text,bg:TH.bg,size:48,font:'Fraunces',w:900})+T(36,128,'Aukcja kolekcji dla 4 graczy',{fg:TH.muted,bg:TH.bg,size:18,body:true})+BTN(804,26,120,44,'Ustawienia',SEC);
+  s+=INPUT(36,196,360,'Twój pseudonim','Ania','',null,nick)+(nick?ERRMSG(36,266,ERR_TXT.nick):'')+BTN(36,nick?280:262,360,52,'Utwórz stół');
+  s+=T(36,nick?372:354,'albo dołącz do stołu',{fg:TH.muted,bg:TH.bg,size:16,body:true});
+  s+=INPUT(36,cy,200,'Kod stołu (4 litery)',kind==='code'?'TUMA':'TUMI','',null,kind==='code')+BTN(244,cy,152,48,'Dołącz',SEC);
+  if(kind==='code') s+=ERRMSG(36,cy+76,ERR_TXT.code);
+  if(kind==='full') s+=FULLBOX(36,cy+60,400,...ERR_TXT.full);
+  return frame(s);
+}
+function pStartErr(kind){
+  const nick=kind==='nick', cy=nick?468:446;
+  let s=T(24,150,'Licytator',{fg:TH.text,bg:TH.bg,size:40,font:'Fraunces',w:900})+T(24,178,'Aukcja kolekcji dla 4 graczy',{fg:TH.muted,bg:TH.bg,size:16,body:true})+BTN(246,72,120,44,'Ustawienia',SEC);
+  s+=INPUT(24,236,342,'Twój pseudonim','Ania','',null,nick)+(nick?ERRMSG(24,312,'„Ania” jest już zajęty przy tym stole.'):'')+BTN(24,nick?326:300,342,52,'Utwórz stół');
+  s+=T(195,nick?424:402,'albo dołącz do stołu',{fg:TH.muted,bg:TH.bg,size:16,body:true,anchor:'middle'});
+  s+=INPUT(24,cy,200,'Kod stołu (4 litery)',kind==='code'?'TUMA':'TUMI','',null,kind==='code')+BTN(232,cy,134,48,'Dołącz',SEC);
+  if(kind==='code') s+=ERRMSG(24,cy+76,'Nie ma stołu TUMA. Sprawdź kod.');
+  if(kind==='full') s+=FULLBOX(24,cy+60,342,'Stół TUMI jest pełny (4 z 4).','Poproś o miejsce albo utwórz stół.');
+  return framePortrait(s);
+}
+function phStartErr(kind){
+  const nick=kind==='nick';
+  let s=T(57,60,'Licytator',{fg:TH.text,bg:TH.bg,size:36,font:'Fraunces',w:900})+T(57,88,'Aukcja kolekcji dla 4 graczy',{fg:TH.muted,bg:TH.bg,size:16,body:true})+BTN(667,12,130,44,'Ustawienia',SEC);
+  s+=INPUT(57,140,320,'Twój pseudonim','Ania','',null,nick)+(nick?ERRMSG(57,212,'„Ania” jest już zajęty przy tym stole.'):'')+BTN(57,nick?226:200,320,48,'Utwórz stół');
+  s+=T(437,108,'albo dołącz do stołu',{fg:TH.muted,bg:TH.bg,size:16,body:true})+INPUT(437,140,200,'Kod stołu (4 litery)',kind==='code'?'TUMA':'TUMI','',null,kind==='code')+BTN(645,140,142,48,'Dołącz',SEC);
+  if(kind==='code') s+=ERRMSG(437,222,'Nie ma stołu o kodzie TUMA.')+T(461,246,'Sprawdź kod.',{fg:ERRC,bg:TH.bg,size:16,w:800});
+  if(kind==='full') s+=FULLBOX(437,206,350,'Stół TUMI jest pełny (4 z 4).','Poproś o miejsce albo utwórz stół.');
+  return framePhone(s);
+}
+// ustawienia: na kremowym panelu własne pole i pole wyboru (kolory panelu, nie stołu)
+function PFIELD(x,y,w,label,val){
+  REG.push({label:'pole: '+label,fg:TH.chipInk,bg:TH.chipBg,size:18,w:800,op:1,target:48});
+  return T(x,y-10,label,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800})+`<rect data-btn="1" x="${x}" y="${y}" width="${w}" height="48" rx="10" fill="${TH.chipBg}" stroke="${TH.ink}" stroke-width="2"/>`+T(x+14,y+31,val,{fg:TH.chipInk,bg:TH.chipBg,size:18,w:800});
+}
+function PCHECK(x,y,label,on){
+  REG.push({label:'pole wyboru: '+label,fg:TH.panelText,bg:TH.panel,size:16,w:800,op:1,target:44});
+  return `<rect data-btn="1" x="${x}" y="${y}" width="44" height="44" rx="8" fill="${TH.panel}"/><rect x="${x+10}" y="${y+10}" width="24" height="24" rx="5" fill="${TH.chipBg}" stroke="${TH.ink}" stroke-width="2"/>`+
+    (on?`<path d="M${x+15} ${y+22} l5 5 l10 -11" fill="none" stroke="${TH.ink}" stroke-width="3" stroke-linecap="round"/>`:'')+T(x+50,y+28,label,{fg:TH.panelText,bg:TH.panel,size:16,w:800});
+}
+const SH=(x,y,t)=>T(x,y,t,{fg:TH.warmTxt,bg:TH.panel,size:14,w:800});
+const DARK=(w,h)=>`<rect width="${w}" height="${h}" fill="${TH.ink}" opacity="0.7"/>`;
+function settings(){
+  let s=DARK(960,540)+`<rect x="180" y="40" width="600" height="452" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(210,88,'Ustawienia',{fg:TH.panelText,bg:TH.panel,size:24,font:'Fraunces',w:900})+CLOSEX(724,56);
+  s+=PFIELD(210,140,300,'Pseudonim','Ania')+SH(526,170,'widoczny dla innych graczy');
+  s+=SH(210,224,'Dźwięk i wibracje')+PCHECK(210,232,'Dźwięk',true)+PCHECK(210,284,'Wibracje (telefon)',true);
+  s+=SH(520,224,'Rozmiar tekstu')+BTN(520,232,110,44,'Normalny',PRESS)+BTN(638,232,110,44,'Duży',SEC);
+  s+=SH(520,304,'Język')+BTN(520,312,110,44,'Polski',PRESS)+SH(638,340,'inne wkrótce');
+  s+=BTN(210,420,160,48,'Gotowe')+SH(386,450,'Zmiany działają od razu.');
+  return frame(s);
+}
+function pSettings(){
+  let s=DARK(390,844)+`<rect x="12" y="70" width="366" height="720" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(32,116,'Ustawienia',{fg:TH.panelText,bg:TH.panel,size:24,font:'Fraunces',w:900})+CLOSEX(322,84);
+  s+=PFIELD(32,170,326,'Pseudonim','Ania')+SH(32,240,'widoczny dla innych graczy');
+  s+=SH(32,276,'Dźwięk i wibracje')+PCHECK(32,284,'Dźwięk',true)+PCHECK(32,336,'Wibracje (telefon)',true);
+  s+=SH(32,412,'Rozmiar tekstu')+BTN(32,420,155,44,'Normalny',PRESS)+BTN(195,420,155,44,'Duży',SEC);
+  s+=SH(32,496,'Język')+BTN(32,504,155,44,'Polski',PRESS)+SH(203,532,'inne wkrótce');
+  s+=BTN(32,700,326,52,'Gotowe')+T(195,776,'Zmiany działają od razu.',{fg:TH.warmTxt,bg:TH.panel,size:14,w:800,anchor:'middle'});
+  return framePortrait(s);
+}
+function phSettings(){
+  let s=DARK(844,390)+`<rect x="57" y="12" width="730" height="352" rx="16" fill="${TH.panel}" stroke="${TH.ink}" stroke-width="4"/>`;
+  s+=T(81,50,'Ustawienia',{fg:TH.panelText,bg:TH.panel,size:22,font:'Fraunces',w:900})+CLOSEX(731,20);
+  s+=PFIELD(81,92,280,'Pseudonim','Ania');
+  s+=SH(81,168,'Dźwięk i wibracje')+PCHECK(81,176,'Dźwięk',true)+PCHECK(81,228,'Wibracje (telefon)',true);
+  s+=SH(441,82,'Rozmiar tekstu')+BTN(441,92,120,44,'Normalny',PRESS)+BTN(569,92,120,44,'Duży',SEC);
+  s+=SH(441,168,'Język')+BTN(441,176,120,44,'Polski',PRESS)+SH(577,204,'inne wkrótce');
+  s+=BTN(441,296,200,48,'Gotowe')+SH(441,286,'Zmiany działają od razu.');
+  return framePhone(s);
+}
+
+const SCREENS=[
+  ['Start','pseudonim, „Utwórz stół” albo kod 4 litery i „Dołącz”; link od znajomego wpisuje kod sam; „Ustawienia” w rogu',start],
+  ['Start · zły kod','pole z czerwoną obwódką, komunikat z ikoną „!” pod polem',()=>startErr('code')],
+  ['Start · pseudonim zajęty','błąd przy polu pseudonimu (też: „Wpisz pseudonim (1–20 znaków).”)',()=>startErr('nick')],
+  ['Start · stół pełny','informacja z wyjściem z sytuacji; ten sam układ dla „Na stole TUMI trwa partia” i „Nie udało się połączyć, spróbuj ponownie”',()=>startErr('full')],
+  ['Ustawienia','pseudonim, dźwięk, wibracje, rozmiar tekstu, język; zmiany działają od razu',settings],
+  ['Lobby · gospodarz','miejsca: gracz, bot z „Usuń bota”, wolne z „+ Dodaj bota”; scenariusz 1–3 albo losowy; pole „Stół testowy” tylko pod adresem z ?test=1; start wyłączony, dopóki brakuje gracza',hostLobby],
+  ['Lobby · gracz','widzi miejsca i scenariusz, czeka na gospodarza, może wyjść',guestLobby],
+  ['Jak grać','skrót zasad w lobby i w przygotowaniu; ikony otwierają okno efektu kategorii',howTo],
+  ['Przygotowanie (minuta)','po starcie panel „Twoja wiedza” jest otwarty (zakładki: specjalność i wspólna, wspólnik w stopce); scenariusz, 1000 zł i Bloker na start; kategorie są przyciskami; gotowość z możliwością cofnięcia',lobby],
+  ['Przygotowanie · efekt kategorii','dotknięcie kategorii (tu Egipt) otwiera to samo okno co „i” przy karcie',lobbyEfekt],
+  ['Runda 1 · pierwsza oferta','nowa karta bez ofert: przyciski pokazują pierwszą kwotę; każdy gracz ma kafelek Blokera (czerwony = gotowy)',r1First],
+  ['Runda 1','linia ceny nad przyciskami, przyciski z ceną po przebiciu, +50 w innym kolorze; Celina zablokowana (czerwona obwódka i znak ⊘)',r1],
+  ['Runda 1 · wybór celu Blokera','cele mają złotą przerywaną obwódkę, przebicia wyłączone, „Wybierz gracza” to podpowiedź; czas biegnie dalej (tu 6 s), odnawia go dopiero blokada',r1Bloker],
+  ['Runda 1 · blokada na Tobie','wariant karty 7 poza przebiegiem: Twoja plakietka ze znakiem ⊘, przebicia wyłączone, wyjaśnienie nad linią ceny; Bloker niedostępny',r1Blocked],
+  ['Runda 1 · bufor 1 s i Ktoś Cię uprzedził','wariant karty 7 poza przebiegiem: po KAŻDEJ zmianie ceny przyciski są przygaszone przez 1 s i już pokazują nowe ceny; „Ktoś Cię uprzedził” pojawia się tylko, gdy dotknięcie dotarło mimo to (opóźnienie sieci)',r1Rejected],
+  ['Runda 1 · inny gracz offline','wariant karty 7 poza przebiegiem partii: Celina offline: nie licytuje, gra nie czeka; wraca na swoje miejsce',r1PeerOff],
+  ['Runda 1 · cel już zablokowany','dwóch graczy wybrało ten sam cel: drugi dostaje komunikat, jego Bloker zostaje niezużyty, może wybrać innego',r1BlokerTaken],
+  ['Runda 1 · blokada prowadzącego','wariant karty 7 poza przebiegiem partii: Dawid zablokował Bartka: Bartek już nie przebija, ale jego 450 zł zostaje w mocy i wygra, jeśli nikt nie przebije; timer odnowiony do 10 s',r1BlockLeader],
+  ['Runda 1 · panel Wiedza · moja karta','przycisk „Wiedza” otwiera panel z lewej; ikony kategorii przełączają moją i wspólną kartę wiedzy; karta ze stołu podświetlona; „×” zamyka; cena, czas i przebicia dalej działają',r1Wiedza],
+  ['Runda 1 · panel Wiedza · wspólna karta','druga ikona (Inkowie): wartości, które zna też Bartek – wspólnik jest jawny dla obu; pokazywanie kart innym na razie wyłączone',r1WiedzaWsp],
+  ['Runda 1 · efekt kategorii','przycisk „i” przy karcie: efekt kategorii i wyliczenie dla Ciebie',r1Efekt],
+  ['Runda 1 · karty gracza','dotknięcie kafelków Bartka: jego wygrane karty, ceny zakupu i to, że dzieli z Tobą wspólną wiedzę',r1Karty],
+  ['Runda 2 · oferty w ciemno','limit po dopłacie (1200 zł), pole kwoty (450 zł), −50 i −10, +50/+20/+10; jeden szeroki przycisk „Złóż ofertę”',r2],
+  ['Runda 2 · potwierdzenie oferty','oferta jest ostateczna: przyciski kwoty wyłączone, „Wróć” albo „Tak, złóż”',()=>r2('confirm')],
+  ['Runda 2 · oferta złożona','kwota ze złotą obwódką i ✓, na kogo czekamy, kiedy ujawnienie; Bloker dalej dostępny',()=>r2('sent')],
+  ['Runda 2 · odsłonięcie bez remisu','wszystkie kwoty widać, najwyższa wygrywa parę i płaci raz',r2Reveal],
+  ['Runda 2 · wybór celu Blokera','czas bez zmian (zasada rundy 2), złożenie oferty wstrzymane do wyboru',r2Bloker],
+  ['Runda 2 · zablokowana','para 3: Celina blokuje Anię (jej Bloker jest potem użyty); zamiast pola oferty wyjaśnienie, oferta się nie liczy',r2Blocked],
+  ['Runda 2 · dogrywka bez Ciebie','wariant poza przebiegiem: remis Bartka i Dawida; Ty poza dogrywką, przebicia wyłączone',r2DogOut],
+  ['Runda 2 · dogrywka','remis Bartka i Ani; pozostali „poza dogrywką”; Bloker wyłączony z wyjaśnieniem',r2Dog],
+  ['Dogrywka bez przebicia · losowanie','złota obwódka krąży między remisującymi i staje na zwycięzcy; płaci kwotę remisową; efekt Inków +50 zł',tieDraw],
+  ['Runda 3','prowadzisz: przebicia wyłączone; Twój Bloker użyty w rundzie 2 (szary, przekreślony kafelek)',r3],
+  ['Runda 3 · odkrycie zakrytej karty','odkrywa się Kusanagi; efekty po kolei: Słowianie odnawiają Twojego Blokera (złoty kafelek), Orient zabiera innym po 100 zł',()=>r3Reveal(false)],
+  ['Runda 3 · odkrycie przy braku ofert','zakryta karta też się odkrywa, para wychodzi z gry',()=>r3Reveal(true)],
+  ['Wynik licytacji (3 s)','karta leci do zwycięzcy, nowy kafelek ze złotą obwódką, saldo po zapłacie (Bartek 150 zł)',wynik],
+  ['Za mało gotówki','wariant karty 7 poza przebiegiem partii: Ania ma 700 zł: przebicie ponad saldo jest wyłączone z dopiskiem; w ofercie w ciemno limit „max 1200 zł” (po dopłacie)',r1Cash],
+  ['Karta bez ofert','nikt nie licytował: karta wychodzi z gry (bez losowania)',noBids],
+  ['Brak połączenia','wariant karty 7 poza przebiegiem partii: bez okna: stół widać dalej, w strefie akcji „Brak połączenia · łączę…”, przyciski wyłączone; po powrocie wracasz na swoje miejsce',offline],
+  ['Stół testowy · skróty','plakietka „STÓŁ TESTOWY” przy tytule; „Skróty” otwiera panel gospodarza; licytacja działa dalej',r1Test],
+  ['Komunikat przed rundą 1 (6 s)','po przygotowaniu: bez dopłaty (doplata = 0)',komunikatStart],
+  ['Komunikat przed rundą (6 s)','przed rundą 2 i 3: koniec rundy, dopłata, opis rundy',komunikat],
+  ['Gra i ustawienia (koło zębate)','ten sam panel co Wiedza: scenariusz, przebieg partii, dopłata, kafelki kategorii, dźwięk i wibracje; cena, czas, przebicia i Bloker zostają widoczne',info],
+  ['Gra i ustawienia · efekt kategorii','okno po dotknięciu kafelka (tu Polinezja): opis i kwoty; strzałka wraca do panelu',infoPol],
+  ['Rzut kostką Unikatów (3 s)','po ostatniej licytacji, przed wynikiem; jeden rzut dla wszystkich',dice],
+  ['Koniec partii · gospodarz','kolumny: gotówka, wartość kart, bonusy, suma; „Szczegóły bonusów”, „Karty i ceny”, „Wartości kart”; pod tabelą pierwsze pytanie ankiety; gospodarz zaczyna następną partię',()=>endScreen(false)],
+  ['Koniec partii · gracz','widok Bartka: bez przycisku „Następna partia”, informacja, kto ją rozpocznie',()=>endScreen(true)],
+  ['Szablon karty','karty bez ilustracji: kolory z trójek 60:30:10, wariant pełny i kompaktowy (telefon), rewers, karta Blokera w czerwieni',cardTemplate],
+  ['Koniec partii · wartości kart','tabela 30 kart scenariusza po rundzie 3; Twoje karty podświetlone; odłożone nieoznaczone',endValues],
+  ['Koniec partii · potwierdzenie następnej partii','gospodarz dotyka „Następna partia”, a ktoś jeszcze wypełnia ankietę',endConfirm],
+  ['Ankieta · strona 2','',()=>surveyPage(2)],
+  ['Ankieta · strona 3 (doświadczenie tylko za pierwszym razem)','',()=>surveyPage(3)],
+  ['Ankieta · co było niejasne','wielokrotny wybór',()=>surveyPage(4)],
+  ['Ankieta · pytania otwarte','do 500 znaków, licznik',()=>surveyPage(5)],
+  ['Ankieta · dziękujemy','',()=>surveyPage(6)],
+  ['Ankieta po partii · dalsze pytania','po pierwszej odpowiedzi pod tabelą: kolejne pytania (z kodu klienta), wszystkie nieobowiązkowe; „Pomiń ankietę” zawsze dostępne',survey],
+  ['Koniec partii · szczegóły bonusów','ile każdy gracz dostał za każdy bonus na koniec; efekty z gry (już w gotówce) osobno',endBonus],
+  ['Koniec partii · karty i ceny','zakładka na gracza: co kupił, w której rundzie, za ile i ile karta była warta; para to jeden zakup',kartyCeny],
+  ['Koniec meczu','2 wygrane partie; punkty wszystkich i historia partii; gospodarz zaczyna nowy mecz. Przy 4 graczach w 5 partiach ktoś zawsze ma 2 wygrane, więc ekranu „bez zwycięzcy” nie ma',()=>matchEnd(false)],
+  ['Koniec meczu · wspólna wygrana','kilka osób zdobyło drugą wygraną w tej samej partii',()=>matchEnd(true)],
+  ['Koniec meczu · gracz','bez „Nowy mecz”; informacja, kto go rozpocznie',()=>matchEnd(false,true)],
+  ['Telefon w poziomie · start','',phStart],
+  ['Telefon w poziomie · zły kod','',()=>phStartErr('code')],
+  ['Telefon w poziomie · pseudonim zajęty','',()=>phStartErr('nick')],
+  ['Telefon w poziomie · stół pełny','',()=>phStartErr('full')],
+  ['Telefon w poziomie · ustawienia','',phSettings],
+  ['Telefon w poziomie · lobby gospodarza','',phHost],
+  ['Telefon w poziomie · lobby gracza','',phGuest],
+  ['Telefon w poziomie · Jak grać','trzy kolumny, ikony efektów',phHowTo],
+  ['Telefon w poziomie · przygotowanie','',phPrep],
+  ['Telefon w poziomie · przygotowanie · efekt kategorii','',phPrepEfekt],
+  ['Telefon w poziomie · pierwsza oferta','',phFirst],
+  ['Telefon w poziomie · Ktoś Cię uprzedził','',phRejected],
+  ['Telefon w poziomie · inny gracz offline','',phPeerOff],
+  ['Telefon w poziomie 844×390 · runda 1','bez wycięcia i paska systemowego; pasek czasu przy przyciskach',phoneR1],
+  ['Telefon w poziomie · wybór celu Blokera','podpowiedź w miejscu ceny, czas biegnie; Bloker i Anuluj w prawej kolumnie nad ceną',phBloker],
+  ['Telefon w poziomie · cel już zablokowany','',phBlokerTaken],
+  ['Telefon w poziomie · blokada prowadzącego','',phBlockLeader],
+  ['Telefon w poziomie · Wiedza · moja karta','karta mniejsza, żeby panel jej nie zasłaniał',phWiedza],
+  ['Telefon w poziomie · Wiedza · wspólna karta','',phWiedzaWsp],
+  ['Telefon w poziomie · efekt kategorii','',phEfekt],
+  ['Telefon w poziomie · karty gracza','',phKarty],
+  ['Telefon w poziomie · Gra i ustawienia','panel jak Wiedza; cena, przebicia i Bloker widoczne',phInfo],
+  ['Telefon w poziomie · Gra i ustawienia · efekt kategorii','strzałka wraca do panelu',phInfoPol],
+  ['Telefon w poziomie · za mało gotówki','',phCash],
+  ['Telefon w poziomie · blokada na Tobie','',phBlocked],
+  ['Telefon w poziomie · wynik licytacji','',phWynik],
+  ['Telefon w poziomie · karta bez ofert','',phNoBids],
+  ['Telefon w poziomie · runda 2 w ciemno','limit gotówki i czas nad polem',phR2],
+  ['Telefon w poziomie · runda 2 · potwierdzenie','',()=>phR2('confirm')],
+  ['Telefon w poziomie · odsłonięcie bez remisu','',phR2Reveal],
+  ['Telefon w poziomie · runda 2 · wybór celu Blokera','',phR2Bloker],
+  ['Telefon w poziomie · runda 2 · oferta złożona','',()=>phR2('sent')],
+  ['Telefon w poziomie · runda 2 zablokowana','',phR2Blocked],
+  ['Telefon w poziomie · dogrywka','',phDog],
+  ['Telefon w poziomie · dogrywka bez Ciebie','',phDogOut],
+  ['Telefon w poziomie · dogrywka · losowanie','',phTieDraw],
+  ['Telefon w poziomie · runda 3','',phR3],
+  ['Telefon w poziomie · odkrycie zakrytej karty','',()=>phR3Reveal(false)],
+  ['Telefon w poziomie · odkrycie przy braku ofert','',()=>phR3Reveal(true)],
+  ['Telefon w poziomie · komunikat przed rundą 1','',phKomStart],
+  ['Telefon w poziomie · komunikat przed rundą','',phKom],
+  ['Telefon w poziomie · brak połączenia','',phOffline],
+  ['Telefon w poziomie · stół testowy','plakietka przy tytule, „Skróty” w prawym górnym rogu',phTest],
+  ['Telefon w poziomie · rzut kostką','',phDice],
+  ['Telefon w poziomie · koniec partii · gospodarz','',()=>phEnd(false)],
+  ['Telefon w poziomie · koniec partii · gracz','',()=>phEnd(true)],
+  ['Telefon w poziomie · wartości kart','',phValues],
+  ['Telefon w poziomie · ankieta','',phSurvey],
+  ['Telefon w poziomie · szczegóły bonusów','',phBonus],
+  ['Telefon w poziomie · karty i ceny','',phKartyCeny],
+  ['Telefon w poziomie · koniec meczu','',()=>phMatchEnd(false)],
+  ['Telefon w poziomie · koniec meczu · wspólna wygrana','',()=>phMatchEnd(true)],
+  ['Telefon w poziomie · koniec meczu · gracz','',()=>phMatchEnd(false,true)],
+  ['Telefon w poziomie · potwierdzenie następnej partii','',phEndConfirm],
+  ['Telefon w poziomie · ankieta · strona 2','dwa pytania na stronę jak na 16:9',phSurveyScale],
+  ['Telefon w poziomie · ankieta · niejasne','',()=>phSurveyPage(4)],
+  ['Telefon w poziomie · ankieta · pytania otwarte','',()=>phSurveyPage(5)],
+  ['Telefon w poziomie · ankieta · dziękujemy','',()=>phSurveyPage(6)],
+  ['Pion · Start','',pStart,1],
+  ['Pion · Start · zły kod','',()=>pStartErr('code'),1],
+  ['Pion · Start · pseudonim zajęty','',()=>pStartErr('nick'),1],
+  ['Pion · Start · stół pełny','',()=>pStartErr('full'),1],
+  ['Pion · Ustawienia','',pSettings,1],
+  ['Pion · Lobby gospodarza','',pHostLobby,1],
+  ['Pion · Lobby gracza','',pGuestLobby,1],
+  ['Pion · Jak grać','',pHowTo,1],
+  ['Pion · Przygotowanie','',pLobby,1],
+  ['Pion · Przygotowanie · efekt kategorii','',pPrepEfekt,1],
+  ['Pion · Pierwsza oferta','',pFirst,1],
+  ['Pion · Runda 1','',pR1,1],
+  ['Pion · Ktoś Cię uprzedził','',pRejected,1],
+  ['Pion · Inny gracz offline','',pPeerOff,1],
+  ['Pion · wybór celu Blokera','',pBloker,1],
+  ['Pion · cel już zablokowany','',pBlokerTaken,1],
+  ['Pion · blokada prowadzącego','',pBlockLeader,1],
+  ['Pion · Wiedza · moja karta','',pWiedza,1],
+  ['Pion · Wiedza · wspólna karta','',pWiedzaWsp,1],
+  ['Pion · efekt kategorii','',pEfekt,1],
+  ['Pion · karty gracza','',pKarty,1],
+  ['Pion · blokada na Tobie','',pBlocked,1],
+  ['Pion · Za mało gotówki','',pCash,1],
+  ['Pion · Karta bez ofert','',pNoBids,1],
+  ['Pion · Runda 2 w ciemno','',pR2,1],
+  ['Pion · Runda 2 · potwierdzenie','',()=>pR2('confirm'),1],
+  ['Pion · Runda 2 · oferta złożona','',()=>pR2('sent'),1],
+  ['Pion · Odsłonięcie bez remisu','',pR2Reveal,1],
+  ['Pion · Runda 2 · wybór celu Blokera','',pR2Bloker,1],
+  ['Pion · Runda 2 zablokowana','',pR2Blocked,1],
+  ['Pion · Dogrywka','',pDog,1],
+  ['Pion · Dogrywka bez Ciebie','',pDogOut,1],
+  ['Pion · Dogrywka · losowanie','',pTieDraw,1],
+  ['Pion · Runda 3','',pR3,1],
+  ['Pion · Odkrycie zakrytej karty','',()=>pR3Reveal(false),1],
+  ['Pion · Odkrycie przy braku ofert','',()=>pR3Reveal(true),1],
+  ['Pion · Wynik licytacji','',pWynik,1],
+  ['Pion · Komunikat przed rundą 1','',pKomStart,1],
+  ['Pion · Komunikat przed rundą','',pKom,1],
+  ['Pion · Brak połączenia','',pOffline,1],
+  ['Pion · Stół testowy · skróty','',pTest,1],
+  ['Pion · Gra i ustawienia','arkusz jak Wiedza: cena, czas, przebicia i Bloker zostają widoczne',pInfo,1],
+  ['Pion · Gra i ustawienia · efekt kategorii','',pInfoPol,1],
+  ['Pion · Rzut kostką','',pDice,1],
+  ['Pion · Koniec partii · gospodarz','',()=>pEnd(false),1],
+  ['Pion · Koniec partii · gracz','',()=>pEnd(true),1],
+  ['Pion · Wartości kart','',pValues,1],
+  ['Pion · Ankieta','',pSurvey,1],
+  ['Pion · Szczegóły bonusów','',pEndBonus,1],
+  ['Pion · Karty i ceny','',pKartyCeny,1],
+  ['Pion · Koniec meczu','',()=>pMatchEnd(false),1],
+  ['Pion · Koniec meczu · wspólna wygrana','',()=>pMatchEnd(true),1],
+  ['Pion · Koniec meczu · gracz','',()=>pMatchEnd(false,true),1],
+  ['Pion · Potwierdzenie następnej partii','',pEndConfirm,1],
+  ['Pion · Ankieta · kolejne pytanie','na pionie jedno pytanie na ekran',pSurveyOne,1],
+  ['Pion · Ankieta · niejasne','',()=>pSurveyPage(4),1],
+  ['Pion · Ankieta · pytania otwarte','',()=>pSurveyPage(5),1],
+  ['Pion · Ankieta · dziękujemy','',()=>pSurveyPage(6),1]
+];
+const app=document.getElementById('app'); let pionBox=null;
+SCREENS.forEach(([name,desc,fn,pion])=>{
+  const d=document.createElement('div'); d.className='fr';
+  d.innerHTML=`<p><b>${name}</b>${desc?' · '+desc:''}</p>`+fn();
+  if(pion){
+    if(!pionBox){ app.insertAdjacentHTML('beforeend','<h2>Telefon w pionie 390×844</h2><p class="lede">Treść poza paskiem stanu (59 px) i paskiem home (34 px). Przeciwnicy u góry, stół na środku, ty i akcje na dole w zasięgu kciuka. Linia ceny i pasek czasu tuż nad przyciskami; +50 z lewej, +10 z prawej.</p>'); pionBox=document.createElement('div'); pionBox.className='portraits'; app.appendChild(pionBox); }
+    pionBox.appendChild(d);
+  } else app.appendChild(d);
+});
+
+// ---------- testy ----------
+const rep=document.getElementById('report');
+const add=(title,out,okText)=>rep.insertAdjacentHTML('beforeend',`<p><b>${title}</b>: ${out.length?'<span class="bad">problemy: '+out.length+'</span><ul>'+out.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<span class="ok">'+okText+'</span>'}</p>`);
+function L(h){const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4));return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];}
+function blend(fg,bg,a){const f=[1,3,5].map(i=>parseInt(fg.substr(i,2),16)),b=[1,3,5].map(i=>parseInt(bg.substr(i,2),16));return '#'+f.map((v,i)=>Math.round(v*a+b[i]*(1-a)).toString(16).padStart(2,'0')).join('');}
+function ratio(a,b){const x=L(a),y=L(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+{
+  let pass=0; const fails=[];
+  REG.forEach(r=>{
+    const large=r.size>=24||(r.size>=18.66&&r.w>=700), need=large?3:4.5, cr=ratio(blend(r.fg,r.bg,r.op),r.bg), issues=[];
+    if(cr<need) issues.push(`kontrast ${cr.toFixed(2)}:1 < ${need}:1`);
+    if(r.body&&r.size<16) issues.push(`treść ${r.size}px < 16px`);
+    if(r.size<14) issues.push(`tekst ${r.size}px < 14px`);
+    if(r.target!==undefined&&r.target<44) issues.push(`cel dotyku ${r.target}px < 44px`);
+    if(issues.length) fails.push(`${r.label}: ${issues.join('; ')}`); else pass++;
+  });
+  [['czerwona obwódka blokady',TH.red],['złota obwódka celu i najwyższej oferty',TH.gold],['dymek oferty',TH.chipBg]].forEach(([n,c])=>{ const cr=ratio(c,TH.bg); if(cr>=3) pass++; else fails.push(`${n}: ${cr.toFixed(2)}:1 < 3:1`); });
+  rep.innerHTML=`<b>Wynik testu UX/UI · iteracja 7</b><p><span class="${fails.length?'bad':'ok'}">kontrast, rozmiary, cele dotyku: zgodne ${pass}, niezgodne ${fails.length}</span> (dymek zanikający nie jest liczony: stan przejściowy 1,5 s)</p>`+(fails.length?'<ul>'+fails.map(f=>`<li>${f}</li>`).join('')+'</ul>':'');
+}
+const svgs=[...document.querySelectorAll('#app svg')];
+const rel=(el,sr)=>{const r=el.getBoundingClientRect();return {l:r.left-sr.left,t:r.top-sr.top,r:r.right-sr.left,b:r.bottom-sr.top,w:r.width,h:r.height};};
+const ov=(a,b)=>Math.min(a.r,b.r)-Math.max(a.l,b.l)>0.5&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>0.5;
+const usable=(el,sr)=>!el.closest('[data-card]')&&!el.closest('[data-under]')&&!el.closest('[data-fig]');
+{ // napisy na siebie i poza kadr
+  const out=[];
+  svgs.forEach((svg,si)=>{
+    const sr=svg.getBoundingClientRect(), nm=SCREENS[si][0];
+    const ts=[...svg.querySelectorAll('text')].filter(t=>t.textContent.trim()).map(t=>({r:rel(t,sr),txt:t.textContent.trim()}));
+    for(let i=0;i<ts.length;i++) for(let j=i+1;j<ts.length;j++) if(ov(ts[i].r,ts[j].r)) out.push(`${nm}: „${ts[i].txt}” nachodzi na „${ts[j].txt}”`);
+    const rs=[...svg.querySelectorAll('rect')].filter(r=>usable(r,sr)&&[22,26,30,32,40,44,48,56].includes(Number(r.getAttribute('height')))&&Number(r.getAttribute('width'))>=10).map(r=>rel(r,sr));
+    for(let i=0;i<rs.length;i++) for(let j=i+1;j<rs.length;j++) if(ov(rs[i],rs[j])) out.push(`${nm}: przyciski, plakietki, dymki lub kafelki nachodzą na siebie`);
+  });
+  add('Test układu',out,'brak nakładania się napisów, przycisków, plakietek, dymków i kafelków');
+}
+{ // tekst na kartach
+  const out=[];
+  svgs.forEach((svg,si)=>{ const sr=svg.getBoundingClientRect();
+    svg.querySelectorAll('[data-card]').forEach(c=>{ const cr=rel(c,sr); svg.querySelectorAll('text').forEach(t=>{ if(!t.closest('[data-card]')&&ov(rel(t,sr),cr)) out.push(`${SCREENS[si][0]}: „${t.textContent.trim()}” wchodzi na kartę`); }); });
+  });
+  add('Test kart',out,'brak tekstu wchodzącego na kartę');
+}
+{ // tekst na karcie mieści się w karcie (szablon bez ilustracji)
+  const out=[];
+  svgs.forEach((svg,si)=>{ const sr=svg.getBoundingClientRect();
+    svg.querySelectorAll('[data-card]').forEach(c=>{ const cr=rel(c.querySelector('rect'),sr); c.querySelectorAll('text').forEach(t=>{ const q=rel(t,sr); if(q.l<cr.l+2||q.r>cr.r-2||q.t<cr.t||q.b>cr.b) out.push(`${SCREENS[si][0]}: „${t.textContent.trim()}” wychodzi poza kartę`); }); });
+  });
+  add('Test szablonu karty',out,'nazwy i opisy mieszczą się na kartach');
+}
+{ // tekst częściowo na elementach
+  const out=[];
+  svgs.forEach((svg,si)=>{
+    const sr=svg.getBoundingClientRect(), nm=SCREENS[si][0], shapes=[];
+    svg.querySelectorAll('[data-fig]').forEach(g=>{ if(!g.closest('[data-under]')) shapes.push({r:rel(g,sr),k:'postać'}); });
+    svg.querySelectorAll('rect,circle,polygon').forEach(el=>{ if(!usable(el,sr)) return; const r=rel(el,sr); if(r.w>=sr.width*0.9||r.w<1) return; shapes.push({r,k:el.tagName==='rect'?'prostokąt':el.tagName==='circle'?'okrąg':'kształt'}); });
+    svg.querySelectorAll('text').forEach(t=>{
+      if(t.closest('[data-card]')) return;
+      const a=rel(t,sr), seen=new Set();
+      shapes.forEach(sh=>{ const b=sh.r; if(!ov(a,b)) return;
+        const inside=a.l>=b.l-1&&a.r<=b.r+1&&a.t>=b.t-1&&a.b<=b.b+1;
+        if(!inside&&!seen.has(sh.k)){ seen.add(sh.k); out.push(`${nm}: „${t.textContent.trim()}” częściowo na: ${sh.k}`); } });
+    });
+  });
+  add('Test tekstu na elementach',out,'żaden tekst nie wchodzi częściowo na postacie, przyciski, plakietki, dymki ani kafelki');
+}
+{ // bezpieczny obszar i margines kadru
+  const out=[];
+  svgs.forEach((svg,si)=>{
+    const sr=svg.getBoundingClientRect(), nm=SCREENS[si][0], [l,t,r,b]=svg.dataset.safe.split(' ').map(Number);
+    const els=[...svg.querySelectorAll('text'),...svg.querySelectorAll('rect')].filter(e=>usable(e,sr)&&!(e.closest('g')&&e.closest('[data-fig]')));
+    els.forEach(e=>{ const q=rel(e,sr); if(e.tagName==='rect'&&(q.w>=sr.width*0.9||q.w<10||q.h<10)) return;
+      if(q.l<l-0.5||q.t<t-0.5||q.r>r+0.5||q.b>b+0.5) out.push(`${nm}: ${e.tagName==='text'?'„'+e.textContent.trim()+'”':'element'} poza obszarem ${l}–${r} × ${t}–${b}`); });
+  });
+  add('Test bezpiecznego obszaru',out,'cała treść w bezpiecznym obszarze (telefon) albo co najmniej 8 px od krawędzi (poziom)');
+}
+{ // odstępy między celami dotyku
+  const out=[];
+  svgs.forEach((svg,si)=>{
+    const sr=svg.getBoundingClientRect(), nm=SCREENS[si][0];
+    const tg=[...svg.querySelectorAll('[data-btn],[data-target]')].map(e=>rel(e,sr));
+    for(let i=0;i<tg.length;i++) for(let j=i+1;j<tg.length;j++){
+      const a=tg[i],c=tg[j], dx=Math.max(0,Math.max(a.l-c.r,c.l-a.r)), dy=Math.max(0,Math.max(a.t-c.b,c.t-a.b)), gap=Math.max(dx,dy);
+      if(gap<7.5) out.push(`${nm}: dwa cele dotyku ${gap.toFixed(1)} px od siebie (min. 8 px)`);
+    }
+  });
+  add('Test odstępów między przyciskami',out,'cele dotyku co najmniej 8 px od siebie');
+}
+{ // proporcje 60:30:10
+  const DOM=['#4A3B2E'], SECC=['#F4EBD9','#FBF6EA','#F4F3EF','#F1E6C9','#CDBFA6'];
+  const ACC=['#F2D27A','#E0A030','#9A6414','#FF6B6B','#B07F1E','#167F72','#4F7A2E','#1F6FA8','#B02A3A','#6B4BA8','#D4A23A'];
+  const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+  const near=(p,h)=>{const c=hx(h);return Math.abs(p[0]-c[0])+Math.abs(p[1]-c[1])+Math.abs(p[2]-c[2])<=24;};
+  const cls=p=>near(p,DOM[0])?'dom':SECC.some(h=>near(p,h))?'sec':ACC.some(h=>near(p,h))?'acc':'inne';
+  Promise.all(svgs.map((svg,i)=>new Promise(res=>{
+    const [W,H]=svg.getAttribute('viewBox').split(' ').slice(2).map(Number), img=new Image();
+    img.onload=()=>{ try{ const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const cx=cv.getContext('2d'); cx.drawImage(img,0,0,W,H);
+      const d=cx.getImageData(0,0,W,H).data, n={dom:0,sec:0,acc:0,inne:0}; let tot=0; for(let k=0;k<d.length;k+=4){ n[cls([d[k],d[k+1],d[k+2]])]++; tot++; } res({name:SCREENS[i][0],n,tot}); }catch(e){ res({name:SCREENS[i][0],err:String(e)}); } };
+    img.onerror=()=>res({name:SCREENS[i][0],err:'nie wczytano SVG'});
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  }))).then(rs=>{
+    let h='<p><b>Proporcje kolorów (cel 60:30:10)</b>, bez postaci i tekstu</p><table style="border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:3px 10px">Ekran</th><th style="padding:3px 10px">Stół</th><th style="padding:3px 10px">Kremowe</th><th style="padding:3px 10px">Akcent</th></tr>';
+    rs.forEach(r=>{ if(r.err){ h+=`<tr><td>${r.name}</td><td colspan="3">błąd: ${r.err}</td></tr>`; return; } const base=r.tot-r.n.inne, pc=k=>(100*r.n[k]/base).toFixed(1)+'%';
+      h+=`<tr><td style="padding:3px 10px">${r.name}</td><td style="padding:3px 10px;text-align:center">${pc('dom')}</td><td style="padding:3px 10px;text-align:center">${pc('sec')}</td><td style="padding:3px 10px;text-align:center">${pc('acc')}</td></tr>`; });
+    rep.insertAdjacentHTML('beforeend',h+'</table>');
+  });
+}
+</script>
+</body>
+</html>

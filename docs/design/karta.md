@@ -14,7 +14,7 @@ Baza 378×528 (proporcja 5:7), promień 18, złota obwódka 8 px (`akcent.zloto`
 | pasek 18–78 | `kategoria.*.kolor` (10%) | koło `jasny` r 22 z symbolem kategorii |
 | pole nazwy od 88 (90 px, rośnie przy 2 liniach) | `kategoria.*.jasny` (30%) | nazwa Fraunces 900, `tekst.naPanelu`, zawijanie po słowach (≤ 16 znaków w linii) |
 | pole ilustracji do 410 | `ciemny` z obwódką 3 px `kolor` | na razie symbol kategorii, krycie 55% |
-| pole opisu 420–510 | `jasny` | nazwa kategorii i krótki efekt („bonus na koniec gry”), Nunito Sans 800 |
+| pole opisu 420–510 | `jasny` | nazwa kategorii i krótki efekt („bonus na koniec partii”), Nunito Sans 800 |
 
 ## Wariant kompaktowy (skala < 0,45: telefony, małe karty)
 

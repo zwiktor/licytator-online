@@ -28,7 +28,9 @@ Gdy mockup i ten folder się różnią, wygrywa ten folder (jest nowszy z defini
 | `ekrany.md` | lista ekranów i stanów: co widać, skąd dane (pola widoku serwera), czego jeszcze brakuje w serwerze |
 | `komponenty.md` | komponenty z wariantami i stanami, wymiary w trzech układach |
 | `karta.md` | szablon karty bez ilustracji, wariant pełny i kompaktowy, rewers, karta Blokera |
+| `implementacja.md` | responsywność, rozsadzenie graczy, zdarzenia → ruch/dźwięk/komunikat, kontrakt błędów, zachowania (bufor, Bloker, runda 2, panele, połączenie, ankieta, ustawienia), dostępność, grafiki |
 | `plan-wdrozenia.md` | kolejność PR-ów, kryteria akceptacji, testy |
+| `zrodla/` | zatwierdzone kopie mockupu (`mockup.html`) i prototypu (`prototyp.html`) z iteracji 7, skrypty `testy-mockupu.py` i `sprawdz-teksty.py` (Python + Playwright, uruchamiane z katalogu repozytorium) |
 
 ## Jak pracować z tym folderem
 

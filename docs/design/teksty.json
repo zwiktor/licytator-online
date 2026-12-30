@@ -70,8 +70,15 @@
     "opisZNazwa": "{nazwa}: {opis}",
     "opisy": {
       "1": "Karty warte mniej niż gotówka graczy.",
-      "1krotko": "Karty tańsze niż gotówka."
-    }
+      "1krotko": "Karty tańsze niż gotówka.",
+      "2": "W każdej kolekcji jedna perła, jedna podróba i trzy karty pośrednie.",
+      "2krotko": "Perła, podróba i trzy pośrednie.",
+      "3": "Karty warte więcej niż gotówka – pieniądze szybko się kończą.",
+      "3krotko": "Karty droższe niż gotówka.",
+      "losowy": "Scenariusz losowany spośród niezagranych.",
+      "losowyKrotko": "Losowy z niezagranych."
+    },
+    "skopiowano": "Skopiowano link"
   },
   "przygotowanie": {
     "tytul": "Przygotowanie · stół {kod}",
@@ -447,7 +454,7 @@
       "orient": "inni od razu tracą",
       "unikaty": "kwota × rzut kostką"
     },
-    "masz": "masz {n} {kart}",
+    "masz": "masz {n} {kartBiernik} {kategoriaDop}",
     "niemasz": "nie masz jeszcze kart",
     "naRazie": "na razie nie masz kart",
     "daCi": "Ta karta da Ci +{kwota} zł na koniec partii.",
@@ -512,7 +519,8 @@
     "kartaKwota": "{karta}, {cena} zł",
     "graczKwota": "{imie} · {cena} zł",
     "efekt": "{kategoria}: {opis}",
-    "para": "{karta} + {karta2}"
+    "para": "{karta} + {karta2}",
+    "brakKart": "brak kart"
   },
   "jakGracKrotko": {
     "cel": "Najwyższa suma: gotówka + wartość kart + bonusy.",
@@ -542,6 +550,46 @@
       "pytanie",
       "pytania",
       "pytań"
+    ],
+    "kartaBiernik": [
+      "kartę",
+      "karty",
+      "kart"
     ]
+  },
+  "$warianty": "Wybór wariantu klucza: bez przyrostka = 16:9 i domyślnie; *Krotko = poziom i pion, gdy pełny nie mieści się w szerokości; *Pion = tylko pion; *Telefon = poziom; *Dlugi = 16:9, gdy jest miejsce. Zmienne: {kart} – forma z liczba.karta dla {n}; {kartWszystkich} – forma z liczba.karta dla {karty}; {pytanie} – forma z liczba.pytanie dla {n}.",
+  "kategoria": {
+    "mianownik": {
+      "egipt": "Egipt",
+      "inkowie": "Inkowie",
+      "slowianie": "Słowianie",
+      "polinezja": "Polinezja",
+      "orient": "Orient",
+      "unikaty": "Unikaty"
+    },
+    "dopelniacz": {
+      "egipt": "Egiptu",
+      "inkowie": "Inków",
+      "slowianie": "Słowian",
+      "polinezja": "Polinezji",
+      "orient": "Orientu",
+      "unikaty": "Unikatów"
+    }
+  },
+  "a11y": {
+    "zamknij": "Zamknij",
+    "wroc": "Wróć",
+    "ustawienia": "Gra i ustawienia",
+    "wiedza": "Twoja wiedza",
+    "kartyGracza": "Karty gracza {imie}",
+    "blokerGotowy": "Bloker gotowy",
+    "blokerUzyty": "Bloker użyty",
+    "blokerPrzygaszony": "Bloker gotowy, ale w tej licytacji zablokowany",
+    "wspolnik": "Wspólnik: zna Twoją wspólną kartę wiedzy",
+    "zablokowany": "zablokowany w tej licytacji",
+    "kafelek": "{kategoria}: {n} {kart}",
+    "timer": "{s} sekund",
+    "efekt": "Efekt kategorii {kategoria}",
+    "kostka": "Rzut kostką: {n}"
   }
 }

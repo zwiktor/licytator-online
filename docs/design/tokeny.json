@@ -143,6 +143,47 @@
     "minimum": {
       "tresc": 16,
       "etykieta": 14
+    },
+    "czcionki": {
+      "Fraunces": {
+        "wagi": [
+          700,
+          900
+        ],
+        "licencja": "SIL OFL 1.1",
+        "zrodlo": "hostowane w public/fonts (woff2, podzbiór latin + latin-ext)",
+        "zapas": "Georgia, \"Times New Roman\", serif"
+      },
+      "Nunito Sans": {
+        "wagi": [
+          400,
+          700,
+          800
+        ],
+        "licencja": "SIL OFL 1.1",
+        "zrodlo": "hostowane w public/fonts (woff2, latin + latin-ext)",
+        "zapas": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+      },
+      "fontDisplay": "swap",
+      "wysokoscLinii": {
+        "tytul": 1.15,
+        "tresc": 1.35,
+        "przycisk": 1.0
+      }
+    },
+    "tytulPanelu": {
+      "rodzina": "Fraunces",
+      "waga": 900,
+      "px": {
+        "16x9": 22,
+        "telefon": 20
+      }
+    },
+    "plakietka": {
+      "rodzina": "Nunito Sans",
+      "waga": 800,
+      "px": 16,
+      "saldoPion": 14
     }
   },
   "rozmiar": {
@@ -254,11 +295,81 @@
       "cudzePrzebicieMinOdstepMs": 300,
       "tykanieTylkoGdyNieProwadzisz": true
     },
-    "krycieBlokeraZablokowanego": 0.45
+    "krycieBlokeraZablokowanego": 0.45,
+    "krzywe": {
+      "wejscie": "cubic-bezier(.2,.8,.2,1)",
+      "sprezyna": "cubic-bezier(.3,.7,.3,1)",
+      "lot": "cubic-bezier(.5,0,.3,1)",
+      "wyjscie": "ease-in",
+      "zwykla": "ease-out"
+    },
+    "msKomunikat": 2500,
+    "msPokazBrakuPolaczenia": 1500,
+    "msKostka": 3000
   },
   "proporcje": {
     "stol": 60,
     "kremowe": 30,
     "akcent": 10
+  },
+  "odstep": {
+    "xs": 4,
+    "s": 8,
+    "m": 16,
+    "l": 24,
+    "xl": 36
+  },
+  "warstwa": {
+    "stol": 0,
+    "gracze": 1,
+    "dymki": 2,
+    "strefaAkcji": 3,
+    "panel": 4,
+    "komunikatChwilowy": 5,
+    "nakladka": 6,
+    "nakladkaLobby": 7
+  },
+  "fokus": {
+    "obrys": 3,
+    "odsuniecie": 3,
+    "kolorNaStole": "#F7EFDC",
+    "kolorNaPanelu": "#9A6414"
+  },
+  "efekty": {
+    "cienKarty": {
+      "dx": 0,
+      "dy": 6,
+      "rozmycie": 6,
+      "kolor": "#000000",
+      "krycie": 0.45
+    },
+    "winieta": {
+      "typ": "radial",
+      "srodek": "50% 50%",
+      "krycieBrzegu": 0.35
+    },
+    "szarosc": "saturate(0) + krycie 0,5"
+  },
+  "postac": {
+    "$opis": "wg numeru miejsca 1–4 (nie imienia)",
+    "ubranie": [
+      "#1F6FA8",
+      "#B02A3A",
+      "#4F7A2E",
+      "#6B4BA8"
+    ],
+    "skora": [
+      "#F2C9A0",
+      "#D9A072",
+      "#8D5A3B",
+      "#F5DCC0"
+    ],
+    "wlosy": [
+      "#3B2A1E",
+      "#1B1A1F",
+      "#C9832E",
+      "#6B3E2E"
+    ],
+    "obrys": "#1B1A1F"
   }
 }

@@ -2,7 +2,7 @@
 
 Każdy krok = jedna gałąź = jeden PR (zasady z `CLAUDE.md`: scenariusze → bramka 1 → TDD → PR → bramka 2 → partia na telefonach). Kroki domeny przed ekranami, które ich potrzebują.
 
-## 0. Zasady i serwer (bramka 1 zaliczona 30.12.2026)
+## 0. Zasady i serwer (bramka 1 zaliczona 30.12.2026 dla #14–#16; `widok-designu.test.js` czeka na bramkę 1)
 
 | PR | Co | Warunek |
 |---|---|---|
@@ -14,13 +14,13 @@ Krok 0a i 0b: zamienić `doZrobienia` na testy i kod (strażnik zasad + symulato
 
 ## 1. Fundament klienta
 
-`public/tokeny.css` generowany z `docs/design/tokeny.json` (skrypt w `npm run`), czcionki Fraunces i Nunito Sans, `teksty.json` jako słownik. Bez zmian wyglądu ekranów.
-**Akceptacja:** test sprawdza, że każdy klucz z `teksty.json` użyty w `public/` istnieje i żaden napis nie jest wpisany na sztywno (lista wyjątków pusta).
+`npm run tokeny` generuje `public/tokeny.css` i kopiuje `public/teksty.json` z `docs/design/` (pliki wygenerowane są w repozytorium); czcionki woff2 w `public/fonts`; `public/ikony.svg` z grafik mockupu (`implementacja.md` §7). Bez zmian wyglądu ekranów.
+**Akceptacja:** test w `npm test` sprawdza, że wygenerowane pliki są aktualne i że każdy klucz użyty w nowych modułach istnieje w `teksty.json`. Lista napisów na sztywno w starym kliencie maleje z każdym krokiem; pusta po kroku 9.
 
 ## 2. Układy i bezpieczne obszary
 
-Trzy układy (16:9, poziom, pion) według szerokości i orientacji; `env(safe-area-inset-*)`.
-**Akceptacja:** zrzuty 360×780, 390×844, 844×390, 1280×720 bez treści poza bezpiecznym obszarem.
+Trzy układy według `implementacja.md` §1 (progi, strefy, stół skalowany jako blok), `env(safe-area-inset-*)`, `manifest.webmanifest`.
+**Akceptacja:** `npm run zrzuty` (Playwright jako devDependency, poza `npm test`) robi zrzuty 360×640, 390×844, 412×915, 844×390, 1024×768, 1366×768, 1920×1080; brak treści poza bezpiecznym obszarem, cele ≥ 44 px.
 
 ## 3. Stół i licytacja jawna
 
@@ -53,9 +53,9 @@ Start, błędy, ustawienia (localStorage), lobby gospodarza i gracza, „Jak gra
 
 Kostka, tabela, szczegóły bonusów, karty i ceny, wartości kart, pasek ankiety pod tabelą, koniec meczu.
 
-## 10. Ruch i dźwięk
+## 10. Dźwięk i dopracowanie
 
-Animacje z prototypu (czasy z tokenów), `prefers-reduced-motion`, dźwięki Web Audio, wibracje, przełączniki.
+Ruch dodaje się **razem z każdym ekranem** (kroki 3–9, czasy i krzywe z tokenów, tabela zdarzeń w `implementacja.md` §3). Tu: dźwięki Web Audio, wibracje, przełączniki, przegląd `prefers-reduced-motion`.
 
 ## Testy na każdym kroku
 

@@ -12,7 +12,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Start · błąd kodu / pseudonimu | czerwona obwódka pola, komunikat z „!” pod polem | błąd z serwera; **brak**: „Nie ma stołu o kodzie” |
 | Start · stół pełny / trwa partia / brak połączenia | kremowa informacja z czerwonym paskiem i wyjściem | błąd z serwera; **brak**: osobny „Stół jest pełny” |
 | Ustawienia | pseudonim, Dźwięk, Wibracje, rozmiar tekstu, język | `localStorage` (bez serwera) |
-| Lobby gospodarza | 4 miejsca, boty, scenariusz 1–3 / losowy, „Stół testowy” tylko z `?test=1`, „Rozpocznij” nieaktywny bez 4 graczy | `miejsca`, `ty`, `gospodarz`, `scenariusz` |
+| Lobby gospodarza | 4 miejsca, boty, scenariusz 1–3 / losowy, „Stół testowy” tylko z `?test=1`, „Rozpocznij” nieaktywny bez 4 graczy | `miejsca`, `ty`, `scenariusz` (gospodarz = miejsce 0) |
 | Lobby gracza | miejsca, scenariusz, „Jesteś przy stole…” | jw. |
 | Jak grać | 5 bloków zasad, ikony kategorii → okno efektu | statyczne |
 | Przygotowanie | **panel „Twoja wiedza” otwarty**, scenariusz, 1000 zł i Bloker, postacie GOTOWE/czeka, kategorie, „Gotowe” z cofnięciem, 60 s | `przygotowanie.pozostaloMs`, `przygotowanie.gotowi`, `mojaWiedza`, `scenariusz`; **brak**: wspólnik |
@@ -21,8 +21,8 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 
 | Ekran | Co widać | Dane |
 |---|---|---|
-| Runda 1 · pierwsza oferta | „Brak ofert · zacznij”, przyciski z pierwszą kwotą | `licytacja.cena = 0`, `najwyzsza = null` |
-| Runda 1 | linia ceny, dymki, przebicia z ceną po przebiciu, timer, kafelki z Blokerem i wspólnikiem | `licytacja.{cena,najwyzsza,pozostaloMs,blokady}`, `gracze[].{gotowka,bloker,kolekcja}` |
+| Runda 1 · pierwsza oferta | „Brak ofert · zacznij”, przyciski z pierwszą kwotą | `licytacja.cena = null`, `najwyzsza = null` (pierwsza kwota = +10/+20/+50 od 0) |
+| Runda 1 | linia ceny, dymki, przebicia z ceną po przebiciu, timer, kafelki z Blokerem i wspólnikiem | `licytacja.{cena,najwyzsza,pozostaloMs,blokady}`, `gracze[].{gotowka,bloker,kolekcja}`; **brak**: `czasMs`, `buforMs` |
 | Bufor 1 s / Ktoś Cię uprzedził | po każdej zmianie ceny przyciski przygaszone 1 s z nowymi cenami; złoty napis tylko, gdy dotknięcie dotarło mimo to | błąd akcji; **brak**: koniec bufora w widoku |
 | Za mało gotówki | przebicie ponad saldo nieaktywne „brak gotówki” | `gracze[ty].gotowka` vs `cena` |
 | Wybór celu Blokera | cele ze złotą przerywaną obwódką, przebicia wstrzymane, czas biegnie, „Anuluj” | tylko klient + `blokady` (kto już zablokowany) |
@@ -31,12 +31,12 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Blokada na Tobie | Twoja plakietka ze znakiem ⊘, Bloker „Zablokowano”, „Blokada na Tobie: X. Nie licytujesz tej karty.” | `blokady` |
 | Inny gracz offline | szara plakietka, znacznik „offline” | `miejsca[].online` |
 | Brak połączenia (własne) | bez okna: „Brak połączenia · łączę…”, „Twoje miejsce czeka”, przyciski nieaktywne | stan WebSocket |
-| Panele: Wiedza, efekt („i”), karty gracza, Gra i ustawienia (na telefonie w poziomie panel zasłania Bartka i Dawida – świadomie; wspólnik jest w nagłówku Wiedzy) | panel z lewej (16:9, poziom) / arkusz od dołu (pion); cena, czas, przebicia i Bloker zostają widoczne | `mojaWiedza`, `gracze[k].kolekcja`, `scenariusz` |
+| Panele (**brak**: `pozycje[].{lot,nazwa}`, `scenariusz.efekty`): Wiedza, efekt („i”), karty gracza, Gra i ustawienia (na telefonie w poziomie panel zasłania Bartka i Dawida – świadomie; wspólnik jest w nagłówku Wiedzy) | panel z lewej (16:9, poziom) / arkusz od dołu (pion); cena, czas, przebicia i Bloker zostają widoczne | `mojaWiedza`, `gracze[k].kolekcja`, `scenariusz` |
 | Wynik licytacji (3 s) | karta leci do zwycięzcy, panel wyniku, saldo po zapłacie, efekty | `wynik.{karty,zwyciezca,cena,efekty,pozostaloMs}` |
 | Karta bez ofert | „Brak ofert · [karta] wychodzi z gry”, „Dalej za 3 s” | `wynik.zwyciezca = null` |
 | Runda 2 · w ciemno | „W ciemno · max {saldo}”, pole, −50/−10, +50/+20/+10, „Złóż ofertę” | `licytacja.{rodzaj:'ciemno',zlozyli,mojaOferta}` |
 | Runda 2 · potwierdzenie | „Oferta jest ostateczna”, „Wróć” / „Tak, złóż” | tylko klient |
-| Runda 2 · oferta złożona | kwota z ✓, „Czekamy na…”, Bloker dalej dostępny | `zlozyli`, `mojaOferta` |
+| Runda 2 · oferta złożona | kwota z ✓, „Czekamy na…”, Bloker dalej dostępny | `zlozyli`, `mojaOferta`; **brak**: `czekamyNa` |
 | Runda 2 · odsłonięcie | wszystkie kwoty, zwycięzca płaci raz | `wynik.oferty` |
 | Runda 2 · wybór celu Blokera | czas bez zmian, „Złóż ofertę” wstrzymane | klient + `blokady` |
 | Runda 2 · zablokowana | zamiast pola oferty wyjaśnienie | `blokady` |
@@ -53,7 +53,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Ekran | Co widać | Dane |
 |---|---|---|
 | Rzut kostką (3 s) | zawsze (domena rzuca zawsze); linia „Twoje Unikaty” tylko, gdy masz Unikaty | `wynikKoncowy` (kostka) |
-| Koniec partii (gospodarz / gracz; pełny remis: `koniec.remis`, wszyscy remisujący w złotym wierszu) | tabela 4 kolumn, „Szczegóły bonusów”, „Karty i ceny”, „Wartości kart”, „Następna partia” tylko gospodarz, **pasek ankiety pod tabelą** | `wynikKoncowy`, `mecz.wygrane`, `ankieta` |
+| Koniec partii (gospodarz / gracz; pełny remis gdy `wynikKoncowy.zwyciezcy.length > 1`: napis `koniec.remis`, remisujący w złotym wierszu) | tabela 4 kolumn, „Szczegóły bonusów”, „Karty i ceny”, „Wartości kart”, „Następna partia” tylko gospodarz, **pasek ankiety pod tabelą** | `wynikKoncowy`, `mecz.wygrane`, `ankieta` |
 | Szczegóły bonusów | na koniec / w grze, per gracz | `wynikKoncowy` (premie); **brak**: efekty z gry we wpisach `historia` |
 | Karty i ceny | zakładka na gracza: runda, karty, zapłacono, wartość, różnica | `historia` + `tabelaWartosci` |
 | Wartości kart | 30 kart, Twoje podświetlone, odłożone nieoznaczone | `tabelaWartosci` |
@@ -63,11 +63,17 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 
 ## Do dodania w serwerze (podsumowanie)
 
+Każda pozycja ma scenariusz `doZrobienia`: `test/domain/zasady-zmiany.test.js` (1, 2, 4), `test/domain/ekrany.test.js` (3, ankieta v2), `test/domain/widok-designu.test.js` (5–12).
+
 1. Wspólnik wspólnej karty wiedzy w `mojaWiedza`.
-2. Koniec bufora 1 s w `licytacja`.
+2. Bufor 1 s w domenie.
 3. Komunikaty błędów dołączania.
 4. Usunięcie `pokazanaWiedza` i akcji `pokaz-wiedze`.
-5. Pole `efekty` we wpisie `historia` (dziś: runda, indeks, karty, zwycięzca, cena) – dla „Szczegółów bonusów · w grze”.
-6. Przebicia +10/+20/+50 i kwoty co 10 – już w kodzie (PR #14).
-7. Pseudonim: domena zwraca „Wpisz pseudonim” dla pustego i ma `MAKS_PSEUDONIM = 20`; design używa jednego tekstu „Wpisz pseudonim (1–20 znaków).” – ujednolicić komunikat w domenie.
-8. Status ankiet pozostałych graczy (tylko „wypełnia / gotowe”) dla potwierdzenia następnej partii.
+5. `mojaWiedza[].pozycje[].{lot,nazwa}` (klient nie ma danych kart).
+6. `scenariusz.efekty` – tabele kwot efektów do paneli „i”.
+7. `licytacja.czasMs` (pełna długość odliczania) i `licytacja.buforMs`.
+8. `licytacja.czekamyNa` w rundzie 2.
+9. Efekty z gry we wpisie `historia[]`.
+10. Kod błędu w odpowiedzi (`implementacja.md` §4).
+11. Pseudonim 1–20 znaków z kodem błędu.
+12. Status ankiet innych ludzi dla gospodarza.

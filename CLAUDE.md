@@ -40,7 +40,7 @@ Nigdy nie pushujemy prosto na `main`. Jedna zmiana = jedna gałąź = jeden PR, 
 |---|---|---|
 | Reguły i silnik | strażnik zasad (świeży agent, czyta instrukcję, nie kod) | symulator |
 | Serwer, ukryta informacja, timery | implementujący | recenzent serwera (świeży agent) |
-| Ekrany i UX | implementujący | recenzent designu (zrzuty 360 px, Styl A) |
+| Ekrany i UX | implementujący | recenzent designu (zrzuty z `npm run zrzuty`, design v1 „Ciepły stół”, `docs/design/`) |
 | Dane i balans | implementujący | symulator |
 | Drobna poprawka | – | testy w CI |
 
