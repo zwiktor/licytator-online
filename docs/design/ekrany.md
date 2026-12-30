@@ -22,8 +22,8 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Ekran | Co widać | Dane |
 |---|---|---|
 | Runda 1 · pierwsza oferta | „Brak ofert · zacznij”, przyciski z pierwszą kwotą | `licytacja.cena = null`, `najwyzsza = null` (pierwsza kwota = +10/+20/+50 od 0) |
-| Runda 1 | linia ceny, dymki, przebicia z ceną po przebiciu, timer, kafelki z Blokerem i wspólnikiem | `licytacja.{cena,najwyzsza,pozostaloMs,blokady}`, `gracze[].{gotowka,bloker,kolekcja}`; **brak**: `czasMs`, `buforMs` |
-| Bufor 1 s / Ktoś Cię uprzedził | po każdej zmianie ceny przyciski przygaszone 1 s z nowymi cenami; złoty napis tylko, gdy dotknięcie dotarło mimo to | błąd akcji z `kod: uprzedzil`; **brak**: `licytacja.buforMs`, `kod` (do czasu: `ruch.msBuforCeny` od zdarzenia `oferta`) |
+| Runda 1 | linia ceny, dymki, przebicia z ceną po przebiciu, timer, kafelki z Blokerem i wspólnikiem | `licytacja.{cena,najwyzsza,pozostaloMs,blokady}`, `gracze[].{gotowka,bloker,kolekcja}`, `licytacja.{czasMs,buforMs}` |
+| Bufor 1 s / Ktoś Cię uprzedził | po każdej zmianie ceny przyciski przygaszone 1 s z nowymi cenami; złoty napis tylko, gdy dotknięcie dotarło mimo to | błąd akcji z `kod: uprzedzil`, `licytacja.buforMs` |
 | Za mało gotówki | przebicie ponad saldo nieaktywne „brak gotówki” | `gracze[ty].gotowka` vs `cena` |
 | Wybór celu Blokera | cele ze złotą przerywaną obwódką, przebicia wstrzymane, czas biegnie, „Anuluj” | tylko klient + `blokady` (kto już zablokowany) |
 | Blokada prowadzącego | zablokowany szary ze znakiem ⊘, jego dymek złoty, „{imie}: oferta zostaje w mocy”, timer 10 s | `blokady`, `najwyzsza` |
@@ -31,12 +31,12 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Blokada na Tobie | Twoja plakietka ze znakiem ⊘, Bloker „Zablokowano”, „Blokada na Tobie: X. Nie licytujesz tej karty.” | `blokady` |
 | Inny gracz offline | szara plakietka, znacznik „offline” | `miejsca[].online` |
 | Brak połączenia (własne) | bez okna: „Brak połączenia · łączę…”, „Twoje miejsce czeka”, przyciski nieaktywne | stan WebSocket |
-| Panele (**brak**: `pozycje[].{lot,nazwa}`, `scenariusz.efekty`): Wiedza, efekt („i”), karty gracza, Gra i ustawienia (na telefonie w poziomie panel zasłania Bartka i Dawida – świadomie; wspólnik jest w nagłówku Wiedzy) | panel z lewej (16:9, poziom) / arkusz od dołu (pion); cena, czas, przebicia i Bloker zostają widoczne | `mojaWiedza`, `gracze[k].kolekcja`, `scenariusz` |
+| Panele: Wiedza, efekt („i”), karty gracza, Gra i ustawienia (na telefonie w poziomie panel zasłania Bartka i Dawida – świadomie; wspólnik jest w nagłówku Wiedzy) | panel z lewej (16:9, poziom) / arkusz od dołu (pion); cena, czas, przebicia i Bloker zostają widoczne | `mojaWiedza[].pozycje[].{nr,lot,nazwa,wartosc}`, `gracze[k].kolekcja`, `scenariusz.efekty` |
 | Wynik licytacji (3 s) | karta leci do zwycięzcy, panel wyniku, saldo po zapłacie, efekty | `wynik.{karty,zwyciezca,cena,efekty,pozostaloMs}` |
 | Karta bez ofert | „Brak ofert · [karta] wychodzi z gry”, „Dalej za 3 s” | `wynik.zwyciezca = null` |
 | Runda 2 · w ciemno | „W ciemno · max {saldo}”, pole, −50/−10, +50/+20/+10, „Złóż ofertę” | `licytacja.{rodzaj:'ciemno',zlozyli,mojaOferta}` |
 | Runda 2 · potwierdzenie | „Oferta jest ostateczna”, „Wróć” / „Tak, złóż” | tylko klient |
-| Runda 2 · oferta złożona | kwota z ✓, „Czekamy na…”, Bloker dalej dostępny | `zlozyli`, `mojaOferta`; **brak**: `czekamyNa` |
+| Runda 2 · oferta złożona | kwota z ✓, „Czekamy na…”, Bloker dalej dostępny | `zlozyli`, `mojaOferta`, `czekamyNa` |
 | Runda 2 · odsłonięcie | wszystkie kwoty, zwycięzca płaci raz | `wynik.oferty` |
 | Runda 2 · wybór celu Blokera | czas bez zmian, „Złóż ofertę” wstrzymane | klient + `blokady` |
 | Runda 2 · zablokowana | zamiast pola oferty wyjaśnienie | `blokady` |
@@ -54,16 +54,18 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 |---|---|---|
 | Rzut kostką (3 s) | zawsze (domena rzuca zawsze); linia „Twoje Unikaty” tylko, gdy masz Unikaty | `wynikKoncowy` (kostka) |
 | Koniec partii (gospodarz / gracz; pełny remis gdy `wynikKoncowy.zwyciezcy.length > 1`: napis `koniec.remis`, remisujący w złotym wierszu) | tabela 4 kolumn, „Szczegóły bonusów”, „Karty i ceny”, „Wartości kart”, „Następna partia” tylko gospodarz, **pasek ankiety pod tabelą** | `wynikKoncowy`, `mecz.wygrane`, `ankieta` |
-| Szczegóły bonusów | na koniec / w grze, per gracz | `wynikKoncowy` (premie); **brak**: efekty z gry we wpisach `historia` |
+| Szczegóły bonusów | na koniec / w grze, per gracz | `wynikKoncowy` (premie), `historia[].efekty` |
 | Karty i ceny | zakładka na gracza: runda, karty, zapłacono, wartość, różnica | `historia` + `tabelaWartosci` |
 | Wartości kart | 30 kart, Twoje podświetlone, odłożone nieoznaczone | `tabelaWartosci` |
 | Ankieta (5 stron + „Dzięki”) | skale, doświadczenie, niejasne (wielokrotny wybór), pola otwarte, podziękowanie | `ankieta` (status) |
-| Potwierdzenie następnej partii | gospodarz, gdy ktoś wypełnia ankietę | **brak**: kto wypełnia ankietę (status ankiet innych graczy, bez treści) |
+| Potwierdzenie następnej partii | gospodarz, gdy ktoś wypełnia ankietę | `wypelniajaAnkiete` (miejsca innych ludzi z niewysłaną ankietą; tylko u gospodarza, u innych `null`) |
 | Koniec meczu (też wspólna wygrana; gospodarz / gracz) | wygrane wszystkich, historia partii, „Nowy mecz” tylko gospodarz | `mecz.{wygrane,partie,zwyciezcy,koniec}` |
 
 ## Do dodania w serwerze (podsumowanie)
 
 Każda pozycja ma scenariusz `doZrobienia`: `test/domain/zasady-zmiany.test.js` (1, 2, 4), `test/domain/ekrany.test.js` (3, ankieta v2), `test/domain/widok-designu.test.js` (5–12).
+
+Zrobione w kroku 0a: 2 i 5–12, poza kodem `brakStolu` (razem z 3).
 
 1. Wspólnik wspólnej karty wiedzy w `mojaWiedza`.
 2. Bufor 1 s w domenie.

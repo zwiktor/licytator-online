@@ -26,7 +26,7 @@ Po każdej licytacji przez 3 s widać wynik (kto wygrał, za ile, efekty), potem
 - Trzy przyciski przebicia: **+10, +20 i +50 zł** od ceny. Pierwsza oferta na kartę to kwota z klikniętego przycisku (10, 20 albo 50 zł). W dogrywce przebicie liczy się od kwoty remisowej; kto przebije, ten prowadzi (`przebicia.test.js`). Decyzje Wiktora z 19.12.2026.
 - Gdy ktoś przebił szybciej, oferta jest odrzucana komunikatem „Ktoś Cię uprzedził” (`uwagi-z-testow.test.js`).
 - Kwoty są wielokrotnościami 10, najniższa oferta to 10 zł, oferta nie może przekroczyć gotówki, nie przebija się własnej oferty.
-- **Bufor 1 s** (decyzja 30.12.2026): przez 1 s po każdej zmianie ceny przebicie jest odrzucane tym samym komunikatem, a ekran przygasza przyciski z nową ceną. Gracz nie zapłaci więcej, niż widział (`zasady-zmiany.test.js`).
+- **Bufor 1 s** (decyzja 30.12.2026): przez 1 s po każdej zmianie ceny przebicie jest odrzucane tym samym komunikatem, a ekran przygasza przyciski z nową ceną. Gracz nie zapłaci więcej, niż widział. Bufor startuje tylko z ofertą: nie z blokadą, nową kartą ani początkiem dogrywki. Dotyczy przycisków przebicia; oferty botów (kwota z góry) działają jak dotąd (`zasady-zmiany.test.js`).
 - Każda przyjęta oferta odnawia timer do 10 s. Gdy timer dojdzie do zera, kartę bierze prowadzący i płaci bankowi. Karta bez ofert wychodzi z gry.
 - Serwer rozlicza oferty w kolejności przyjęcia; spóźniony alarm rozlicza tylko zaległą licytację, kolejny etap dostaje pełny czas.
 
@@ -105,5 +105,5 @@ Decyzje Wiktora z 18.12.2026. Testy: `test/domain/tryb-testowy.test.js`.
 - Zastępuje jeden przycisk „Przebij” (+50 zł) i kwoty co 50 zł. Zmiana tylko w wersji online, wersja pudełkowa zostaje przy 50 zł.
 - Boty zostają przy ofertach 100–300 zł co 50.
 - Starszy ekran wysyłający „przebij” bez kwoty przebicia dostaje +50 zł.
-- Wersja zasad zapisywana w ankiecie: 6.
+- Wersja zasad zapisywana w ankiecie: 6 (od bufora 1 s: 7).
 - Stół testowy: skróty pomijające licytację nadal przypisują kartę za 50 zł (decyzja Wiktora z 19.12.2026).
