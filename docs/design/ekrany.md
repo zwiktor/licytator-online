@@ -23,10 +23,11 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 |---|---|---|
 | Runda 1 · pierwsza oferta | „Brak ofert · zacznij”, przyciski z pierwszą kwotą | `licytacja.cena = 0`, `najwyzsza = null` |
 | Runda 1 | linia ceny, dymki, przebicia z ceną po przebiciu, timer, kafelki z Blokerem i wspólnikiem | `licytacja.{cena,najwyzsza,pozostaloMs,blokady}`, `gracze[].{gotowka,bloker,kolekcja}` |
-| Ktoś Cię uprzedził | złoty napis nad linią ceny, przyciski przygaszone 1 s | błąd akcji; **brak**: koniec bufora w widoku (PR #16) |
+| Bufor 1 s / Ktoś Cię uprzedził | po każdej zmianie ceny przyciski przygaszone 1 s z nowymi cenami; złoty napis tylko, gdy dotknięcie dotarło mimo to | błąd akcji; **brak**: koniec bufora w widoku (PR #16) |
 | Za mało gotówki | przebicie ponad saldo nieaktywne „brak gotówki” | `gracze[ty].gotowka` vs `cena` |
 | Wybór celu Blokera | cele ze złotą przerywaną obwódką, przebicia wstrzymane, czas biegnie, „Anuluj” | tylko klient + `blokady` (kto już zablokowany) |
-| Blokada prowadzącego | zablokowany szary z kłódką, jego dymek złoty, „Oferta X zostaje w mocy”, timer 10 s | `blokady`, `najwyzsza`; **zasada w PR #16** |
+| Blokada prowadzącego | zablokowany szary z kłódką, jego dymek złoty, „{imie}: oferta zostaje w mocy”, timer 10 s | `blokady`, `najwyzsza`; **zasada w PR #16** |
+| Cel już zablokowany | komunikat „Ten gracz jest już zablokowany…”, Bloker niezużyty, wybór trwa | błąd akcji `blokuj` |
 | Blokada na Tobie | Twoja plakietka z kłódką, „Blokada na Tobie: X. Nie licytujesz tej karty.” | `blokady` |
 | Inny gracz offline | szara plakietka, znacznik „offline” | `miejsca[].online` |
 | Brak połączenia (własne) | bez okna: „Brak połączenia · łączę…”, „Twoje miejsce czeka”, przyciski nieaktywne | stan WebSocket |
@@ -39,7 +40,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Runda 2 · odsłonięcie | wszystkie kwoty, zwycięzca płaci raz | `wynik.oferty` |
 | Runda 2 · wybór celu Blokera | czas bez zmian, „Złóż ofertę” wstrzymane | klient + `blokady` |
 | Runda 2 · zablokowana | zamiast pola oferty wyjaśnienie | `blokady` |
-| Dogrywka | remisujący złoci, reszta „poza dogrywką”, „Bez blokad” | `licytacja.{rodzaj:'dogrywka',uczestnicy,prog}` |
+| Dogrywka (w niej / bez Ciebie) | remisujący złoci, reszta „poza dogrywką”, „Bez blokad”; spoza dogrywki: „Dogrywka: X i Y”, przebicia wyłączone | `licytacja.{rodzaj:'dogrywka',uczestnicy,prog}` |
 | Dogrywka · losowanie | obwódka krąży i staje, „Losowanie: X” | `wynik.losowanie`, `wynik.remis` |
 | Runda 3 | para, druga karta rewersem | `licytacja.karty[i].zakryta` |
 | Runda 3 · odkrycie (też bez ofert) | obie karty, panel z odkrytą kartą i efektami | `wynik.karty`, `wynik.efekty` |
@@ -55,8 +56,9 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Szczegóły bonusów | na koniec / w grze, per gracz | `wynikKoncowy` (premie); **brak**: efekty z gry we wpisach `historia` |
 | Karty i ceny | zakładka na gracza: runda, karty, zapłacono, wartość, różnica | `historia` + `tabelaWartosci` |
 | Wartości kart | 30 kart, Twoje podświetlone, odłożone nieoznaczone | `tabelaWartosci` |
-| Ankieta | pytania z `public/ankieta.js`, „Pomiń ankietę” | `ankieta` (status) |
-| Koniec meczu (też wspólna wygrana) | wygrane wszystkich, historia partii, „Nowy mecz” (gospodarz) | `mecz.{wygrane,partie,zwyciezcy,koniec}` |
+| Ankieta (5 stron + „Dzięki”) | skale, doświadczenie, niejasne (wielokrotny wybór), pola otwarte, podziękowanie | `ankieta` (status) |
+| Potwierdzenie następnej partii | gospodarz, gdy ktoś wypełnia ankietę | **brak**: kto wypełnia ankietę (status ankiet innych graczy, bez treści) |
+| Koniec meczu (też wspólna wygrana; gospodarz / gracz) | wygrane wszystkich, historia partii, „Nowy mecz” tylko gospodarz | `mecz.{wygrane,partie,zwyciezcy,koniec}` |
 
 ## Do dodania w serwerze (podsumowanie)
 
@@ -66,3 +68,5 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 4. Usunięcie `pokazanaWiedza` i akcji `pokaz-wiedze` (PR #16).
 5. Pole `efekty` we wpisie `historia` (dziś: runda, indeks, karty, zwycięzca, cena) – dla „Szczegółów bonusów · w grze”.
 6. Przebicia +10/+20/+50 i kwoty co 10 (PR #14) – wszystkie kwoty w mockupie zakładają ten PR.
+7. Pseudonim: domena ma `MAKS_PSEUDONIM = 20` i nie sprawdza minimum; tekst błędu mówi „1–20 znaków” – dodać sprawdzenie pustego pseudonimu po przycięciu spacji.
+8. Status ankiet pozostałych graczy (tylko „wypełnia / gotowe”) dla potwierdzenia następnej partii.

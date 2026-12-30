@@ -11,7 +11,7 @@ Wymiary w px dla układów 16:9 (baza 960×540, skalowana) / poziom 844×390 / p
 | Drugorzędny | `przycisk.drugorzedny` | Wiedza, Jak grać, Anuluj, Wróć, Pomiń |
 | Wciśnięty / otwarty | `akcent.wcisniety`, tekst biały | otwarty panel, „Gotowe ✓”, wybrana odpowiedź |
 | Nieaktywny | `przycisk.nieaktywny`, powód w napisie („brak gotówki”, „Bez blokad”, „Bloker użyty”) | |
-| Bloker | drugorzędny z obrysem `bloker.obrys` i kłódką przed napisem | Bloker gotowy |
+| Bloker | **pełna czerwień** `bloker.tlo` z białą kłódką i białym napisem (kontrast 5,6:1) | Bloker gotowy; użyty = nieaktywny „Bloker użyty” |
 
 Minimum 44×44, odstęp ≥ 8 px. Przebicia: 16:9 180×44 kolumna (+50 u góry), poziom 122×44 kolumna (+50 u góry), pion 112×56 rząd (+50 z lewej). Zawsze +10 najbliżej kciuka.
 
@@ -22,12 +22,14 @@ Skróty (komputer): 1 = +10, 2 = +20, 5 = +50, B = Bloker (wybór celu), W = Wie
 - **Postać:** stały kolor ubrania (Bartek niebieski, Celina czerwony, Dawid zielony, Ania fioletowy); szara przy blokadzie, offline, poza dogrywką, czekaniu w lobby.
 - **Plakietka:** imię · saldo; warianty: zwykła, zablokowana (`stan.blokada` 3 px + kłódka), cel Blokera (złota przerywana), wygrana (złota), offline (`wyszarzone`).
 - **Znacznik** pod plakietką (ciemna kapsuła 22 px): „blokada: [imię]”, „poza dogrywką”, „offline”.
-- **Kafelki** (26 px): najpierw **kafelek Blokera** (czerwona obwódka z kłódką = gotowy; szary przekreślony = użyty; złota obwódka = właśnie odnowiony), potem karty (symbol kategorii, liczba od 2), na końcu **„W”** przy wspólniku (przerywana obwódka). Zawijanie do 2 rzędów.
+- **Kafelki** (26 px): najpierw **kafelek Blokera** (pełna czerwień z białą kłódką = gotowy; szary z przekreśloną kłódką = użyty; złota obwódka = właśnie odnowiony). Zablokowany gracz nigdy nie ma pełnej czerwieni: tylko obwódka plakietki, szara postać i znacznik, potem karty (symbol kategorii, liczba od 2), na końcu **„W”** przy wspólniku (przerywana obwódka). Zawijanie do 2 rzędów.
 - **Dymek oferty** 32 px: zwykły, najwyższa (złota obwódka), zanikający (1,5 s), status ciemny („złożona ✓”).
 
 ## Strefa akcji
 
-Linia ceny 16 px nad przyciskami: „450 zł · prowadzi Bartek”, „… · prowadzisz”, „Brak ofert · zacznij”, „Remis 450 zł · dogrywka”, „Brak połączenia · łączę…”. Nad nią (14 px, złoty) komunikat chwilowy: „Ktoś Cię uprzedził”, „Oferta Bartka zostaje w mocy”, „Słowianie: Bloker znów gotowy”.
+**Bufor 1 s:** po każdej zmianie ceny (cudze przebicie, blokada prowadzącego) przebicia są przygaszone przez `ruch.msBuforCeny` i już pokazują nowe ceny; koniec bufora podaje widok serwera. „Ktoś Cię uprzedził” pojawia się tylko, gdy dotknięcie i tak dotarło (wyścig z opóźnieniem sieci).
+
+Linia ceny 16 px nad przyciskami: „450 zł · prowadzi Bartek”, „… · prowadzisz”, „Brak ofert · zacznij”, „Remis 450 zł · dogrywka”, „Brak połączenia · łączę…”. Nad nią (14 px, złoty) komunikat chwilowy: „Ktoś Cię uprzedził”, „Bartek: oferta zostaje w mocy”, „Słowianie: Bloker znów gotowy”, „Ten gracz jest już zablokowany.”. Jeden naraz – nowy zastępuje poprzedni; nigdy nie zasłania plakietek.
 
 Timer: 16:9 pierścień r 40; telefon pasek 8 px + sekundy. < 3 s `stan.ostrzezenieCzasu`, 0 s `stan.czasZero`.
 
@@ -47,7 +49,9 @@ Tylko komunikat przed rundą, rzut kostką, ustawienia startowe: `nakladka` + kr
 
 ## Ankieta
 
-Pasek pod tabelą wyników z pierwszym pytaniem (16:9 i telefon w poziomie: odpowiedzi słowami; pion: skala 1–5 z legendą „1 = bardzo słabo · 5 = bardzo dobrze”, bo słowa się nie mieszczą). Pierwsza odpowiedź otwiera kolejne pytania; „Pomiń ankietę” zawsze dostępne. Licznik liczy pytania widoczne dla gracza (9; 10, gdy jest pytanie o doświadczenie).
+Pasek pod tabelą wyników z pierwszym pytaniem (16:9 i telefon w poziomie: odpowiedzi słowami; pion: skala 1–5 z legendą „1 = bardzo słabo · 5 = bardzo dobrze”, bo słowa się nie mieszczą). Pierwsza odpowiedź otwiera kolejne pytania; „Pomiń ankietę” zawsze dostępne. Licznik liczy pytania widoczne dla gracza (9; 10, gdy jest pytanie o doświadczenie). Strony: 1 ocena + ponownie, 2 tempo + zrozumienie, 3 wpływ (+ doświadczenie za pierwszym razem), 4 co było niejasne (wielokrotny wybór, „Nic” odznacza resztę, kolejność losowa), 5 trzy pola otwarte do 500 znaków z licznikiem, potem „Dzięki”. Gdy gospodarz zacznie następną partię, ankieta się zamyka i wysyła to, co zaznaczono. „Następna partia” pyta o potwierdzenie, gdy ktoś jeszcze wypełnia ankietę.
+
+Pytania w kodzie klienta (`public/ankieta.js`) mają formy męskie („Czy chciałbyś…”, „rozumiałeś”, „Co byś zmienił/dodał”) – do zamiany na neutralne z `teksty.json → ankieta.pytania`.
 
 ## Ruch i dźwięk
 

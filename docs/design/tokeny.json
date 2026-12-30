@@ -7,7 +7,10 @@
     "kartaPole": "#F4F3EF",
     "wyszarzone": "#CDBFA6",
     "obrys": "#1B1A1F",
-    "nakladka": { "kolor": "#1B1A1F", "krycie": 0.7 },
+    "nakladka": {
+      "kolor": "#1B1A1F",
+      "krycie": 0.7
+    },
     "tekst": {
       "naStole": "#F7EFDC",
       "naPanelu": "#1B1B1B",
@@ -29,7 +32,11 @@
       "drugorzednyWcisniety": "#D9CBB0",
       "nieaktywny": "#B8AA94",
       "nieaktywnyTekst": "#3A2F24",
-      "plus50": { "tlo": "#2E2419", "tekst": "#F2D27A", "obrys": "#F2D27A" }
+      "plus50": {
+        "tlo": "#2E2419",
+        "tekst": "#F2D27A",
+        "obrys": "#F2D27A"
+      }
     },
     "stan": {
       "blokada": "#FF6B6B",
@@ -42,50 +49,215 @@
       "roznicaMinus": "#A1241B"
     },
     "bloker": {
-      "obrys": "#FF6B6B",
-      "ikona": "kłódka",
-      "karta": { "tlo": "#2A1416", "pasek": "#D32F2F", "jasny": "#FBE3E1" }
+      "tlo": "#C62828",
+      "tekst": "#FFFFFF",
+      "ikona": "kłódka (biała)",
+      "uzyty": {
+        "tlo": "#B8AA94",
+        "ikona": "kłódka ink, przekreślona"
+      },
+      "odnowiony": {
+        "obrys": "#F2D27A"
+      },
+      "karta": {
+        "tlo": "#2A1416",
+        "pasek": "#D32F2F",
+        "jasny": "#FBE3E1"
+      },
+      "$uwaga": "Bloker gotowy = pełna czerwień z białą kłódką. Zablokowany gracz = tylko obwódka stan.blokada (#FF6B6B), szara postać i znacznik – nigdy pełna czerwień."
     },
     "kategoria": {
-      "egipt":     { "kolor": "#A86B00", "ciemny": "#30261A", "jasny": "#F2E9D9", "ksztalt": "koło" },
-      "inkowie":   { "kolor": "#2E7D32", "ciemny": "#1E2922", "jasny": "#E0ECE0", "ksztalt": "kwadrat" },
-      "slowianie": { "kolor": "#1F5FA0", "ciemny": "#1C2432", "jasny": "#DDE7F1", "ksztalt": "trójkąt" },
-      "polinezja": { "kolor": "#C0392B", "ciemny": "#341F21", "jasny": "#F6E1DF", "ksztalt": "romb" },
-      "orient":    { "kolor": "#A3305F", "ciemny": "#2F1D29", "jasny": "#F1E0E7", "ksztalt": "gwiazda" },
-      "unikaty":   { "kolor": "#5B2C9E", "ciemny": "#251D32", "jasny": "#E6DFF0", "ksztalt": "sześciokąt" }
+      "egipt": {
+        "kolor": "#A86B00",
+        "ciemny": "#30261A",
+        "jasny": "#F2E9D9",
+        "ksztalt": "koło"
+      },
+      "inkowie": {
+        "kolor": "#2E7D32",
+        "ciemny": "#1E2922",
+        "jasny": "#E0ECE0",
+        "ksztalt": "kwadrat"
+      },
+      "slowianie": {
+        "kolor": "#1F5FA0",
+        "ciemny": "#1C2432",
+        "jasny": "#DDE7F1",
+        "ksztalt": "trójkąt"
+      },
+      "polinezja": {
+        "kolor": "#C0392B",
+        "ciemny": "#341F21",
+        "jasny": "#F6E1DF",
+        "ksztalt": "romb"
+      },
+      "orient": {
+        "kolor": "#A3305F",
+        "ciemny": "#2F1D29",
+        "jasny": "#F1E0E7",
+        "ksztalt": "gwiazda"
+      },
+      "unikaty": {
+        "kolor": "#5B2C9E",
+        "ciemny": "#251D32",
+        "jasny": "#E6DFF0",
+        "ksztalt": "sześciokąt"
+      }
     }
   },
   "typografia": {
-    "tytul": { "rodzina": "Fraunces", "waga": 900, "px": { "16x9": 24, "telefon": 20, "komunikat": 26 } },
-    "tresc": { "rodzina": "Nunito Sans", "waga": 700, "px": 16 },
-    "etykieta": { "rodzina": "Nunito Sans", "waga": 800, "px": 14 },
-    "przycisk": { "rodzina": "Nunito Sans", "waga": 800, "px": 17 },
-    "kwotaPola": { "rodzina": "Nunito Sans", "waga": 800, "px": 20 },
-    "nazwaKarty": { "rodzina": "Fraunces", "waga": 900, "minPx": 14 },
-    "minimum": { "tresc": 16, "etykieta": 14 }
+    "tytul": {
+      "rodzina": "Fraunces",
+      "waga": 900,
+      "px": {
+        "16x9": 24,
+        "telefon": 20,
+        "komunikat": 26
+      }
+    },
+    "tresc": {
+      "rodzina": "Nunito Sans",
+      "waga": 700,
+      "px": 16
+    },
+    "etykieta": {
+      "rodzina": "Nunito Sans",
+      "waga": 800,
+      "px": 14
+    },
+    "przycisk": {
+      "rodzina": "Nunito Sans",
+      "waga": 800,
+      "px": 17
+    },
+    "kwotaPola": {
+      "rodzina": "Nunito Sans",
+      "waga": 800,
+      "px": 20
+    },
+    "nazwaKarty": {
+      "rodzina": "Fraunces",
+      "waga": 900,
+      "minPx": 14
+    },
+    "minimum": {
+      "tresc": 16,
+      "etykieta": 14
+    }
   },
   "rozmiar": {
     "celDotykuMin": 44,
     "odstepCeluMin": 8,
-    "promien": { "przycisk": 10, "panel": 16, "plakietka": 15, "kafelek": 6, "karta": 18 },
-    "obrys": { "przycisk": 3, "panel": 4, "plakietka": 2, "blokada": 3 },
-    "kafelek": { "wysokosc": 26, "szer1": 26, "szerLiczba": 42, "odstep": 4 },
-    "dymek": { "wysokosc": 32, "minSzer": 84 },
-    "plakietka": { "16x9": [190, 30], "telefonPoziom": [172, 30], "pion": [116, 48] },
-    "przebicie": { "16x9": [180, 44], "telefonPoziom": [122, 44], "pion": [112, 56] },
+    "promien": {
+      "przycisk": 10,
+      "panel": 16,
+      "plakietka": 15,
+      "kafelek": 6,
+      "karta": 18
+    },
+    "obrys": {
+      "przycisk": 3,
+      "panel": 4,
+      "plakietka": 2,
+      "blokada": 3
+    },
+    "kafelek": {
+      "wysokosc": 26,
+      "szer1": 26,
+      "szerLiczba": 42,
+      "odstep": 4
+    },
+    "dymek": {
+      "wysokosc": 32,
+      "minSzer": 84
+    },
+    "plakietka": {
+      "16x9": [
+        190,
+        30
+      ],
+      "telefonPoziom": [
+        172,
+        30
+      ],
+      "pion": [
+        116,
+        48
+      ]
+    },
+    "przebicie": {
+      "16x9": [
+        180,
+        44
+      ],
+      "telefonPoziom": [
+        122,
+        44
+      ],
+      "pion": [
+        112,
+        56
+      ]
+    },
     "bezpiecznyObszar": {
-      "16x9": { "margines": 8 },
-      "telefonPoziom": { "x": [47, 797], "y": [8, 369] },
-      "pion": { "y": [59, 810] }
+      "16x9": {
+        "margines": 8
+      },
+      "telefonPoziom": {
+        "x": [
+          47,
+          797
+        ],
+        "y": [
+          8,
+          369
+        ]
+      },
+      "pion": {
+        "y": [
+          59,
+          810
+        ]
+      }
     }
   },
   "ruch": {
-    "msPrzebicie": 220, "msDymekZanik": 1500, "msOdnowienieCzasu": 450, "msBlokada": 260,
-    "msWynik": [450, 900], "msNowaKarta": 320, "msOdslonieciePlusMinus": 150, "msOdkrycie": 420,
-    "msPanel": 260, "msZakladka": 180, "msLosowanie": [1000, 1500], "msBuforCeny": 1000,
+    "msPrzebicie": 220,
+    "msDymekZanik": 1500,
+    "msOdnowienieCzasu": 450,
+    "msBlokada": 260,
+    "msWynik": [
+      450,
+      900
+    ],
+    "msNowaKarta": 320,
+    "msOdslonieciePlusMinus": 150,
+    "msOdkrycie": 420,
+    "msPanel": 260,
+    "msZakladka": 180,
+    "msLosowanie": [
+      1000,
+      1500
+    ],
+    "msBuforCeny": 1000,
     "ograniczenieRuchu": "tylko prefers-reduced-motion: przenikanie ≤ 150 ms, liczby od razu",
-    "wibracjaMs": { "wlasnePrzebicie": 15, "ostatnieSekundy": 30, "odrzucenie": [20, 40, 20] },
-    "dzwiek": { "cudzePrzebicieMinOdstepMs": 300, "tykanieTylkoGdyNieProwadzisz": true }
+    "wibracjaMs": {
+      "wlasnePrzebicie": 15,
+      "ostatnieSekundy": 30,
+      "odrzucenie": [
+        20,
+        40,
+        20
+      ]
+    },
+    "dzwiek": {
+      "cudzePrzebicieMinOdstepMs": 300,
+      "tykanieTylkoGdyNieProwadzisz": true
+    }
   },
-  "proporcje": { "stol": 60, "kremowe": 30, "akcent": 10 }
+  "proporcje": {
+    "stol": 60,
+    "kremowe": 30,
+    "akcent": 10
+  }
 }

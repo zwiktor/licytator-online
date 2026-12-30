@@ -7,7 +7,7 @@ Stan na 30.12.2026. Ten folder to wszystko, czego potrzeba, żeby przebudować k
 | Co | Gdzie |
 |---|---|
 | Wszystkie ekrany i stany (16:9, telefon w poziomie 844×390, telefon w pionie 390×844) | mockup, iteracja 7: https://claude.ai/artifact/Jp1WTss3z3ZupCqJHjv668 |
-| Ruch, dźwięk, panele, skróty klawiszowe | prototyp animacji: https://claude.ai/artifact/17Bw5qGmtXKZR3xDTcALVg |
+| Ruch, dźwięk, panele, skróty klawiszowe | prototyp animacji: https://claude.ai/artifact/17Bw5qGmtXKZR3xDTcALVg – **wzór ruchu i zachowania, nie wyglądu**: karty, ikony i układ bierz z mockupu |
 | Wygląd elementów w każdym stanie | stany interfejsu: https://claude.ai/artifact/LogwwR2LnNSxY13MNFxEh4 |
 | Zasady i uzasadnienia (paleta, typografia, komponenty) | projekt Claude: `claude/licytator-design-system.md` |
 | Zasady gry | `docs/zasady-online.md` **po scaleniu PR #14 (przebicia +10/+20/+50) i PR #16 (Bloker, wiedza, bufor 1 s)** – wygrywa nad designem. Do czasu scalenia obowiązują opisy z tych PR-ów |
