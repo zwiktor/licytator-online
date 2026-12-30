@@ -14,8 +14,8 @@ Uzupełnienie `komponenty.md` i `ekrany.md` o to, czego mockup (sztywne plansze 
 | szerokość ≥ wysokość i wysokość < 500 px | **poziom** (telefon) |
 | pozostałe | **16:9** (komputer, tablet; przy 4:3 dodatkowa wysokość idzie na stół, strefy zostają w rogach) |
 
-**Pion:** trzy strefy w kolumnie: pasek górny (koło, tytuł) – stół (`flex: 1`) – strefa akcji (stała: linia ceny, pasek czasu, rząd przebić, rząd Blokera; w mockupie 156 px plus dolny bezpieczny obszar). Wysokość to `100dvh`, nie 844. Gdy na stół zostaje < 436 px (przeglądarka z paskiem adresu, np. 360×640): kafelki przeciwników chowają się (widać je po dotknięciu gracza), dymek zostaje. Poniżej 560 px wysokości w pionie: komunikat „Obróć telefon” nie jest pokazywany – zamiast tego strefa akcji zostaje, stół s ≥ 0,6.
-**Poziom:** kolumna akcji z prawej (szer. 132 px + margines), reszta to stół. Wysokość < 360 px: tytuł i koło w jednym wierszu 44 px.
+**Pion:** trzy strefy w kolumnie: pasek górny (koło, tytuł) – stół (`flex: 1`) – strefa akcji (stała: komunikat, pasek czasu, rząd przebić, rząd Blokera; w mockupie 156 px plus dolny bezpieczny obszar). Wysokość to `100dvh`, nie 844. Gdy na stół zostaje < 436 px (przeglądarka z paskiem adresu, np. 360×640): kafelki przeciwników chowają się (widać je po dotknięciu gracza), dymek zostaje. Poniżej 560 px wysokości w pionie: komunikat „Obróć telefon” nie jest pokazywany – zamiast tego strefa akcji zostaje, stół s ≥ 0,6.
+**Poziom:** czas i przebicia w kolumnie z prawej (szer. 132 px + margines), Bloker w lewym dolnym rogu jak w 16:9 (decyzja Wiktora 30.12.2026), reszta to stół. Wysokość < 360 px: tytuł i koło w jednym wierszu 44 px.
 **16:9:** strefy w rogach jak w mockupie (tytuł/koło/Wiedza lewy górny, timer prawy górny, akcje prawy dolny, Bloker lewy dolny), stół wyśrodkowany.
 
 **Bezpieczne obszary:** kontener ma `padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)` (plus 8 px). Współrzędne bezpieczne w tokenach dotyczą urządzenia wzorcowego i służą tylko testom mockupu.
@@ -28,7 +28,7 @@ Uzupełnienie `komponenty.md` i `ekrany.md` o to, czego mockup (sztywne plansze 
 
 W kodzie miejsca liczy się od 0 (gospodarz = indeks 0); w tekstach i zasadach od 1 („Miejsce 1 to gospodarz”). To samo miejsce.
 
-- „Ty” zawsze na dole (16:9: x 600; pion: pasek „Ty”; poziom: dolny prawy). Pozostali **w kolejności miejsc zgodnie z ruchem wskazówek zegara** od Ciebie: następne miejsce po lewej, potem góra, potem prawa (16:9: Dawid-pozycja → Bartek-pozycja → Celina-pozycja; pion: kolumny od lewej).
+- „Ty” zawsze na dole (16:9: x 600; pion: z lewej, postać tej samej wielkości co inne, obok plakietka, pod nią kafelki, nad głową dymek; poziom: dolny prawy). Pozostali **w kolejności miejsc zgodnie z ruchem wskazówek zegara** od Ciebie: następne miejsce po lewej, potem góra, potem prawa (16:9: Dawid-pozycja → Bartek-pozycja → Celina-pozycja; pion: kolumny od lewej).
 - Kolor ubrania wg **miejsca** (indeks 0–3 → `tokeny.json → postac.ubranie[i]`), nie imienia (mockup przypisuje kolory imionom – w kodzie liczy się miejsce). Skóra i włosy też wg miejsca (dane w tokenach), bez znaczenia w grze.
 - Pseudonim do 20 znaków: plakietka nie zmienia czcionki; tekst skracany z „…” do szerokości plakietki, pełne imię w panelu „Karty gracza” i w `aria-label`.
 
@@ -105,7 +105,7 @@ Panele są niemodalne (`role="dialog"`, `aria-modal="false"`); przy otwarciu fok
 ## 6. Dostępność
 
 - Fokus: `tokeny.json → fokus` na każdym elemencie interaktywnym; kolejność Tab: koło → Wiedza → gracze (plakietki) → przebicia (+10, +20, +50) → Bloker; panel otwarty – jego zawartość.
-- Linia ceny `aria-live="polite"` (czytana najwyżej co 2 s), timer bez `aria-live` (dostępny jako `aria-label` „{s} sekund”).
+- Linia ceny (w licytacji niewidoczna, tylko dla czytnika) `aria-live="polite"` (czytana najwyżej co 2 s), timer bez `aria-live` (dostępny jako `aria-label` „{s} sekund”).
 - Ikony i kafelki mają etykiety z `teksty.json → a11y`.
 - `prefers-reduced-motion`: przenikanie ≤ 150 ms, liczby od razu, bez drgań i obrotów.
 

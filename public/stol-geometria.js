@@ -29,8 +29,8 @@ const BAZY = {
     obrus: { x: 358, y: 207, rx: 190, ry: 80 }, karta: { x: 283, y: 6, skala: 0.4 },
     wynik: { x: 366, y: 102, szer: 236, karta: { x: 168, y: 87, skala: 0.2 } },
     gracze: [
-      { x: 453, y: 292, postac: 0.5, plakietka: 298, znacznik: "obok", dymek: { x: 395, y: 242, od: "prawo" } },
-      { x: 223, y: 292, postac: 0.5, plakietka: 298, znacznik: "obok", dymek: { x: 233, y: 182, od: "dol" } },
+      { x: 462, y: 292, postac: 0.5, plakietka: 298, znacznik: "obok", dymek: { x: 395, y: 242, od: "prawo" } },
+      { x: 240, y: 292, postac: 0.5, plakietka: 298, znacznik: "obok", dymek: { x: 233, y: 182, od: "dol" } },
       { x: 93, y: 206, postac: 0.55, plakietka: 214, znacznik: "pod", dymek: { x: 93, y: 90, od: "dol" } },
       { x: 528, y: 142, postac: 0.55, plakietka: 150, znacznik: "pod", dymek: { x: 538, y: 26, od: "dol" } },
     ],
@@ -45,7 +45,7 @@ export function rozmiescStol(uklad, szer, wys, k = 1, opis = {}) {
   return uklad === "pion" ? pion(szer, wys, k, opis) : zBazy(BAZY[uklad], szer, wys, k, opis);
 }
 
-function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1] }) {
+function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false }) {
   const s = Math.min(szer / baza.szer, wys / baza.wys, SKALA_MAKS);
   const X = (x) => (szer - baza.szer * s) / 2 + x * s;
   const Y = (y) => (wys - baza.wys * s) / 2 + y * s;
@@ -65,7 +65,9 @@ function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1] }) {
       const polowa = szerPlakietki / 2;
       const x = Math.min(Math.max(X(g.x), polowa), szer - polowa);
       // Napisy nie maleją ze stołem, więc przy dolnej krawędzi plakietka podjeżdża w górę razem z postacią.
-      const plakietkaY = Math.min(Y(g.plakietka), wys - (POD_PLAKIETKA + WYS_KAFELKOW + (rzedy[i] - 1) * RZAD_KAFELKOW) * k);
+      // Pod graczem z lewej stoi w poziomie Bloker (44 px i odstęp).
+      const podSpodem = baza === BAZY.poziom && i === 2 ? 50 + (znacznik ? 26 : 0) : 0;
+      const plakietkaY = Math.min(Y(g.plakietka), wys - (podSpodem + POD_PLAKIETKA + WYS_KAFELKOW + (rzedy[i] - 1) * RZAD_KAFELKOW) * k);
       return {
         x,
         stopy: plakietkaY - (g.plakietka - g.y) * s,
@@ -79,37 +81,43 @@ function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1] }) {
 }
 
 // Szerokość rzędu kafelków: gracze na dole mają więcej miejsca niż ich plakietka (stoi tam też znacznik).
-const maksKafelkow = (baza, i) => (baza === BAZY.poziom ? (i < 2 ? 224 : 172) : i < 2 ? 320 : 190);
+const maksKafelkow = (baza, i) => (baza === BAZY.poziom ? [224, 200, 172, 172][i] : i < 2 ? 320 : 190);
 export function maksRzedu(uklad, i, szer, k) {
-  if (uklad === "pion") return i === 0 ? Math.min(146, (146 * szer) / 374 / k) : Math.min(120, szer / k / 3 - 4);
+  if (uklad === "pion") return i === 0 ? szer / k - 106 : Math.min(120, szer / k / 3 - 4);
   return maksKafelkow(BAZY[uklad], i);
 }
 
 function pion(szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false }) {
   const DYMEK = 42 * k; // z ogonkiem
   const PLAKIETKA = 48 * k;
+  const TY_X = 50 * k; // środek Twojej postaci: mieści się nad nią dymek
+  const blok = PLAKIETKA + (6 + rzedy[0] * RZAD_KAFELKOW - 4) * k; // Twoja plakietka i kafelki pod nią
   const zKafelkami = wys >= PION_Z_KAFELKAMI * k;
   const podPlakietka = (zKafelkami ? Math.max(...rzedy.slice(1)) * RZAD_KAFELKOW - 4 + (znacznik ? 28 : 0) : znacznik ? 22 : 0) * k;
-  const podTwoja = zKafelkami ? 38 * k : 0; // miejsce na Twój dymek
-  const stale = DYMEK + 6 * k + PLAKIETKA + 6 * k + podPlakietka + (zKafelkami ? 20 : 12) * k + PLAKIETKA + podTwoja;
-  const s = Math.min(Math.max((wys - stale) / 254, 0.6), SKALA_MAKS); // 254 = postać 64 + karta 190
+  const stale = DYMEK + 6 * k + PLAKIETKA + 6 * k + podPlakietka + (zKafelkami ? 20 : 12) * k + blok;
+  const obokKarty = (szer / 2 - TY_X - 50 * k) / 68; // Twój dymek stoi z lewej strony karty
+  const s = Math.min(Math.max((wys - stale) / 254, 0.6), SKALA_MAKS, obokKarty); // 254 = postać 64 + karta 190
 
   const x = (v) => (v * szer) / 374; // kolumny na całą szerokość
   const stopy = DYMEK + 64 * s;
   const plakietkaY = stopy + 6 * k;
   const kafelkiY = plakietkaY + PLAKIETKA + 6 * k;
-  const twojaY = wys - podTwoja - PLAKIETKA;
+  const twojaY = wys - blok;
   const srodekY = (kafelkiY + podPlakietka + twojaY) / 2;
   const szerPlakietki = Math.min(116 * k, (szer - 16) / 3);
 
+  // Ty: postać tej samej wielkości co inne, obok niej plakietka, a pod plakietką kafelki.
+  const twojaLewa = TY_X + 34 * s + 6 * k;
+  const twojaSzer = Math.min(150 * k, szer - twojaLewa);
+  const twojeStopy = twojaY + Math.min(80 * k, 64 * s + 2 * k); // dymek nad głową nie zachodzi na plakietkę
   const ty = {
-    x: x(152),
-    postacX: x(36),
-    stopy: twojaY + PLAKIETKA,
-    postac: 0.4 * k,
-    plakietka: { y: twojaY, szer: Math.min(140 * k, x(140)) },
-    kafelki: { x: x(297), y: twojaY + (rzedy[0] > 1 ? -8 : 11) * k, maks: maksRzedu("pion", 0, szer, k) * k, znacznik: "zamiast" },
-    dymek: zKafelkami ? { x: x(292), y: twojaY + 52 * k, od: "gora" } : { x: szer - 46 * k, y: twojaY - 31 * k, od: "dol" },
+    x: twojaLewa + twojaSzer / 2,
+    postacX: TY_X,
+    stopy: twojeStopy,
+    postac: 0.45 * s,
+    plakietka: { y: twojaY, szer: twojaSzer },
+    kafelki: { x: twojaLewa, y: twojaY + PLAKIETKA + 6 * k, maks: maksRzedu("pion", 0, szer, k) * k, znacznik: "obok", odLewej: true },
+    dymek: { x: TY_X, y: twojeStopy - 64 * s - DYMEK, od: "dol" },
   };
   const przeciwnicy = [1, 3, 5].map((n) => ({
     x: (n * szer) / 6,

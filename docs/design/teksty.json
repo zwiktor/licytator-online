@@ -102,7 +102,6 @@
     "wspolna": "Wspólna · {kategoria}",
     "wspolnik": "zna ją też {imie}",
     "stopkaWspolnik": "Wspólną ({kategoria}) zna też {imie}.",
-    "kafelekWspolnika": "W",
     "wiecej": "jeszcze {n} ↓"
   },
   "gra": {
@@ -621,7 +620,6 @@
     "blokerGotowy": "Bloker gotowy",
     "blokerUzyty": "Bloker użyty",
     "blokerPrzygaszony": "Bloker gotowy, ale w tej licytacji zablokowany",
-    "wspolnik": "Wspólnik: zna Twoją wspólną kartę wiedzy",
     "zablokowany": "zablokowany w tej licytacji",
     "kafelek": "{kategoria}: {n} {kart}",
     "timer": "{s} sekund",

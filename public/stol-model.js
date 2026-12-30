@@ -12,7 +12,6 @@ export function opiszStol(stan, t) {
   const w = p.wynik;
   const imie = (i) => miejsca[i].pseudonim;
   const blokada = (i) => l?.blokady.find((b) => b.kogo === i) ?? null;
-  const wspolnik = p.mojaWiedza.find((x) => x.rodzaj === "wspolna")?.wspolnik ?? null;
   const kategorie = Object.keys(p.scenariusz.efekty);
   const wygrane = new Set(w && w.zwyciezca !== null ? w.karty.map((k) => k.kategoria) : []);
   const odnowiony = new Set((w?.efekty ?? []).filter((e) => e.typ === "odswiezenie-blokera").map((e) => e.gracz));
@@ -39,7 +38,6 @@ export function opiszStol(stan, t) {
           stan: odnowiony.has(i) ? "odnowiony" : g.bloker === "uzyty" ? "uzyty" : b ? "przygaszony" : "gotowy",
           etykieta: t(`a11y.${g.bloker === "uzyty" ? "blokerUzyty" : b ? "blokerPrzygaszony" : "blokerGotowy"}`),
         },
-        ...(i === wspolnik ? [{ rodzaj: "wspolnik", etykieta: t("a11y.wspolnik") }] : []),
         ...kategorie.flatMap((kat) => {
           const n = g.kolekcja.filter((k) => k.kategoria === kat).length;
           if (!n) return [];
@@ -73,11 +71,14 @@ function licytacja({ p, l, ty, t, imie, blokada }) {
   const prowadze = gram && l.najwyzsza?.gracz === ty;
   const naMnie = gram ? blokada(ty) : null;
   const bloker = gram ? p.gracze[ty].bloker : null;
+  const info = (tekst, krotko = tekst) => ({ tekst, krotko });
   return {
+    // Najwyższą ofertę pokazują dymek i przyciski; ten napis jest dla czytnika ekranu.
     cena: l.cena === null ? t("licytacja.brakOfert")
       : prowadze ? t("licytacja.prowadzisz", { cena: l.cena })
         : t("licytacja.cena", { cena: l.cena, imie: imie(l.najwyzsza.gracz) }),
-    info: naMnie ? { tekst: t("bloker.naTobieKrotko", { imie: imie(naMnie.kto) }), krotko: t("bloker.naTobieLinia", { imie: imie(naMnie.kto) }) } : null,
+    info: naMnie ? info(t("bloker.naTobieKrotko", { imie: imie(naMnie.kto) }), t("bloker.naTobieLinia", { imie: imie(naMnie.kto) }))
+      : l.cena === null ? info(t("licytacja.brakOfert")) : null,
     przebicia: gram && PRZEBICIA.map((o) => {
       const zaMalo = cena + o > gotowka;
       return {

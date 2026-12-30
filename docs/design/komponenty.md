@@ -22,14 +22,14 @@ Skróty (komputer): 1 = +10, 2 = +20, 5 = +50, B = Bloker (wybór celu), W = Wie
 - **Postać:** stały kolor ubrania wg miejsca (`tokeny.json → postac`, `implementacja.md` §2); szara przy blokadzie, offline, poza dogrywką, czekaniu w lobby.
 - **Plakietka:** imię · saldo; warianty: zwykła, zablokowana (`stan.blokada` 3 px + znak ⊘ – dłoń „stop” oznacza wyłącznie Blokera), cel Blokera (złota przerywana), wygrana (złota), offline (`wyszarzone`).
 - **Znacznik** pod plakietką (ciemna kapsuła 22 px): „blokada: [imię]”, „poza dogrywką”, „offline”.
-- **Kafelki** (26 px): najpierw **kafelek Blokera** (pełna czerwień z białą dłonią „stop” = gotowy; przygaszony do 45% = gotowy, ale gracz jest w tej licytacji zablokowany; szary z przekreśloną kłódką = użyty; złota obwódka = właśnie odnowiony). Kafelek „W” stoi zaraz po kafelku Blokera. Zablokowany gracz nigdy nie ma pełnej czerwieni: tylko obwódka plakietki, szara postać i znacznik, potem **„W”** przy wspólniku (przerywana obwódka), potem karty (symbol kategorii, liczba od 2). Zawijanie do 2 rzędów.
+- **Kafelki** (26 px): najpierw **kafelek Blokera** (pełna czerwień z białą dłonią „stop” = gotowy; przygaszony do 45% = gotowy, ale gracz jest w tej licytacji zablokowany; szary z przekreśloną kłódką = użyty; złota obwódka = właśnie odnowiony). Zablokowany gracz nigdy nie ma pełnej czerwieni: tylko obwódka plakietki, szara postać i znacznik. Potem karty (symbol kategorii, liczba od 2). Zawijanie do 2 rzędów.
 - **Dymek oferty** 32 px: zwykły, najwyższa (złota obwódka), zanikający (1,5 s), status ciemny („złożona ✓”).
 
 ## Strefa akcji
 
 **Bufor 1 s:** po każdej zmianie ceny (cudze przebicie) przebicia są przygaszone przez `ruch.msBuforCeny` i już pokazują nowe ceny; pozostały czas podaje widok (`licytacja.buforMs`, `implementacja.md` §5). Przygaszone są tylko przebicia – Bloker, Wiedza i panele działają. Dotknięcie przygaszonego przycisku nic nie wysyła. „Ktoś Cię uprzedził” pojawia się tylko, gdy dotknięcie i tak dotarło (wyścig z opóźnieniem sieci).
 
-Linia ceny 16 px nad przyciskami: „450 zł · prowadzi Bartek”, „… · prowadzisz”, „Brak ofert · zacznij”, „Remis 450 zł · dogrywka”, „Brak połączenia · łączę…”. Nad nią (14 px, złoty) komunikat chwilowy: „Ktoś Cię uprzedził”, „Bartek: oferta zostaje w mocy”, „Słowianie: Bloker znów gotowy”, „Ten gracz jest już zablokowany.”. Jeden naraz – nowy zastępuje poprzedni; nigdy nie zasłania plakietek.
+W licytacji nie ma osobnej linii ceny: najwyższą ofertę i prowadzącego pokazują dymek i ceny na przyciskach (decyzja Wiktora 30.12.2026); czytnik ekranu dostaje „450 zł · prowadzi Bartek”. „Brak ofert · zacznij” i „Blokada na Tobie” stoją w miejscu komunikatu, a po licytacji „Sprzedane · 450 zł” zajmuje na telefonie miejsce paska czasu. Komunikat chwilowy (14 px, złoty): „Ktoś Cię uprzedził”, „Bartek: oferta zostaje w mocy”, „Słowianie: Bloker znów gotowy”, „Ten gracz jest już zablokowany.”. Jeden naraz – nowy zastępuje poprzedni; nigdy nie zasłania plakietek.
 
 Timer: 16:9 pierścień r 40; telefon pasek 8 px + sekundy. < 3 s `stan.ostrzezenieCzasu`, 0 s `stan.czasZero`.
 
@@ -76,7 +76,6 @@ Czasy w `tokeny.json → ruch`. Ruch nie blokuje przebijania. Ograniczenie ruchu
 ## Zmiany po badaniu UX 8,4/10 (iteracja 8)
 
 - **Znak Blokera:** dłoń „stop” (`HAND` w mockupie) na przycisku, kafelku i karcie postaci. Kłódka znikła; ⊘ zostaje tylko dla zablokowanego gracza.
-- **Kafelek wspólnika:** dwie postacie (`PAIR`) zamiast litery „W”, przerywana obwódka bez zmian; etykieta dla czytnika `a11y.wspolnik`.
 - **+50:** ten sam kolor co +20 i +10, napis 21 px / 900 (ciemny wyglądał na wciśnięty).
 - **Kafelki graczy jako cel dotyku:** rysunek 26 px, ale cała grupa „plakietka + kafelki” jednego gracza to jeden cel ≥ 44 px (otwiera „Karty gracza”).
 - **O sobie w drugiej osobie:** „Wygrywasz parę”, „płacisz raz”, „Koniec partii · wygrywasz” (`wynik.wygrywasz*`, `koniec.tytulTy`); imię tylko u innych.
@@ -93,8 +92,17 @@ Czasy w `tokeny.json → ruch`. Ruch nie blokuje przebijania. Ograniczenie ruchu
 
 - **Wyłączony Bloker – jeden słownik:** „Pod blokadą” (jesteś zablokowany w tej licytacji), „Nie w dogrywce”, „Bloker użyty”.
 - **Pseudonim do 20 znaków:** plakietka skraca imię z „…” i zawsze zostawia całe saldo; etykieta blokady skraca imię; „Ania (ty)” przy braku miejsca → „Ty”. Pełna nazwa w „Karty gracza” i w `aria-label`. Szerokość liczy się z rozmiaru tekstu (0,5 × rozmiar na znak, 16 px marginesu).
-- **Tryb „Duży” na stole:** napisy do 16 px rosną o 2 px (plakietki, linia ceny, etykiety, kafelki); przyciski (w tym przebicia) bez zmian; etykiety blokady szersze o 20% tam, gdzie jest miejsce (16:9, telefon w poziomie). Panele: w pionie arkusz od góry ekranu nad graczami, na telefonie w poziomie panel szeroki na stół – cała wiedza bez przewijania; jeśli coś się nie mieści, „jeszcze N ↓”.
-- **Remis i prowadzenie:** własny dymek zawsze widoczny (pion: pod kafelkami, ogonek w górę).
+- **Tryb „Duży” na stole:** napisy do 16 px rosną o 2 px (plakietki, etykiety, kafelki); przyciski (w tym przebicia) bez zmian; etykiety blokady szersze o 20% tam, gdzie jest miejsce (16:9, telefon w poziomie). Panele: w pionie arkusz od góry ekranu nad graczami, na telefonie w poziomie panel szeroki na stół – cała wiedza bez przewijania; jeśli coś się nie mieści, „jeszcze N ↓”.
+- **Remis i prowadzenie:** własny dymek zawsze widoczny (pion: nad Twoją postacią, jak u innych).
 - **Wynik:** jeden zapis „Sprzedane · {kwota} zł” i plakietka „−{kwota} zł” pod saldem zwycięzcy we wszystkich układach.
 - **Ankieta pod wynikiem:** 16:9 i telefon w poziomie – pierwsze pytanie od razu w pasku; pion – przycisk „Wypełnij ankietę” (świadoma różnica: brak miejsca na pionową skalę pod tabelą).
 - **Telefon w poziomie:** przebicia 132 × 44, napis 16 px (+50: 900), margines ≥ 8 px przy kwotach 4-cyfrowych.
+
+## Uwagi po teście rundy 1 na telefonach (Wiktor, 30.12.2026)
+
+Te decyzje są nowsze niż mockup:
+
+- **Telefon w poziomie:** Bloker w lewym dolnym rogu, tak samo jak w 16:9. Panele otwierają się nad nim.
+- **Pion:** Twoja postać ma tę samą wielkość co inne, kafelki stoją przy niej pod plakietką, a dymek wychodzi znad głowy.
+- **Bez linii ceny w licytacji** (we wszystkich układach): dymek i przyciski mówią to samo.
+- **Bez kafelka wspólnika:** kto zna Twoją wspólną kartę, widać tylko w panelu Wiedza.
