@@ -114,12 +114,12 @@ cecha("Runda 3: licytacja jawna pary", () => {
 
   scenariusz("Oferty w rundzie 3 podlegają tym samym regułom kwot co w rundzie 1", () => {
     const s = runda3({ gotowkaR3: { B: 650 } });
-    oczekuj.ok(s.oferta("B", 30).blad);
+    oczekuj.ok(s.oferta("B", 5).blad);
     s.oferta("A", 100);
-    oczekuj.ok(s.oferta("B", 120).blad);
+    oczekuj.ok(s.oferta("B", 100).blad);
     oczekuj.ok(s.oferta("B", 125).blad);
     oczekuj.ok(s.oferta("B", 700).blad);
-    oczekuj.equal(s.oferta("B", 150).blad, null);
+    oczekuj.equal(s.oferta("B", 110).blad, null);
   });
 
   scenariusz("Każda przyjęta oferta na parę restartuje timer 10 s", () => {

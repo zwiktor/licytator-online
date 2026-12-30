@@ -2,9 +2,12 @@
 
 export const GOTOWKA_STARTOWA = 1000;
 export const DOPLATA = 500; // przed rundą 2 i przed rundą 3
-export const CENA_WYWOLAWCZA = 50;
-export const MIN_PODBICIE = 50;
-export const KROK_KWOTY = 50; // oferty są wielokrotnościami 50 (jak monety)
+export const MIN_OFERTA = 10; // najniższa oferta (decyzja 19.12.2026)
+export const MIN_PODBICIE = 10;
+export const KROK_KWOTY = 10; // oferty są wielokrotnościami 10
+export const PRZEBICIA = [10, 20, 50]; // przyciski przebicia w licytacji jawnej
+export const DOMYSLNE_PRZEBICIE = 50; // gdy klient nie poda przebicia (starsze wersje ekranu)
+export const KWOTA_PUSTEJ_LICYTACJI_TESTOWEJ = 50; // stół testowy: skróty pomijające licytację
 
 export const CZAS_PRZYGOTOWANIA_MS = 60_000; // minuta po rozdaniu: karty wiedzy, plan
 export const CZAS_PRZERWY_MS = 6_000; // komunikat przed każdą rundą: koniec poprzedniej, dopłata, opis
