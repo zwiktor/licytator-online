@@ -2,9 +2,13 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Licytator</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css" id="styl-stary">
+  <link rel="stylesheet" href="/tokeny.css">
+  <link rel="stylesheet" href="/uklad.css">
+  <link rel="stylesheet" href="/elementy.css">
+  <link rel="stylesheet" href="/stol.css">
 </head>
 <body>
   <main id="app">
@@ -89,6 +93,8 @@
 
     <div id="toast" class="toast" hidden></div>
   </main>
+  <!-- Ekrany designu v1 (na razie licytacja w rundzie 1) rysują się tutaj. -->
+  <div id="ekran" hidden></div>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

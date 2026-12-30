@@ -7,24 +7,53 @@ import { zakladajac, G } from "../support/partia.js";
 const IMIONA = ["Ania", "Bartek", "Celina", "Dawid"];
 
 // Wiadomość „stan” taka, jaką dostaje gracz (jak w worker.js), z partii zbudowanej pomocnikiem testów.
-function wiadomosc(s, litera, imiona = IMIONA) {
-  const lobby = { faza: "partia", scenariusz: "2", miejsca: imiona.map((pseudonim, i) => ({ pseudonim, token: `t${i}` })) };
-  const online = new Set(lobby.miejsca.map((m) => m.token));
-  return { typ: "stan", ...widokLobby(lobby, `t${G[litera]}`, online), partia: s.widok(litera), mecz: null, zdarzenia: [] };
+export function wiadomosc(s, litera = "A", { imiona = IMIONA, offline = [], testowy = false } = {}) {
+  const lobby = { faza: "partia", scenariusz: "2", testowy, miejsca: imiona.map((pseudonim, i) => ({ pseudonim, token: `t${i}` })) };
+  const online = new Set(["A", "B", "C", "D"].filter((l) => !offline.includes(l)).map((l) => `t${G[l]}`));
+  return { typ: "stan", ...widokLobby(lobby, litera ? `t${G[litera]}` : "gosc", online), partia: s.widok(litera ?? "gosc"), mecz: null, zdarzenia: [] };
 }
 
-const siodmaKarta = (opcje) => {
-  const s = zakladajac(opcje);
+// 7. karta z 8, jak w mockupie: salda i zebrane karty z przebiegu partii.
+export const siodmaKarta = ({ karta = "egipt 1", ...opcje } = {}) => {
+  const s = zakladajac({
+    gotowka: { A: 700, B: 600, C: 640, D: 870 },
+    bloker: { D: "uzyty" },
+    kolekcja: { A: ["egipt 5", "unikaty 2"], B: ["egipt 3", "slowianie 3"], C: ["orient 2"], D: ["inkowie 2"] },
+    ...opcje,
+  });
   for (let i = 0; i < 6; i++) s.pominLicytacje();
-  return s.ustawKarte("egipt 1");
+  return s.ustawKarte(karta);
 };
 
+const widok = (s, opcje = {}, reszta = {}) => ({ stan: wiadomosc(s, "litera" in opcje ? opcje.litera : "A", opcje), ...reszta });
+const bezBlokera = { bloker: {} };
+
 export const WIDOKI = {
-  "runda-1-pierwsza-oferta": () => wiadomosc(zakladajac({ karta: "egipt 1" }), "A"),
-  "runda-1": () => wiadomosc(siodmaKarta().oferta("D", 440).oferta("B", 450).mija(3_000), "A"),
-  // Najdłuższe teksty: kwota czterocyfrowa i pseudonim na 20 znaków.
-  "runda-1-dlugie-teksty": () => wiadomosc(
-    siodmaKarta({ gotowka: { B: 5_000, A: 5_000 } }).oferta("B", 1_250).mija(1_500), "A",
-    ["Ania", "Maksymilian Kowalski", "Celina", "Dawid"],
+  "runda-1-pierwsza-oferta": () => widok(zakladajac({ karta: "egipt 5" })),
+  "runda-1": () => widok(siodmaKarta().oferta("D", 440).oferta("B", 450).mija(3_000)),
+  "runda-1-prowadzisz": () => widok(siodmaKarta().oferta("A", 450).mija(3_000)),
+  "runda-1-bufor": () => widok(siodmaKarta().oferta("B", 450).oferta("D", 460), {}, { blad: { kod: "uprzedzil", komunikat: "" } }),
+  "runda-1-za-malo-gotowki": () => widok(siodmaKarta().oferta("D", 680).mija(2_000)),
+  "runda-1-offline": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), { offline: ["C"] }),
+  "runda-1-blokada": () => widok(siodmaKarta(bezBlokera).oferta("B", 450).blokuje("D", "C").mija(3_000)),
+  "runda-1-blokada-prowadzacego": () => widok(siodmaKarta(bezBlokera).oferta("B", 450).blokuje("D", "B")),
+  "runda-1-blokada-na-tobie": () => widok(siodmaKarta(bezBlokera).oferta("B", 450).blokuje("D", "A").mija(4_000)),
+  "runda-1-ostatnie-sekundy": () => widok(siodmaKarta({ karta: "polinezja 1" }).oferta("B", 450).mija(8_200)),
+  // Najdłuższe teksty: kwoty czterocyfrowe, pseudonimy na 20 znaków, najdłuższa nazwa karty.
+  "runda-1-dlugie-teksty": () => widok(
+    siodmaKarta({ gotowka: { A: 5_000, B: 5_000, C: 1_000, D: 1_000 }, karta: "inkowie 1" }).oferta("B", 1_250).mija(1_500),
+    { imiona: ["Konstancja Malinowsk", "Maksymilian Kowalski", "Bardzo Długi Pseudon", "WWWWWWWWWWWWWWWWWWWW"] },
   ),
+  "runda-1-duzo-kart": () => widok(siodmaKarta({
+    kolekcja: { A: ["egipt 5", "egipt 2", "unikaty 2", "orient 3"], B: ["egipt 3", "slowianie 3", "slowianie 1", "orient 1", "unikaty 1", "polinezja 3", "inkowie 3"] },
+  }).oferta("B", 450).mija(2_000)),
+  "runda-1-panel-wiedza": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { panel: "w" }),
+  "runda-1-panel-bloker": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { panel: "b" }),
+  "runda-1-stol-testowy": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), { testowy: true }),
+  "runda-1-obserwator": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), { litera: null }),
+  "runda-1-brak-polaczenia": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { rozlaczony: true }),
+  "wynik-wygrana-innego": () => widok(siodmaKarta().oferta("B", 450).mija(10_000)),
+  "wynik-twoja-wygrana": () => widok(siodmaKarta({ karta: "inkowie 1" }).oferta("A", 300).mija(10_000)),
+  "wynik-odnowiony-bloker": () => widok(siodmaKarta({ karta: "slowianie 5", bloker: { A: "uzyty" } }).oferta("A", 300).mija(10_000)),
+  "wynik-bez-ofert": () => widok(siodmaKarta({ karta: "polinezja 5" }).mija(10_000)),
 };

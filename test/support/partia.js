@@ -106,7 +106,7 @@ export function zakladajac(opcje = {}) {
       zamienKarty(stan, stan.rundy[stan.runda][stan.indeks][1], k(druga));
       return stol;
     },
-    widok(litera) { return widokPartii(stan, G[litera], teraz); },
+    widok(litera) { return widokPartii(stan, G[litera] ?? -1, teraz); },
   };
   return stol;
 }

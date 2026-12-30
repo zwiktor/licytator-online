@@ -108,15 +108,15 @@ cecha("Napisy z teksty.json", () => {
 
   scenariusz("Napis bierze się po kluczu, a zmienne w nawiasach zastępują wartości", () => {
     oczekuj.equal(t("licytacja.uprzedzil"), "Ktoś Cię uprzedził");
-    oczekuj.equal(t("licytacja.przebij", { o: 50, cena: 500 }), "+50 → 500 zł");
+    oczekuj.equal(t("licytacja.przebij", { o: 50, cena: 500 }), "+50 → 500\u00a0zł", "spacja niełamliwa przed zł");
     oczekuj.equal(t("ankieta.odpowiedzi.ocena.4"), "Bardzo dobrze", "element listy po indeksie");
-    oczekuj.equal(t("licytacja.cena", { cena: 0, imie: "$& {cena}" }), "0 zł · prowadzi $& {cena}", "wartości wstawiane dosłownie");
+    oczekuj.equal(t("licytacja.cena", { cena: 0, imie: "$& {cena}" }), "0\u00a0zł · prowadzi $& {cena}", "wartości wstawiane dosłownie");
   });
 
   scenariusz("Brak klucza albo zmiennej nie psuje ekranu: widać klucz lub nazwę zmiennej", () => {
     oczekuj.equal(t("nie.ma.takiego"), "nie.ma.takiego");
     oczekuj.equal(t("licytacja"), "licytacja", "grupa to nie napis");
-    oczekuj.equal(t("licytacja.przebij", { o: 50 }), "+50 → {cena} zł");
+    oczekuj.equal(t("licytacja.przebij", { o: 50 }), "+50 → {cena}\u00a0zł");
   });
 
   const pliki = readdirSync(new URL("public/", repo)).filter((f) => f.endsWith(".js"));
