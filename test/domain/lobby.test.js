@@ -41,7 +41,7 @@ cecha("Lobby stołu", () => {
 
   scenariusz("Bez pseudonimu nie można usiąść", () => {
     const s = stol().gdy("a", { typ: "usiadz", miejsce: 0, pseudonim: "   " });
-    oczekuj.equal(s.blad, "Wpisz pseudonim");
+    oczekuj.equal(s.blad, "Wpisz pseudonim (1–20 znaków).");
   });
 
   scenariusz("Brak numeru miejsca nie sadza gracza na miejscu gospodarza", () => {

@@ -21,6 +21,7 @@ cecha("Bloker: cena po blokadzie się nie cofa", () => {
   scenariusz("Kolejna oferta po blokadzie musi przebić cenę zablokowanego", () => {
     const s = zakladajac().oferta("A", 200).oferta("B", 250).blokuje("A", "B");
     oczekuj.ok(s.oferta("C", 250).blad);
+    s.mija(1_000); // bufor po ofercie B
     oczekuj.ok(s.gdy("C", { typ: "przebij", nad: 200 }).blad, "przebicie liczy się od ceny 250");
     s.gdy("C", { typ: "przebij", nad: 250 });
     oczekuj.equal(s.blad, null);
@@ -28,7 +29,7 @@ cecha("Bloker: cena po blokadzie się nie cofa", () => {
   });
 
   scenariusz("Gracz, którego ofertę przykryła zablokowana, może ją przebić", () => {
-    const s = zakladajac().oferta("A", 200).oferta("B", 250).blokuje("C", "B").gdy("A", { typ: "przebij", nad: 250 });
+    const s = zakladajac().oferta("A", 200).oferta("B", 250).blokuje("C", "B").mija(1_000).gdy("A", { typ: "przebij", nad: 250 });
     oczekuj.equal(s.blad, null);
     oczekuj.deepEqual(s.widok("D").licytacja.najwyzsza, { gracz: G.A, kwota: 300 });
   });

@@ -86,10 +86,10 @@ export class Table extends DurableObject {
       wiadomosc = null;
     }
     if (typeof wiadomosc !== "object" || wiadomosc === null || Array.isArray(wiadomosc)) {
-      return this.wyslijBlad(ws, "Niepoprawna wiadomość");
+      return this.wyslijBlad(ws, "zlaWiadomosc", "Niepoprawna wiadomość");
     }
     const token = typeof wiadomosc.token === "string" ? wiadomosc.token.slice(0, 64) : null;
-    if (!token) return this.wyslijBlad(ws, "Brak tokenu gracza");
+    if (!token) return this.wyslijBlad(ws, "brakTokenu", "Brak tokenu gracza");
     ws.serializeAttachment({ token });
 
     const stan = await this.wczytaj();
@@ -98,7 +98,7 @@ export class Table extends DurableObject {
     const ziarnoBotow = Array.from(crypto.getRandomValues(new Uint32Array(4)));
     const wynik = akcjaStolu(stan, token, wiadomosc, { teraz: Date.now(), ziarno, ziarnoBotow });
     await this.zapisz(wynik.stan);
-    if (wynik.blad) this.wyslijBlad(ws, wynik.blad);
+    if (wynik.blad) this.wyslijBlad(ws, wynik.kod, wynik.blad);
     // Ankiety: tylko do bazy D1, nigdy do graczy. Gracz widzi „Dzięki!” niezależnie od wyniku zapisu.
     for (const z of wynik.zdarzenia) {
       if (z.typ === "ankieta") await zapiszAnkiete(this.env.DB, z.rekord, this.ctx.id.toString());
@@ -151,9 +151,10 @@ export class Table extends DurableObject {
     }
   }
 
-  wyslijBlad(ws, komunikat) {
+  // kod: klient wybiera po nim tekst (docs/design/implementacja.md §4); komunikat: tekst zapasowy.
+  wyslijBlad(ws, kod, komunikat) {
     try {
-      ws.send(JSON.stringify({ typ: "blad", komunikat }));
+      ws.send(JSON.stringify({ typ: "blad", kod, komunikat }));
     } catch {
       // nadawca już się rozłączył
     }

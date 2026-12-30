@@ -37,6 +37,7 @@ export function zakladajac(opcje = {}) {
     get stan() { return stan; },
     get teraz() { return teraz; },
     get blad() { return ostatni.blad; },
+    get kod() { return ostatni.kod ?? null; },
     get zdarzenia() { return ostatni.zdarzenia; },
     gracz(litera) { return stan.gracze[G[litera]]; },
 

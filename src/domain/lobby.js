@@ -4,6 +4,7 @@
 export const MIEJSCA = 4;
 export const SCENARIUSZE = ["1", "2", "3", "random"];
 export const MAKS_PSEUDONIM = 20;
+const ZLY_PSEUDONIM = `Wpisz pseudonim (1–${MAKS_PSEUDONIM} znaków).`;
 
 export function nowyStol() {
   return {
@@ -23,11 +24,11 @@ export function czyGospodarz(stan, token) {
 
 // Bez znaków sterujących i formatujących (np. odwracanie kierunku tekstu).
 function oczyscPseudonim(tekst) {
-  return String(tekst ?? "").replace(/[\p{Cc}\p{Cf}]/gu, "").trim().slice(0, MAKS_PSEUDONIM);
+  return (typeof tekst === "string" ? tekst : "").replace(/[\p{Cc}\p{Cf}]/gu, "").trim();
 }
 
-function blad(stan, komunikat) {
-  return { stan, blad: komunikat, zdarzenia: [] };
+function blad(stan, kod, komunikat) {
+  return { stan, blad: komunikat, kod, zdarzenia: [] };
 }
 
 function ok(stan, zdarzenia = []) {
@@ -36,22 +37,26 @@ function ok(stan, zdarzenia = []) {
 
 // akcja: { typ: "usiadz" | "wstan" | "scenariusz" | "start", ... }
 export function akcjaLobby(stan, token, akcja) {
-  if (String(token).startsWith("bot:")) return blad(stan, "Niepoprawny token");
+  if (String(token).startsWith("bot:")) return blad(stan, "zlyToken", "Niepoprawny token");
   const moje = miejsceGracza(stan, token);
 
   switch (akcja.typ) {
     case "usiadz": {
-      if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
+      if (stan.faza !== "lobby") return blad(stan, "trwaPartia", "Gra już trwa");
       const nr = akcja.miejsce;
       const pseudonim = oczyscPseudonim(akcja.pseudonim);
-      if (!Number.isInteger(nr) || nr < 0 || nr >= MIEJSCA) return blad(stan, "Złe miejsce");
-      if (!pseudonim) return blad(stan, "Wpisz pseudonim");
+      if (!Number.isInteger(nr) || nr < 0 || nr >= MIEJSCA) return blad(stan, "zleMiejsce", "Złe miejsce");
+      if (!pseudonim) return blad(stan, "pseudonimPusty", ZLY_PSEUDONIM);
+      if ([...pseudonim].length > MAKS_PSEUDONIM) return blad(stan, "pseudonimZaDlugi", ZLY_PSEUDONIM);
       const powtorzony = stan.miejsca.some(
         (m) => m && m.token !== token && m.pseudonim.toLocaleLowerCase("pl") === pseudonim.toLocaleLowerCase("pl")
       );
-      if (powtorzony) return blad(stan, "Ten pseudonim jest już przy stole");
+      if (powtorzony) return blad(stan, "pseudonimZajety", "Ten pseudonim jest już przy stole");
       const zajete = stan.miejsca[nr];
-      if (zajete && zajete.token !== token) return blad(stan, "Miejsce zajęte");
+      if (zajete && zajete.token !== token) {
+        const pelny = moje === -1 && stan.miejsca.every(Boolean);
+        return blad(stan, pelny ? "stolPelny" : "miejsceZajete", "Miejsce zajęte");
+      }
       const miejsca = stan.miejsca.slice();
       if (moje !== -1) miejsca[moje] = null; // przesiadka
       miejsca[nr] = { pseudonim, token };
@@ -59,7 +64,7 @@ export function akcjaLobby(stan, token, akcja) {
     }
 
     case "wstan": {
-      if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
+      if (stan.faza !== "lobby") return blad(stan, "trwaPartia", "Gra już trwa");
       if (moje === -1) return ok(stan);
       const miejsca = stan.miejsca.slice();
       miejsca[moje] = null;
@@ -67,51 +72,51 @@ export function akcjaLobby(stan, token, akcja) {
     }
 
     case "dodaj-bota": {
-      if (moje !== 0) return blad(stan, "Boty dosadza gospodarz (miejsce 1)");
-      if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
+      if (moje !== 0) return blad(stan, "tylkoGospodarz", "Boty dosadza gospodarz (miejsce 1)");
+      if (stan.faza !== "lobby") return blad(stan, "trwaPartia", "Gra już trwa");
       const nr = akcja.miejsce;
-      if (!Number.isInteger(nr) || nr < 1 || nr >= MIEJSCA) return blad(stan, "Bot może usiąść na miejscach 2–4");
-      if (stan.miejsca[nr]) return blad(stan, "Miejsce zajęte");
+      if (!Number.isInteger(nr) || nr < 1 || nr >= MIEJSCA) return blad(stan, "zleMiejsce", "Bot może usiąść na miejscach 2–4");
+      if (stan.miejsca[nr]) return blad(stan, "miejsceZajete", "Miejsce zajęte");
       const miejsca = stan.miejsca.slice();
       miejsca[nr] = { pseudonim: `Bot ${nr + 1}`, token: `bot:${nr}`, bot: true };
       return ok({ ...stan, miejsca }, [{ typ: "dodano-bota", miejsce: nr }]);
     }
 
     case "usun-bota": {
-      if (moje !== 0) return blad(stan, "Boty usuwa gospodarz (miejsce 1)");
-      if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
+      if (moje !== 0) return blad(stan, "tylkoGospodarz", "Boty usuwa gospodarz (miejsce 1)");
+      if (stan.faza !== "lobby") return blad(stan, "trwaPartia", "Gra już trwa");
       const nr = akcja.miejsce;
-      if (!Number.isInteger(nr) || !stan.miejsca[nr]?.bot) return blad(stan, "Na tym miejscu nie ma bota");
+      if (!Number.isInteger(nr) || !stan.miejsca[nr]?.bot) return blad(stan, "brakBota", "Na tym miejscu nie ma bota");
       const miejsca = stan.miejsca.slice();
       miejsca[nr] = null;
       return ok({ ...stan, miejsca }, [{ typ: "usunieto-bota", miejsce: nr }]);
     }
 
     case "scenariusz": {
-      if (moje !== 0) return blad(stan, "Scenariusz wybiera gospodarz (miejsce 1)");
-      if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
-      if (!SCENARIUSZE.includes(akcja.scenariusz)) return blad(stan, "Nieznany scenariusz");
+      if (moje !== 0) return blad(stan, "tylkoGospodarz", "Scenariusz wybiera gospodarz (miejsce 1)");
+      if (stan.faza !== "lobby") return blad(stan, "trwaPartia", "Gra już trwa");
+      if (!SCENARIUSZE.includes(akcja.scenariusz)) return blad(stan, "nieznanyScenariusz", "Nieznany scenariusz");
       return ok({ ...stan, scenariusz: akcja.scenariusz }, [
         { typ: "wybrano-scenariusz", scenariusz: akcja.scenariusz },
       ]);
     }
 
     case "testowy": {
-      if (moje !== 0) return blad(stan, "Decyduje gospodarz (miejsce 1)");
-      if (stan.faza !== "lobby") return blad(stan, "Tryb testowy ustawia się w lobby");
+      if (moje !== 0) return blad(stan, "tylkoGospodarz", "Decyduje gospodarz (miejsce 1)");
+      if (stan.faza !== "lobby") return blad(stan, "trwaPartia", "Tryb testowy ustawia się w lobby");
       const testowy = akcja.wlaczony === true;
       return ok({ ...stan, testowy }, [{ typ: "tryb-testowy", wlaczony: testowy }]);
     }
 
     case "start": {
-      if (moje !== 0) return blad(stan, "Partię startuje gospodarz (miejsce 1)");
-      if (stan.faza !== "lobby") return blad(stan, "Gra już trwa");
-      if (stan.miejsca.some((m) => !m)) return blad(stan, "Potrzeba czterech graczy");
+      if (moje !== 0) return blad(stan, "tylkoGospodarz", "Partię startuje gospodarz (miejsce 1)");
+      if (stan.faza !== "lobby") return blad(stan, "trwaPartia", "Gra już trwa");
+      if (stan.miejsca.some((m) => !m)) return blad(stan, "brakGraczy", "Potrzeba czterech graczy");
       return ok({ ...stan, faza: "partia" }, [{ typ: "start", scenariusz: stan.scenariusz }]);
     }
 
     default:
-      return blad(stan, "Nieznana akcja");
+      return blad(stan, "nieznanaAkcja", "Nieznana akcja");
   }
 }
 

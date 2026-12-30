@@ -66,7 +66,7 @@ Kostka: serwer nie ma fazy kostki; klient pokazuje ją 3 s przy pierwszym widoku
 
 ## 4. Kontrakt błędów
 
-Serwer odpowiada `{typ:"blad", kod, komunikat}` (pole `komunikat` już istnieje, `kod` dochodzi). Klient pokazuje tekst z `teksty.json` po `kod` (mapa poniżej); brak lub nieznany kod → `komunikat` z serwera. Pole `kod` to brak w serwerze (scenariusze w `test/domain/widok-designu.test.js`).
+Serwer odpowiada `{typ:"blad", kod, komunikat}` (zawsze oba pola). Klient pokazuje tekst z `teksty.json` po `kod` (mapa poniżej); brak lub nieznany kod → `komunikat` z serwera. Scenariusze: `test/domain/widok-designu.test.js` i `test/server/stol.test.js`; `brakStolu` dochodzi w kroku 0b.
 
 | `kod` | Klucz tekstu | Gdzie |
 |---|---|---|
@@ -83,7 +83,7 @@ Serwer odpowiada `{typ:"blad", kod, komunikat}` (pole `komunikat` już istnieje,
 ## 5. Zachowania
 
 **Komunikat chwilowy:** nad linią ceny, 14 px złoto, jeden naraz (nowy zastępuje), widoczny 2,5 s; `role="status"`, `aria-live="polite"`.
-**Bufor 1 s:** działa po każdej zmianie ceny, czyli po każdej **cudzej ofercie** (blokada prowadzącego ceny nie zmienia – jego oferta zostaje w mocy; obecne `partia.js`, gdzie cena może wzrosnąć przez blokadę, zmienia się w kroku 0a). Nie startuje przy nowej karcie ani starcie dogrywki. Pole widoku `licytacja.buforMs` = pozostały czas w chwili wysłania widoku; klient odlicza je lokalnie od chwili odebrania. Do czasu dodania pola klient przyjmuje `ruch.msBuforCeny` od zdarzenia `oferta`. Domena i tak odrzuca spóźnione przebicie kodem `uprzedzil`. W buforze przyciski przebić i skróty 1/2/5 nic nie wysyłają; Bloker, Wiedza i panele działają.
+**Bufor 1 s:** działa po każdej zmianie ceny, czyli po każdej **cudzej ofercie** (blokada prowadzącego ceny nie zmienia – jego oferta zostaje w mocy; obecne `partia.js`, gdzie cena może wzrosnąć przez blokadę, zmienia się w kroku 0a). Nie startuje przy nowej karcie ani starcie dogrywki. Pole widoku `licytacja.buforMs` = pozostały czas w chwili wysłania widoku; klient odlicza je lokalnie od chwili odebrania. Autor ostatniej oferty dostaje 0. Domena i tak odrzuca spóźnione przebicie kodem `uprzedzil`. W buforze przyciski przebić i skróty 1/2/5 nic nie wysyłają; Bloker, Wiedza i panele działają.
 **Wybór celu Blokera:** czas biegnie; gdy licytacja skończy się w trakcie, wybór się zamyka bez blokady. Klawiatura: B otwiera, ←/→ lub Tab przechodzi między celami, Enter blokuje, Esc anuluje.
 **Runda 2 – oferta w ciemno:** pole startuje od 10 zł (pierwsza kwota) albo ostatniej wpisanej w tej parze; pole edytowalne z klawiatury (tylko cyfry, zaokrąglenie w dół do 10). +50/+20/+10 i −50/−10 przycinają do [10, saldo]; przycisk, który nic by nie zmienił, jest nieaktywny. Potwierdzenie „Oferta jest ostateczna” zamyka się bez złożenia, gdy czas minie albo gracz dostanie blokadę (komunikat `bloker.naTobieInfo`).
 **Panele:**
