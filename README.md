@@ -48,6 +48,10 @@ Ponad 230 scenariuszy po polsku (`test/domain/`), czyta się je jak zasady gry. 
 
 Każda zmiana przechodzi cykl z `CLAUDE.md`: scenariusze → zatwierdzenie przez Wiktora → TDD → recenzja (gdy dotyczy serwera lub ukrytej informacji) → pull request → scalenie → test na telefonach. Nigdy nie pushujemy prosto na `main`.
 
+## Pliki z designu
+
+`public/tokeny.css`, `public/teksty.json`, `public/ikony.svg` i `public/fonts/` są generowane z `docs/design/`. Po zmianie designu: `npm install`, `npm run tokeny` i dodaj zmienione pliki. `npm test` przypomni, gdy będą nieaktualne.
+
 ## Uruchomienie lokalnie
 
 Potrzebny Node.js 22 lub nowszy.

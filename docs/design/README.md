@@ -17,7 +17,7 @@ Gdy mockup i ten folder się różnią, wygrywa ten folder (jest nowszy z defini
 ## Decyzje Wiktora (zamknięte)
 
 - 29.12: kierunek V2 „Ciepły stół”, paleta kategorii A, gra bez wspólnego ekranu, „Zmniejsz ruch” tylko z ustawień systemu.
-- 30.12: bramka 1 dla PR #14, #15, #16 (scalone); ankieta w wersji 2; kolorystyka zatwierdzona; **Bloker w czerwieni**: gotowy = pełna czerwień #C62828 z białą kłódką (`tokeny.json → kolor.bloker`, zob. `$uwaga`); zablokowany gracz = obwódka #FF6B6B i znak ⊘; **karty bez ilustracji** – tylko szablon (`karta.md`); bufor 1 s po zmianie ceny („Ktoś Cię uprzedził”).
+- 30.12: bramka 1 dla PR #14, #15, #16 (scalone); ankieta w wersji 2; kolorystyka zatwierdzona; **Bloker w czerwieni**: gotowy = pełna czerwień #C62828 z białą dłonią „stop” (iteracja 8) (`tokeny.json → kolor.bloker`, zob. `$uwaga`); zablokowany gracz = obwódka #FF6B6B i znak ⊘; **karty bez ilustracji** – tylko szablon (`karta.md`); bufor 1 s po zmianie ceny („Ktoś Cię uprzedził”).
 
 ## Pliki
 

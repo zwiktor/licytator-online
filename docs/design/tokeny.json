@@ -51,10 +51,10 @@
     "bloker": {
       "tlo": "#C62828",
       "tekst": "#FFFFFF",
-      "ikona": "kłódka (biała)",
+      "ikona": "dłoń „stop” (biała)",
       "uzyty": {
         "tlo": "#B8AA94",
-        "ikona": "kłódka ink, przekreślona"
+        "ikona": "dłoń „stop” ink, przekreślona"
       },
       "odnowiony": {
         "obrys": "#F2D27A"
@@ -64,7 +64,7 @@
         "pasek": "#D32F2F",
         "jasny": "#FBE3E1"
       },
-      "$uwaga": "Bloker gotowy = pełna czerwień z białą kłódką. Zablokowany gracz = obwódka stan.blokada (#FF6B6B), znak ⊘ (nie kłódka), szara postać i znacznik; jego kafelek Blokera przygaszony do 45%. Kłódka zawsze znaczy „Bloker”."
+      "$uwaga": "Bloker gotowy = pełna czerwień z białą dłonią „stop”. Zablokowany gracz = obwódka stan.blokada (#FF6B6B), znak ⊘ (nie dłoń), szara postać i znacznik; jego kafelek Blokera przygaszony do 45%. Dłoń „stop” zawsze znaczy „Bloker”."
     },
     "kategoria": {
       "egipt": {

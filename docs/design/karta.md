@@ -30,7 +30,7 @@ Tło #2E2419, złota obwódka, przerywana ramka, „?” Fraunces 150 złoty. Za
 
 ## Karta Blokera (postać)
 
-Tło `bloker.karta.tlo`, pasek `bloker.karta.pasek`, dłoń „stop” zamiast symbolu kategorii, nazwa „Bloker”, opis „Wyklucz gracza z licytacji”. Czerwień Blokera jest bliska Polinezji (#C0392B), dlatego Bloker nigdy nie ma rombu i zawsze ma kłódkę; na stole nie występuje jako karta do licytacji.
+Tło `bloker.karta.tlo`, pasek `bloker.karta.pasek`, dłoń „stop” zamiast symbolu kategorii, nazwa „Bloker”, opis „Wyklucz gracza z licytacji”. Czerwień Blokera jest bliska Polinezji (#C0392B), dlatego Bloker nigdy nie ma rombu i zawsze ma dłoń „stop”; na stole nie występuje jako karta do licytacji.
 
 ## Nazwy kart
 
