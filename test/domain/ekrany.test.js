@@ -55,3 +55,15 @@ cecha("Licytacja: stany potrzebne ekranowi", () => {
     "Zakładając dogrywkę bez przebicia, wtedy wynik zawiera listę losowanych (remisujący) i zwycięzcę losowania, żeby ekran mógł je pokazać"
   );
 });
+
+cecha("Ankieta: wersja 2 (pytania neutralne płciowo)", () => {
+  doZrobienia(
+    "Zakładając nową ankietę, wtedy pytania mają brzmienie z docs/design/teksty.json → ankieta.pytania, a każda odpowiedź zapisuje się z wersją ankiety 2"
+  );
+  doZrobienia(
+    "Zakładając odpowiedzi z wersji 1 i 2, wtedy zestawienie wyników nie łączy ich bez oznaczenia wersji"
+  );
+  doZrobienia(
+    "Zakładając, że gospodarz zaczyna następną partię, gdy ankieta gracza nie jest wysłana, wtedy ankieta się zamyka i nic nie jest zapisywane (jak dotąd)"
+  );
+});
