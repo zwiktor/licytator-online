@@ -160,7 +160,8 @@
     "juzTelefon": "Już zablokowany",
     "wybierzInnegoTelefon": "wybierz innego · {s} s",
     "naTobieInfo": "Blokada: w tej licytacji już nie przebijasz.",
-    "dogrywka": "W dogrywce nie blokujesz."
+    "dogrywka": "W dogrywce nie blokujesz.",
+    "zablokowanoPrzycisk": "Zablokowano"
   },
   "ciemno": {
     "limit": "W ciemno · max {kwota} zł",
@@ -344,8 +345,10 @@
     "wyslij": "Wyślij",
     "dzieki": "Dzięki za odpowiedzi!",
     "dziekiInfo": "Pomogą nam ulepszyć grę.",
-    "zamkniecie": "Gdy gospodarz zacznie następną partię, niewysłana ankieta się zamyka, a odpowiedzi dotąd zaznaczone zostają wysłane.",
-    "zamkniecieKrotko": "Gdy gospodarz zacznie partię, zaznaczone odpowiedzi zostają wysłane."
+    "zamkniecie": "Gdy gospodarz zacznie następną partię, niewysłana ankieta się zamyka – wyślij ją wcześniej.",
+    "zamkniecieKrotko": "Gdy gospodarz zacznie partię, niewysłana ankieta się zamyka.",
+    "jednoNaEkran": "Kolejne: tempo, zrozumienie, wpływ.",
+    "ukladStrony": "Strona 3 (wpływ, doświadczenie) ma ten sam układ."
   },
   "mecz": {
     "tytul": "Koniec meczu · wygrywa {imie}",
@@ -390,7 +393,13 @@
     "plus50": "5",
     "bloker": "B",
     "wiedza": "W",
-    "zamknij": "Esc"
+    "zamknij": "Esc",
+    "r2Plus10": "↑",
+    "r2Minus10": "↓",
+    "r2Plus50": "Shift+↑",
+    "r2Minus50": "Shift+↓",
+    "r2Zloz": "Enter",
+    "r2Wroc": "Esc"
   },
   "jakGrac": {
     "cel": [
@@ -417,7 +426,7 @@
   "efekt": {
     "tytul": "Efekt: {kategoria}",
     "opis": {
-      "egipt": "Bonus na koniec gry",
+      "egipt": "Bonus na koniec partii",
       "inkowie": "Złoto od razu za kolejną kartę",
       "slowianie": "Odnowienie Blokera",
       "polinezja": "Na koniec: stawka × Twoje karty",
@@ -425,7 +434,7 @@
       "unikaty": "Na koniec: kwota × rzut kostką"
     },
     "krotko": {
-      "egipt": "bonus na koniec gry",
+      "egipt": "bonus na koniec partii",
       "inkowie": "złoto od razu",
       "slowianie": "odnawia Blokera",
       "polinezja": "stawka × Twoje karty",
@@ -435,7 +444,7 @@
     "masz": "masz {n} {kart}",
     "niemasz": "nie masz jeszcze kart",
     "naRazie": "na razie nie masz kart",
-    "daCi": "Ta karta da Ci +{kwota} zł na koniec gry.",
+    "daCi": "Ta karta da Ci +{kwota} zł na koniec partii.",
     "liczyPo": "Bonus liczy się po rundzie 3.",
     "wyplata": "Wypłata zaraz po wygraniu karty.",
     "nieuzyty": "Gdy Bloker jest nieużyty, karta nic nie daje.",

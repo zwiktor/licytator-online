@@ -28,7 +28,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Wybór celu Blokera | cele ze złotą przerywaną obwódką, przebicia wstrzymane, czas biegnie, „Anuluj” | tylko klient + `blokady` (kto już zablokowany) |
 | Blokada prowadzącego | zablokowany szary z kłódką, jego dymek złoty, „{imie}: oferta zostaje w mocy”, timer 10 s | `blokady`, `najwyzsza`; **zasada w PR #16** |
 | Cel już zablokowany | komunikat „Ten gracz jest już zablokowany…”, Bloker niezużyty, wybór trwa | błąd akcji `blokuj` |
-| Blokada na Tobie | Twoja plakietka z kłódką, „Blokada na Tobie: X. Nie licytujesz tej karty.” | `blokady` |
+| Blokada na Tobie | Twoja plakietka ze znakiem ⊘, Bloker „Zablokowano”, „Blokada na Tobie: X. Nie licytujesz tej karty.” | `blokady` |
 | Inny gracz offline | szara plakietka, znacznik „offline” | `miejsca[].online` |
 | Brak połączenia (własne) | bez okna: „Brak połączenia · łączę…”, „Twoje miejsce czeka”, przyciski nieaktywne | stan WebSocket |
 | Panele: Wiedza, efekt („i”), karty gracza, Gra i ustawienia | panel z lewej (16:9, poziom) / arkusz od dołu (pion); cena, czas, przebicia i Bloker zostają widoczne | `mojaWiedza`, `gracze[k].kolekcja`, `scenariusz` |
@@ -68,5 +68,5 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 4. Usunięcie `pokazanaWiedza` i akcji `pokaz-wiedze` (PR #16).
 5. Pole `efekty` we wpisie `historia` (dziś: runda, indeks, karty, zwycięzca, cena) – dla „Szczegółów bonusów · w grze”.
 6. Przebicia +10/+20/+50 i kwoty co 10 (PR #14) – wszystkie kwoty w mockupie zakładają ten PR.
-7. Pseudonim: domena ma `MAKS_PSEUDONIM = 20` i nie sprawdza minimum; tekst błędu mówi „1–20 znaków” – dodać sprawdzenie pustego pseudonimu po przycięciu spacji.
+7. Pseudonim: domena zwraca „Wpisz pseudonim” dla pustego i ma `MAKS_PSEUDONIM = 20`; design używa jednego tekstu „Wpisz pseudonim (1–20 znaków).” – ujednolicić komunikat w domenie.
 8. Status ankiet pozostałych graczy (tylko „wypełnia / gotowe”) dla potwierdzenia następnej partii.

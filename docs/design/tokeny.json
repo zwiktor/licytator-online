@@ -64,7 +64,7 @@
         "pasek": "#D32F2F",
         "jasny": "#FBE3E1"
       },
-      "$uwaga": "Bloker gotowy = pełna czerwień z białą kłódką. Zablokowany gracz = tylko obwódka stan.blokada (#FF6B6B), szara postać i znacznik – nigdy pełna czerwień."
+      "$uwaga": "Bloker gotowy = pełna czerwień z białą kłódką. Zablokowany gracz = obwódka stan.blokada (#FF6B6B), znak ⊘ (nie kłódka), szara postać i znacznik; jego kafelek Blokera przygaszony do 45%. Kłódka zawsze znaczy „Bloker”."
     },
     "kategoria": {
       "egipt": {
@@ -253,7 +253,8 @@
     "dzwiek": {
       "cudzePrzebicieMinOdstepMs": 300,
       "tykanieTylkoGdyNieProwadzisz": true
-    }
+    },
+    "krycieBlokeraZablokowanego": 0.45
   },
   "proporcje": {
     "stol": 60,
