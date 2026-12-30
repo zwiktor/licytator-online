@@ -29,7 +29,7 @@ Uzupełnienie `komponenty.md` i `ekrany.md` o to, czego mockup (sztywne plansze 
 W kodzie miejsca liczy się od 0 (gospodarz = indeks 0); w tekstach i zasadach od 1 („Miejsce 1 to gospodarz”). To samo miejsce.
 
 - „Ty” zawsze na dole (16:9: x 600; pion: pasek „Ty”; poziom: dolny prawy). Pozostali **w kolejności miejsc zgodnie z ruchem wskazówek zegara** od Ciebie: następne miejsce po lewej, potem góra, potem prawa (16:9: Dawid-pozycja → Bartek-pozycja → Celina-pozycja; pion: kolumny od lewej).
-- Kolor ubrania wg **miejsca** (indeks 0–3 → `tokeny.json → postac.ubranie[i]`), nie imienia; w mockupie Ania siedzi na miejscu 1, stąd niebieski u niej. Skóra i włosy też wg miejsca (dane w tokenach), bez znaczenia w grze.
+- Kolor ubrania wg **miejsca** (indeks 0–3 → `tokeny.json → postac.ubranie[i]`), nie imienia (mockup przypisuje kolory imionom – w kodzie liczy się miejsce). Skóra i włosy też wg miejsca (dane w tokenach), bez znaczenia w grze.
 - Pseudonim do 20 znaków: plakietka nie zmienia czcionki; tekst skracany z „…” do szerokości plakietki, pełne imię w panelu „Karty gracza” i w `aria-label`.
 
 ## 3. Zdarzenia → ruch, dźwięk, komunikat
