@@ -62,7 +62,7 @@ cecha("Przygotowanie: gotowość graczy", () => {
   });
 });
 
-cecha("Licytacja jawna: przycisk „Przebij”", () => {
+cecha("Licytacja jawna: przebicie bez podanej kwoty (starszy ekran) to +50", () => {
   scenariusz("Pierwsze „Przebij” daje ofertę 50", () => {
     const s = zakladajac().gdy("A", { typ: "przebij", nad: null });
     oczekuj.equal(s.blad, null);
@@ -110,9 +110,9 @@ cecha("Runda 2: komplet ofert", () => {
     oczekuj.equal(s.widok("A").wynik.zwyciezca, G.C);
   });
 
-  scenariusz("Nie czeka się na zablokowanych ani na graczy bez 50 zł", () => {
+  scenariusz("Nie czeka się na zablokowanych ani na graczy bez 10 zł", () => {
     const s = zakladajac().doRundy2();
-    s.gracz("D").gotowka = 40;
+    s.gracz("D").gotowka = 5;
     s.blokuje("A", "C").oferta("A", 100).oferta("B", 200).mija(0);
     oczekuj.equal(s.stan.licytacja, null);
     oczekuj.equal(s.widok("A").wynik.zwyciezca, G.B);

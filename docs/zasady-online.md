@@ -22,24 +22,24 @@ Po każdej licytacji przez 3 s widać wynik (kto wygrał, za ile, efekty), potem
 
 ## Licytacja jawna (rundy 1 i 3, dogrywka)
 
-- Jedyny przycisk to **„Przebij”**: cena + 50 zł; pierwsza oferta to 50 zł, w dogrywce kwota remisowa + 50.
+- Trzy przyciski przebicia: **+10, +20 i +50 zł** od ceny. Pierwsza oferta na kartę to kwota z klikniętego przycisku (10, 20 albo 50 zł). W dogrywce przebicie liczy się od kwoty remisowej; kto przebije, ten prowadzi (`przebicia.test.js`). Decyzje Wiktora z 19.12.2026.
 - Gdy ktoś przebił szybciej, oferta jest odrzucana komunikatem „Ktoś Cię uprzedził” (`uwagi-z-testow.test.js`).
+- Kwoty są wielokrotnościami 10, najniższa oferta to 10 zł, oferta nie może przekroczyć gotówki, nie przebija się własnej oferty.
 - **Bufor 1 s** (decyzja 30.12.2026): przez 1 s po każdej zmianie ceny przebicie jest odrzucane tym samym komunikatem, a ekran przygasza przyciski z nową ceną. Gracz nie zapłaci więcej, niż widział (`zasady-zmiany.test.js`).
-- Kwoty są wielokrotnościami 50, oferta nie może przekroczyć gotówki, nie przebija się własnej oferty.
 - Każda przyjęta oferta odnawia timer do 10 s. Gdy timer dojdzie do zera, kartę bierze prowadzący i płaci bankowi. Karta bez ofert wychodzi z gry.
 - Serwer rozlicza oferty w kolejności przyjęcia; spóźniony alarm rozlicza tylko zaległą licytację, kolejny etap dostaje pełny czas.
 
 ## Oferty w ciemno (runda 2)
 
-- Każdy składa jedną ostateczną ofertę (od 50 zł do swojej gotówki, co 50). Przed ujawnieniem widać tylko, kto już złożył.
-- Ujawnienie po 30 s albo wcześniej, gdy oferty złożyli wszyscy, którzy mogą (niezablokowani, z co najmniej 50 zł – także offline) (`uwagi-z-testow.test.js`).
+- Każdy składa jedną ostateczną ofertę (od 10 zł do swojej gotówki, co 10). Przed ujawnieniem widać tylko, kto już złożył.
+- Ujawnienie po 30 s albo wcześniej, gdy oferty złożyli wszyscy, którzy mogą (niezablokowani, z co najmniej 10 zł – także offline) (`uwagi-z-testow.test.js`).
 - Najwyższa oferta wygrywa obie karty i płaci raz. Para bez ofert wychodzi z gry.
-- **Dogrywka** przy remisie najwyższych ofert: licytacja jawna tylko remisujących, od kwoty remisowej + 50, timer 10 s. Gdy nikt nie przebije, losowanie między remisującymi; zwycięzca płaci kwotę remisową.
+- **Dogrywka** przy remisie najwyższych ofert: licytacja jawna tylko remisujących, od kwoty remisowej + wybrane przebicie (10, 20 lub 50 zł), timer 10 s. Gdy nikt nie przebije, losowanie między remisującymi; zwycięzca płaci kwotę remisową.
 
 ## Bloker
 
 - Raz na partię wyklucza wybranego gracza z bieżącej licytacji. Nie można blokować siebie ani gracza, którego zablokował już ktoś inny („Ten gracz jest już zablokowany przez innego gracza”). Zablokowany nie licytuje i nie blokuje.
-- **Licytacja jawna:** blokada odnawia timer do 10 s. Zablokowany nie licytuje już w tej licytacji, ale **jego oferta zostaje w mocy**: jeśli prowadził i nikt go nie przebije, bierze kartę za swoją kwotę. Kolejna oferta musi przebić cenę (decyzja 29.12.2026, `zasady-zmiany.test.js`; zastępuje część `bloker-cena.test.js`). Czas biegnie też wtedy, gdy ktoś wybiera cel Blokera.
+- **Licytacja jawna:** blokada odnawia timer do 10 s. Zablokowany nie licytuje już w tej licytacji, ale **jego oferta zostaje w mocy**: jeśli prowadził i nikt go nie przebije, bierze kartę za swoją kwotę. Kolejna oferta musi przebić cenę (decyzja 29.12.2026, `zasady-zmiany.test.js`; zastępuje część `bloker-cena.test.js`). Czas biegnie też wtedy, gdy ktoś wybiera cel Blokera. Blokada trwa do końca bieżącej licytacji (karty albo pary). W rundzie 2 oferta zablokowanego się nie liczy (jak dotąd). W dogrywce nie ma blokad. Bufor 1 s pilnuje domena, nie tylko ekran (decyzje Wiktora z 30.12.2026, bramka 1).
 - **Runda 2:** blokada tylko w czasie zbierania ofert, bez zmiany timera; oferta zablokowanego nie liczy się i nie jest ujawniana. W dogrywce blokować nie można.
 - Wygrana karta Słowian odnawia użytego Blokera (dwie karty Słowian naraz – jedno odnowienie). Nowa runda Blokera nie odnawia.
 
@@ -97,3 +97,11 @@ Decyzje Wiktora z 18.12.2026. Testy: `test/domain/tryb-testowy.test.js`.
   - Efekty kart, dopłaty, rzut k6, punkt w meczu i ankieta działają normalnie.
   - Losowanie jest powtarzalne dla ziarna.
 - **Ankiety:** odpowiedzi ze stołu testowego mają w bazie `testowy = 1`.
+
+## Przebicia +10 / +20 / +50 zł – zmiana z 19.12.2026
+
+- Zastępuje jeden przycisk „Przebij” (+50 zł) i kwoty co 50 zł. Zmiana tylko w wersji online, wersja pudełkowa zostaje przy 50 zł.
+- Boty zostają przy ofertach 100–300 zł co 50.
+- Starszy ekran wysyłający „przebij” bez kwoty przebicia dostaje +50 zł.
+- Wersja zasad zapisywana w ankiecie: 6.
+- Stół testowy: skróty pomijające licytację nadal przypisują kartę za 50 zł (decyzja Wiktora z 19.12.2026).
