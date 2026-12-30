@@ -132,7 +132,6 @@
     "prowadzi": "prowadzi {imie}",
     "prowadziszInfo": "Prowadzisz – nie przebijasz własnej oferty.",
     "brakGotowkiInfo": "Masz za mało gotówki na to przebicie.",
-    "bufor": "Cena się zmieniła – przyciski wracają za chwilę",
     "sprzedaneKarta": "Sprzedane: {karta}, {cena} zł",
     "nieBierzesz": "Nie bierzesz udziału",
     "dogrywkaKto": "Dogrywka: {imiona}",
@@ -213,7 +212,13 @@
     "start": "Start za {s} s",
     "remis": "Remis najwyższych ofert = dogrywka",
     "czas": "Czas na ofertę: {s} s",
-    "runda2czas": "Runda 2: pary kart, oferty w ciemno, {s} s"
+    "runda2czas": "Runda 2: pary kart, oferty w ciemno, {s} s",
+    "poczatek": "Zaczynamy",
+    "runda1": "Runda 1: 8 kart po kolei, licytacja jawna, 10 s",
+    "runda1Krotko": "Runda 1: 8 kart po kolei, jawnie",
+    "przebicia": "Przebijasz o +10, +20 lub +50 zł",
+    "ostatnia": "Kartę bierze ostatnia oferta",
+    "czasPo": "Czas: 10 s po każdym przebiciu"
   },
   "koniec": {
     "tytul": "Koniec partii · wygrywa {imie}",
@@ -247,7 +252,8 @@
     "potwierdzTytul": "Zacząć następną partię?",
     "potwierdzInfo": "{imiona} wypełniają ankietę.",
     "zacznij": "Zacznij",
-    "wroc": "Wróć"
+    "wroc": "Wróć",
+    "remis": "Remis: {imiona} – punkt meczu dla każdego"
   },
   "ankieta": {
     "pasek": "Ankieta (1 min): Jak oceniasz tę partię?",
@@ -329,7 +335,7 @@
       "tempo": "Tempo licytacji było…",
       "zrozumienie": "Na ile rozumiesz, co dzieje się w grze?",
       "wplyw": "Twój wynik zależał bardziej od…",
-      "doswiadczenie": "Ile razy grasz w Licytatora? (tylko w pierwszej ankiecie)",
+      "doswiadczenie": "Ile partii Licytatora masz za sobą (przed tą)?",
       "niejasne": "Co było niejasne? (można kilka)",
       "najlepsze": "Co było najlepsze?",
       "zmiana": "Co warto zmienić?",

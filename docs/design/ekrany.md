@@ -26,12 +26,12 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Bufor 1 s / Ktoś Cię uprzedził | po każdej zmianie ceny przyciski przygaszone 1 s z nowymi cenami; złoty napis tylko, gdy dotknięcie dotarło mimo to | błąd akcji; **brak**: koniec bufora w widoku (PR #16) |
 | Za mało gotówki | przebicie ponad saldo nieaktywne „brak gotówki” | `gracze[ty].gotowka` vs `cena` |
 | Wybór celu Blokera | cele ze złotą przerywaną obwódką, przebicia wstrzymane, czas biegnie, „Anuluj” | tylko klient + `blokady` (kto już zablokowany) |
-| Blokada prowadzącego | zablokowany szary z kłódką, jego dymek złoty, „{imie}: oferta zostaje w mocy”, timer 10 s | `blokady`, `najwyzsza`; **zasada w PR #16** |
+| Blokada prowadzącego | zablokowany szary ze znakiem ⊘, jego dymek złoty, „{imie}: oferta zostaje w mocy”, timer 10 s | `blokady`, `najwyzsza`; **zasada w PR #16** |
 | Cel już zablokowany | komunikat „Ten gracz jest już zablokowany…”, Bloker niezużyty, wybór trwa | błąd akcji `blokuj` |
 | Blokada na Tobie | Twoja plakietka ze znakiem ⊘, Bloker „Zablokowano”, „Blokada na Tobie: X. Nie licytujesz tej karty.” | `blokady` |
 | Inny gracz offline | szara plakietka, znacznik „offline” | `miejsca[].online` |
 | Brak połączenia (własne) | bez okna: „Brak połączenia · łączę…”, „Twoje miejsce czeka”, przyciski nieaktywne | stan WebSocket |
-| Panele: Wiedza, efekt („i”), karty gracza, Gra i ustawienia | panel z lewej (16:9, poziom) / arkusz od dołu (pion); cena, czas, przebicia i Bloker zostają widoczne | `mojaWiedza`, `gracze[k].kolekcja`, `scenariusz` |
+| Panele: Wiedza, efekt („i”), karty gracza, Gra i ustawienia (na telefonie w poziomie panel zasłania Bartka i Dawida – świadomie; wspólnik jest w nagłówku Wiedzy) | panel z lewej (16:9, poziom) / arkusz od dołu (pion); cena, czas, przebicia i Bloker zostają widoczne | `mojaWiedza`, `gracze[k].kolekcja`, `scenariusz` |
 | Wynik licytacji (3 s) | karta leci do zwycięzcy, panel wyniku, saldo po zapłacie, efekty | `wynik.{karty,zwyciezca,cena,efekty,pozostaloMs}` |
 | Karta bez ofert | „Brak ofert · [karta] wychodzi z gry”, „Dalej za 3 s” | `wynik.zwyciezca = null` |
 | Runda 2 · w ciemno | „W ciemno · max {saldo}”, pole, −50/−10, +50/+20/+10, „Złóż ofertę” | `licytacja.{rodzaj:'ciemno',zlozyli,mojaOferta}` |
@@ -44,15 +44,16 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Dogrywka · losowanie | obwódka krąży i staje, „Losowanie: X” | `wynik.losowanie`, `wynik.remis` |
 | Runda 3 | para, druga karta rewersem | `licytacja.karty[i].zakryta` |
 | Runda 3 · odkrycie (też bez ofert) | obie karty, panel z odkrytą kartą i efektami | `wynik.karty`, `wynik.efekty` |
-| Komunikat przed rundą (6 s) | koniec rundy, dopłata, opis rundy | `przerwa.{runda,poprzednia,doplata,pozostaloMs}` |
+| Komunikat przed rundą 1 (6 s) | „Zaczynamy”, opis rundy 1, bez dopłaty | `przerwa.{runda:1,poprzednia:null,doplata:0}` |
+| Komunikat przed rundą 2 i 3 (6 s) | koniec rundy, dopłata, opis rundy; linia dopłaty tylko, gdy `doplata > 0` | `przerwa.{runda,poprzednia,doplata,pozostaloMs}` |
 | Stół testowy | plakietka „STÓŁ TESTOWY”, „Skróty” (gospodarz) | tryb testowy z lobby |
 
 ## Koniec
 
 | Ekran | Co widać | Dane |
 |---|---|---|
-| Rzut kostką (3 s) | kostka, „jeden rzut dla wszystkich”, Twoje Unikaty | `wynikKoncowy` (kostka) |
-| Koniec partii (gospodarz / gracz) | tabela 4 kolumn, „Szczegóły bonusów”, „Karty i ceny”, „Wartości kart”, „Następna partia” tylko gospodarz, **pasek ankiety pod tabelą** | `wynikKoncowy`, `mecz.wygrane`, `ankieta` |
+| Rzut kostką (3 s) | zawsze (domena rzuca zawsze); linia „Twoje Unikaty” tylko, gdy masz Unikaty | `wynikKoncowy` (kostka) |
+| Koniec partii (gospodarz / gracz; pełny remis: `koniec.remis`, wszyscy remisujący w złotym wierszu) | tabela 4 kolumn, „Szczegóły bonusów”, „Karty i ceny”, „Wartości kart”, „Następna partia” tylko gospodarz, **pasek ankiety pod tabelą** | `wynikKoncowy`, `mecz.wygrane`, `ankieta` |
 | Szczegóły bonusów | na koniec / w grze, per gracz | `wynikKoncowy` (premie); **brak**: efekty z gry we wpisach `historia` |
 | Karty i ceny | zakładka na gracza: runda, karty, zapłacono, wartość, różnica | `historia` + `tabelaWartosci` |
 | Wartości kart | 30 kart, Twoje podświetlone, odłożone nieoznaczone | `tabelaWartosci` |
