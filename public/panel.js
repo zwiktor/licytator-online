@@ -1,5 +1,5 @@
-// Panele ekranu licytacji, wersja przejściowa: tyle, żeby w rundzie 1 dało się używać Wiedzy, Blokera i skrótów
-// testowych. Bloker z wyborem celu na stole zastąpi ją w kroku 4, a pełne panele w kroku 5.
+// Panele ekranu licytacji, wersja przejściowa: tyle, żeby w rundzie 1 dało się używać Wiedzy i skrótów
+// testowych. Pełne panele zastąpią ją w kroku 5.
 
 import { el, ikona, przycisk } from "./elementy.js";
 
@@ -14,7 +14,7 @@ export function utworzPanele(ekran, { t, wyslij, stan }) {
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "false");
 
-  const TYTULY = { wiedza: "wiedza.tytul", bloker: "bloker.wybierz", skroty: "test.tytul" };
+  const TYTULY = { wiedza: "wiedza.tytul", skroty: "test.tytul" };
 
   const RYSUJ = {
     wiedza: ({ partia, miejsca }) => partia.mojaWiedza.flatMap((w) => {
@@ -31,17 +31,6 @@ export function utworzPanele(ekran, { t, wyslij, stan }) {
         }),
       ];
     }),
-    bloker: ({ partia, miejsca, ty }) => miejsca.flatMap((m, i) => {
-      if (i === ty) return [];
-      const zajety = partia.licytacja.blokady.some((b) => b.kogo === i);
-      return [przycisk("bloker", zajety ? `${m.pseudonim}: ${t("bloker.juzTelefon")}` : m.pseudonim, {
-        wylaczony: zajety,
-        klik: () => {
-          wyslij({ typ: "blokuj", cel: i });
-          zamknij();
-        },
-      })];
-    }),
     skroty: ({ partia }) => [
       ["test.dalej", { typ: "test-dalej" }, false],
       ["test.doR2", { typ: "test-runda", runda: 2 }, partia.runda >= 2],
@@ -54,8 +43,6 @@ export function utworzPanele(ekran, { t, wyslij, stan }) {
   function odswiez() {
     if (!otwarty) return;
     const s = stan();
-    const jaZablokowany = s.partia.licytacja?.blokady.some((b) => b.kogo === s.ty);
-    if (otwarty === "bloker" && (!s.partia.licytacja || jaZablokowany || s.partia.gracze[s.ty].bloker !== "gotowy")) return zamknij();
     // Bez zmian treści nie podmieniamy przycisków: stan może przyjść w trakcie dotknięcia.
     const nowa = el("div", null, ...RYSUJ[otwarty](s));
     if (nowa.innerHTML !== tresc.innerHTML) tresc.replaceChildren(...nowa.childNodes);

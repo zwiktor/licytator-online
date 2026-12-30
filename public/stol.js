@@ -1,6 +1,7 @@
-// Ekran licytacji w designie v1 (krok 3: runda 1). Rysuje opis z stol-model.js w układzie z uklad.js.
+// Ekran licytacji w designie v1 (kroki 3–4: runda 1 z wyborem celu Blokera). Rysuje opis z stol-model.js w układzie z uklad.js.
 // Stół rysuje się od nowa przy każdym stanie, a strefa akcji ma stałe przyciski: stan, który przyjdzie
-// w trakcie dotknięcia, nie może podmienić przycisku pod palcem.
+// w trakcie dotknięcia, nie może podmienić przycisku pod palcem. Z tego samego powodu cele Blokera to stałe
+// przyciski leżące na graczach, a nie sami gracze.
 
 import { el, ikona, przycisk } from "./elementy.js";
 import { rysujKarte } from "./karta.js";
@@ -22,6 +23,8 @@ const spokojnie = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   let stan = null;
   let poprzedni = null; // poprzedni stan: salda do odliczania
+  let wybieram = false; // trwa wybór celu Blokera
+  let blokadaWyslana = 0; // do kiedy drugie dotknięcie celu nic nie wysyła; cudzy stan tego nie skraca
   let wcisniety = null; // ostatnio dotknięte przebicie
   let opis = null;
   let okno = null; // { uklad, szer, wys, k }
@@ -45,8 +48,8 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   // ---------- Stałe elementy ----------
   const tytul = el("div", "tytul-rundy");
   const plakietkaTestu = el("div", "plakietka-testu", t("test.plakietka"));
-  const wiedza = przycisk("drugorzedny", t("wiedza.przycisk"), { klik: () => panele.przelacz("wiedza") });
-  const skroty = przycisk("drugorzedny", t("test.skroty"), { klik: () => panele.przelacz("skroty") });
+  const wiedza = przycisk("drugorzedny", t("wiedza.przycisk"), { klik: () => otworzPanel("wiedza") });
+  const skroty = przycisk("drugorzedny", t("test.skroty"), { klik: () => otworzPanel("skroty") });
   strefy.naglowek.append(tytul, plakietkaTestu, el("div", "naglowek-przyciski", wiedza, skroty));
 
   const sekundy = el("div", "czas-sekundy");
@@ -75,9 +78,20 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   }));
 
   const blokerNapis = el("span");
-  const bloker = przycisk("bloker", [ikona("bloker"), blokerNapis], { klik: () => panele.przelacz("bloker") });
+  const bloker = przycisk("bloker", [ikona("bloker"), blokerNapis], { klik: () => (wybieram ? zakonczWybor() : zacznijWybor()) });
   bloker.title = t("klawisze.bloker");
   strefy.bloker.append(bloker);
+
+  const scena = el("div", "scena"); // tu stół rysuje się od nowa
+  const cele = [0, 1, 2].map((n) => {
+    const cel = el("button", "cel", el("span", "cel-pole"), el("span", "cel-pole cel-postac"), el("span", "cel-pole"));
+    cel.type = "button";
+    cel.onclick = () => wskaz(opis.bloker.cele[n]);
+    return cel;
+  });
+  const warstwaCeli = el("div", "scena cele", ...cele);
+  warstwaCeli.hidden = true;
+  strefy.stol.append(scena, warstwaCeli);
 
   const panele = utworzPanele(ekran, { t, wyslij, stan: () => stan });
 
@@ -92,32 +106,75 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
 
   function przebij(o) {
     const l = stan?.partia.licytacja;
-    if (!l || !polaczony || przebicia[o].guzik.disabled || wBuforze() || performance.now() < czekam) return;
+    if (!l || !polaczony || wybieram || przebicia[o].guzik.disabled || wBuforze() || performance.now() < czekam) return;
     wcisniety = przebicia[o].guzik;
     czekam = performance.now() + MS_OCZEKIWANIA;
     wyslij({ typ: "przebij", nad: l.cena, podbicie: o });
   }
 
+  // Wybór celu: dotykasz gracza na stole. Czas biegnie dalej, przebicia czekają, „Anuluj” stoi w miejscu Blokera.
+  function zacznijWybor() {
+    if (!opis?.bloker?.cele?.length || !polaczony) return;
+    panele.zamknij();
+    wybieram = true;
+    koniecKomunikatu();
+    rysujAkcje();
+    cele.find((c) => c.getAttribute("aria-disabled") !== "true")?.focus({ preventScroll: true });
+  }
+
+  function zakonczWybor() {
+    if (!wybieram) return;
+    const mialFokus = warstwaCeli.contains(document.activeElement);
+    wybieram = false;
+    blokadaWyslana = 0;
+    koniecKomunikatu();
+    rysujAkcje();
+    if (mialFokus) (bloker.disabled ? wiedza : bloker).focus({ preventScroll: true });
+  }
+
+  function wskaz(cel) {
+    if (!cel || !wybieram || !polaczony || performance.now() < blokadaWyslana) return;
+    if (cel.zajety) return pokazKomunikat(t("bloker.juzKrotko")); // wybór trwa, Bloker niezużyty
+    blokadaWyslana = performance.now() + MS_OCZEKIWANIA;
+    wyslij({ typ: "blokuj", cel: cel.miejsce }); // wybór zamyka dopiero stan z serwera: ktoś mógł być szybszy
+  }
+
+  function otworzPanel(nazwa) {
+    zakonczWybor();
+    panele.przelacz(nazwa);
+  }
+
   function klawisz(e) {
+    // Przytrzymany Enter na Blokerze nie może od razu zablokować pierwszego gracza.
+    if (e.repeat && e.key === "Enter" && (e.target === bloker || cele.includes(e.target))) e.preventDefault();
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !polaczony) return;
     const o = PRZEBICIA.find((x) => t(`klawisze.plus${x}`) === e.key);
     if (o) przebij(o);
-    else if (e.key === "Escape") panele.zamknij();
-    else if (e.key.toUpperCase() === t("klawisze.wiedza")) panele.przelacz("wiedza");
-    else if (e.key.toUpperCase() === t("klawisze.bloker") && !bloker.disabled && stan?.partia.licytacja) panele.przelacz("bloker");
+    else if (e.key === "Escape") wybieram ? zakonczWybor() : panele.zamknij();
+    else if (wybieram && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+      const teraz = cele.indexOf(document.activeElement);
+      const nastepny = e.key === "ArrowRight" ? teraz + 1 : teraz < 0 ? 2 : teraz + 2;
+      cele[nastepny % 3].focus({ preventScroll: true });
+    }
+    else if (e.key.toUpperCase() === t("klawisze.wiedza")) otworzPanel("wiedza");
+    else if (e.key.toUpperCase() === t("klawisze.bloker")) wybieram ? zakonczWybor() : zacznijWybor();
   }
   document.addEventListener("keydown", klawisz);
 
-  const tekstInfo = () => (opis?.info ? (okno?.uklad === "poziom" ? opis.info.krotko : opis.info.tekst) : "");
+  const tekstInfo = () => (wybieram ? t("bloker.wybierz") : opis?.info ? (okno?.uklad === "poziom" ? opis.info.krotko : opis.info.tekst) : "");
 
   function pokazKomunikat(tekst) {
     komunikat.textContent = tekst;
     komunikat.classList.add("wazny");
     clearTimeout(zegarKomunikatu);
-    zegarKomunikatu = setTimeout(() => {
-      komunikat.classList.remove("wazny");
-      komunikat.textContent = tekstInfo();
-    }, MS_KOMUNIKAT);
+    zegarKomunikatu = setTimeout(koniecKomunikatu, MS_KOMUNIKAT);
+  }
+
+  function koniecKomunikatu() {
+    clearTimeout(zegarKomunikatu);
+    komunikat.classList.remove("wazny");
+    ustawTekst(komunikat, tekstInfo());
   }
 
   // ---------- Rysowanie ----------
@@ -134,6 +191,8 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   }
 
   function rysujAkcje(nowaOferta) {
+    ekran.classList.toggle("wybor-celu", wybieram);
+    warstwaCeli.hidden = !wybieram;
     const graj = !opis.wynik && opis.przebicia;
     strefy.przebicia.classList.toggle("ukryta", !graj);
     strefy.bloker.classList.toggle("ukryta", !graj);
@@ -147,9 +206,15 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       p.krotko.textContent = krotko;
       p.reszta.textContent = reszta;
       p.guzik.classList.toggle("za-malo", zaMalo);
-      p.guzik.disabled = wylaczone;
+      p.guzik.disabled = wylaczone || wybieram;
     }
-    blokerNapis.textContent = opis.bloker.napis;
+    ustawTekst(blokerNapis, wybieram ? t("bloker.anuluj") : opis.bloker.napis);
+    bloker.classList.toggle("przycisk-bloker", !wybieram);
+    bloker.classList.toggle("przycisk-drugorzedny", wybieram);
+    opis.bloker.cele.forEach(({ zajety, etykieta }, n) => {
+      cele[n].setAttribute("aria-label", etykieta);
+      cele[n].setAttribute("aria-disabled", String(zajety));
+    });
     bloker.disabled = opis.bloker.wylaczony;
   }
 
@@ -171,7 +236,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     });
     const elementy = [umiesc(el("div", "obrus"), { left: g.obrus.x - g.obrus.rx, top: g.obrus.y - g.obrus.ry, width: 2 * g.obrus.rx, height: 2 * g.obrus.ry })];
 
-    opis.gracze.forEach((gracz, i) => elementy.push(rysujPostac(gracz, g.gracze[i])));
+    opis.gracze.forEach((gracz, i) => elementy.push(rysujPostac(gracz, g.gracze[i], jest)));
     if (opis.wynik) elementy.push(...rysujWynik(g, jest));
     else {
       const karta = umiesc(el("div", "karta-stolu", rysujKarte(opis.karta, g.karta.skala, t)), { left: g.karta.x, top: g.karta.y });
@@ -179,7 +244,8 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       elementy.push(karta);
     }
     opis.gracze.forEach((gracz, i) => elementy.push(...rysujGracza(gracz, g.gracze[i], i > 0 && !g.kafelkiPrzeciwnikow, jest)));
-    strefy.stol.replaceChildren(...elementy);
+    scena.replaceChildren(...elementy);
+    ustawCele(g);
 
     // Gdy „Ania (ty)” się nie mieści, zostaje „Ty” (komponenty.md, iteracja 8.1).
     for (const imie of strefy.stol.querySelectorAll(".plakietka-imie[data-krotko]")) {
@@ -187,11 +253,35 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     }
   }
 
-  function rysujPostac({ miejsce, szary }, g) {
+  // Cel to trzy pola dotyku jednego przycisku: plakietka (co najmniej 44 px), kafelki dokładnie tam, gdzie są,
+  // i sylwetka postaci. Postacie leżą najniżej, więc przy styku dwóch graczy wygrywa kafelek albo plakietka.
+  function ustawCele(g) {
+    const stol = strefy.stol.getBoundingClientRect();
+    opis.gracze.slice(1).forEach(({ miejsce }, n) => {
+      const { x, stopy, postac, plakietka } = g.gracze[n + 1];
+      const wysPlakietki = (okno.uklad === "pion" ? 48 : 30) * okno.k;
+      const wys = Math.max(wysPlakietki, 44);
+      const szer = plakietka.szer - 3 * okno.k; // w pionie plakietki stoją gęściej niż 8 px
+      const [left, top] = [x - szer / 2, plakietka.y - (wys - wysPlakietki) / 2];
+      const cel = cele[n];
+      cel.dataset.gracz = miejsce;
+      cel.style.setProperty("--ramka", px((wys - wysPlakietki) / 2));
+      umiesc(cel, { left, top, width: szer, height: wys });
+      const [, polePostaci, poleKafelkow] = cel.children;
+      const w = 148 * postac;
+      umiesc(polePostaci, { left: szer / 2 - w / 2, top: stopy - 142 * postac - top, width: w, height: 142 * postac });
+      const pod = scena.querySelector(`.pod-plakietka[data-gracz="${miejsce}"]`)?.getBoundingClientRect();
+      poleKafelkow.hidden = !pod;
+      if (pod) umiesc(poleKafelkow, { left: pod.left - stol.left - left, top: pod.top - stol.top - top, width: pod.width, height: pod.height });
+    });
+  }
+
+  function rysujPostac({ miejsce, szary }, g, jest) {
     const postac = ikona("postac");
-    postac.setAttribute("class", `postac${szary ? " szara" : ""}`);
+    postac.setAttribute("class", `postac${szary ? " szara" : ""}${jest("blokada")?.kogo === miejsce ? " szarzeje" : ""}`);
     for (const co of ["ubranie", "skora", "wlosy"]) postac.style.setProperty(`--${co}`, `var(--postac-${co}-${miejsce})`);
     const w = 148 * g.postac;
+    postac.dataset.gracz = miejsce;
     return umiesc(postac, { left: (g.postacX ?? g.x) - w / 2, top: g.stopy - 142 * g.postac, width: w, height: 144 * g.postac });
   }
 
@@ -200,9 +290,11 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     const imie = el("span", "plakietka-imie", gracz.imie);
     if (gracz.krotko !== gracz.imie) imie.dataset.krotko = gracz.krotko;
     const saldo = el("span", "plakietka-saldo", gracz.saldo);
-    const plakietka = el("div", `plakietka plakietka-${gracz.stan}`, gracz.stan === "zablokowany" ? ikona("blokada") : null, imie, saldo);
+    const wlasnieZablokowany = jest("blokada")?.kogo === gracz.miejsce;
+    const plakietka = el("div", `plakietka plakietka-${gracz.stan}${gracz.miejsce === stan.ty ? "" : " plakietka-cel"}${wlasnieZablokowany ? " drga" : ""}`, gracz.stan === "zablokowany" ? ikona("blokada") : null, imie, saldo);
     plakietka.style.width = `${g.plakietka.szer / okno.k}px`;
     plakietka.title = gracz.imie;
+    plakietka.dataset.gracz = gracz.miejsce;
     const elementy = [naSrodku(plakietka, g.x, g.plakietka.y)];
     const przedtem = poprzedni?.partia.gracze[gracz.miejsce].gotowka;
     if ((jest("wygrana") || jest("wyszla")) && przedtem !== undefined && przedtem !== gracz.gotowka) odliczSaldo(saldo, przedtem, gracz.gotowka);
@@ -213,12 +305,13 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     }
 
     const { znacznik } = gracz;
-    const status = maZnacznik(gracz) && el("div", "status-gracza", tekstZnacznika(znacznik));
+    const status = maZnacznik(gracz) && el("div", `status-gracza${wlasnieZablokowany ? " zjezdza" : ""}`, tekstZnacznika(znacznik));
     const kafelki = el("div", "kafelki", ...gracz.kafelki.map((x) => rysujKafelek(x, Boolean(wygrana))));
     kafelki.style.maxWidth = `${g.kafelki.maks / okno.k}px`;
     const obok = g.kafelki.znacznik === "obok";
     if (obok && status) kafelki.prepend(status);
     const pod = el("div", `pod-plakietka ${obok ? "obok" : ""}`, g.kafelki.znacznik === "pod" ? status || null : null, bezKafelkow ? null : kafelki);
+    pod.dataset.gracz = gracz.miejsce;
     if (pod.childElementCount) {
       const miejsce = naSrodku(pod, g.kafelki.x, g.kafelki.y);
       miejsce.classList.toggle("od-lewej", Boolean(g.kafelki.odLewej));
@@ -376,6 +469,9 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       czekam = 0;
       opis = opiszStol(stan, t);
       if (opis.wynik) panele.zamknij();
+      // Koniec licytacji (także gdy od razu weszła następna karta), blokada na Tobie albo Bloker użyty.
+      const taSamaKarta = poprzedni?.partia.runda === stan.partia.runda && poprzedni?.partia.indeks === stan.partia.indeks;
+      if (!opis.bloker?.cele?.length || !taSamaKarta) zakonczWybor();
       ostatnieZdarzenia = zdarzenia;
       rysuj(zdarzenia);
       panele.odswiez();
@@ -385,6 +481,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     },
     blad(wiadomosc) {
       czekam = 0;
+      blokadaWyslana = 0;
       pokazKomunikat(tekstBledu(wiadomosc, t));
       if (wiadomosc.kod === "uprzedzil" && wcisniety) animuj(wcisniety, "odrzucony");
     },
@@ -403,6 +500,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
         return;
       }
       panele.zamknij();
+      zakonczWybor();
       cancelAnimationFrame(klatka);
       czas.classList.remove("ostatnie");
       czas.classList.add("koniec");
