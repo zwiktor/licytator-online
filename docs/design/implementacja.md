@@ -26,8 +26,10 @@ Uzupełnienie `komponenty.md` i `ekrany.md` o to, czego mockup (sztywne plansze 
 
 ## 2. Rozsadzenie graczy
 
+W kodzie miejsca liczy się od 0 (gospodarz = indeks 0); w tekstach i zasadach od 1 („Miejsce 1 to gospodarz”). To samo miejsce.
+
 - „Ty” zawsze na dole (16:9: x 600; pion: pasek „Ty”; poziom: dolny prawy). Pozostali **w kolejności miejsc zgodnie z ruchem wskazówek zegara** od Ciebie: następne miejsce po lewej, potem góra, potem prawa (16:9: Dawid-pozycja → Bartek-pozycja → Celina-pozycja; pion: kolumny od lewej).
-- Kolor ubrania wg **numeru miejsca** (1–4), nie imienia: `tokeny.json → postac`. Skóra i włosy też wg miejsca (dane w tokenach), bez znaczenia w grze.
+- Kolor ubrania wg **miejsca** (indeks 0–3 → `tokeny.json → postac.ubranie[i]`), nie imienia; w mockupie Ania siedzi na miejscu 1, stąd niebieski u niej. Skóra i włosy też wg miejsca (dane w tokenach), bez znaczenia w grze.
 - Pseudonim do 20 znaków: plakietka nie zmienia czcionki; tekst skracany z „…” do szerokości plakietki, pełne imię w panelu „Karty gracza” i w `aria-label`.
 
 ## 3. Zdarzenia → ruch, dźwięk, komunikat
@@ -44,11 +46,17 @@ Klient reaguje na `zdarzenia[]` z odpowiedzi serwera, **tylko na żywo**. Po pon
 | `dogrywka` | remisujący pulsują | – | – |
 | `losowanie` | obwódka krąży i staje | krok losowania, wygrana | – |
 | `wygrana` | karta leci do zwycięzcy, kafelek wyskakuje, saldo odlicza | wygrana (Twoja) / – | – |
-| `odkryta-zakryta`, `odkryta` | rewers obraca się na awers | – | „Odkryta karta: {karta}” |
+| `odkryta` | nowa karta / para wchodzi z obrotem; w rundzie 3 druga karta jako rewers | – | – |
+| `odkryta-zakryta` | rewers obraca się na awers | – | `wynik.odkryta` |
+| `wyszla` | karta zanika i odjeżdża ze stołu | – | `wynik.nikt` |
+| `remis` (koniec partii) | remisujący wiersze złote | – | `koniec.remis` |
+| `koniec-rundy` | – | – | `komunikat.koniecRundy` (nakładka przed kolejną rundą) |
+| `gotowy` | ✓ przy plakietce w przygotowaniu / lobby | – | – |
+| `punkty-meczu` | punkt meczu wskakuje w wierszu | – | – |
 | `premia-inkow` | „+X zł” unosi się, saldo dolicza | gotówka w górę | – |
 | `strata-orientu` | „−X zł” nad pozostałymi | gotówka w dół | – |
 | `odswiezenie-blokera` | kafelek Blokera złota fala | – | „Słowianie: Bloker znów gotowy” (Twój) |
-| `rozdanie` | nowa karta wchodzi z obrotem | – | – |
+| `rozdanie` (start partii) | bez animacji: rysuje się przygotowanie | – | – |
 | `przerwa`, `doplata` | nakładka komunikatu, „+500 zł” nad plakietkami | gotówka w górę | – |
 | `koniec-partii` | kostka (3 s, licznik lokalny, raz na partię), potem tabela | kostka | – |
 | `koniec-meczu` | wiersze tabeli po kolei | wygrana | – |
@@ -58,7 +66,7 @@ Kostka: serwer nie ma fazy kostki; klient pokazuje ją 3 s przy pierwszym widoku
 
 ## 4. Kontrakt błędów
 
-Serwer odpowiada `{typ:"blad", kod, tekst}`. Klient pokazuje tekst z `teksty.json` po `kod` (mapa poniżej); nieznany kod → `tekst` z serwera. Pole `kod` to brak w serwerze (scenariusze w `test/domain/widok-designu.test.js`).
+Serwer odpowiada `{typ:"blad", kod, komunikat}` (pole `komunikat` już istnieje, `kod` dochodzi). Klient pokazuje tekst z `teksty.json` po `kod` (mapa poniżej); brak lub nieznany kod → `komunikat` z serwera. Pole `kod` to brak w serwerze (scenariusze w `test/domain/widok-designu.test.js`).
 
 | `kod` | Klucz tekstu | Gdzie |
 |---|---|---|
@@ -69,13 +77,13 @@ Serwer odpowiada `{typ:"blad", kod, tekst}`. Klient pokazuje tekst z `teksty.jso
 | `brakGotowki` | `licytacja.brakGotowkiInfo` | komunikat chwilowy |
 | `blokerUzyty`, `dogrywkaBezBlokad` | `bloker.uzyty`, `bloker.dogrywka` | komunikat chwilowy |
 | `brakStolu`, `stolPelny`, `trwaPartia` | `blad.kod`, `blad.stolPelny`, `blad.trwaPartia` | ekran startu |
-| `pseudonimZajety`, `pseudonimPusty` | `blad.pseudonimZajety`, `blad.pseudonimPusty` | pole pseudonimu |
+| `pseudonimZajety`, `pseudonimPusty`, `pseudonimZaDlugi` | `blad.pseudonimZajety`, `blad.pseudonimPusty` (oba ostatnie) | pole pseudonimu |
 | inne | tekst serwera | komunikat chwilowy |
 
 ## 5. Zachowania
 
 **Komunikat chwilowy:** nad linią ceny, 14 px złoto, jeden naraz (nowy zastępuje), widoczny 2,5 s; `role="status"`, `aria-live="polite"`.
-**Bufor 1 s:** pole widoku `licytacja.buforMs` (pozostały czas, nie znacznik). Działa po każdej **cudzej ofercie** (nie po blokadzie, nie przy nowej karcie ani starcie dogrywki). W buforze przyciski przebić i skróty 1/2/5 nic nie wysyłają; Bloker, Wiedza i panele działają.
+**Bufor 1 s:** działa po każdej zmianie ceny, czyli po każdej **cudzej ofercie** (blokada prowadzącego ceny nie zmienia – jego oferta zostaje w mocy; obecne `partia.js`, gdzie cena może wzrosnąć przez blokadę, zmienia się w kroku 0a). Nie startuje przy nowej karcie ani starcie dogrywki. Pole widoku `licytacja.buforMs` = pozostały czas w chwili wysłania widoku; klient odlicza je lokalnie od chwili odebrania. Do czasu dodania pola klient przyjmuje `ruch.msBuforCeny` od zdarzenia `oferta`. Domena i tak odrzuca spóźnione przebicie kodem `uprzedzil`. W buforze przyciski przebić i skróty 1/2/5 nic nie wysyłają; Bloker, Wiedza i panele działają.
 **Wybór celu Blokera:** czas biegnie; gdy licytacja skończy się w trakcie, wybór się zamyka bez blokady. Klawiatura: B otwiera, ←/→ lub Tab przechodzi między celami, Enter blokuje, Esc anuluje.
 **Runda 2 – oferta w ciemno:** pole startuje od 10 zł (pierwsza kwota) albo ostatniej wpisanej w tej parze; pole edytowalne z klawiatury (tylko cyfry, zaokrąglenie w dół do 10). +50/+20/+10 i −50/−10 przycinają do [10, saldo]; przycisk, który nic by nie zmienił, jest nieaktywny. Potwierdzenie „Oferta jest ostateczna” zamyka się bez złożenia, gdy czas minie albo gracz dostanie blokadę (komunikat `bloker.naTobieInfo`).
 **Panele:**

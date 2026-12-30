@@ -2,6 +2,14 @@
 
 Każdy krok = jedna gałąź = jeden PR (zasady z `CLAUDE.md`: scenariusze → bramka 1 → TDD → PR → bramka 2 → partia na telefonach). Kroki domeny przed ekranami, które ich potrzebują.
 
+## Decyzje dla całego planu
+
+- **Klient przebudowywany stopniowo**, ekran po ekranie: nowe moduły w `public/` (`ukladu.js`, `stol.js`, `panele.js`…), stary kod usuwany razem z ekranem, który zastępują. `pokazanaWiedza` znika z klienta w kroku 0a razem z serwerem.
+- **Czcionki:** pakiety `@fontsource/fraunces` i `@fontsource/nunito-sans` (devDependencies); `npm run tokeny` kopiuje potrzebne woff2 (latin, latin-ext, wagi z `tokeny.json`) do `public/fonts`.
+- **Zmienne CSS:** ścieżka w `tokeny.json` złączona myślnikami: `kolor.stol` → `--kolor-stol`, `kategoria.egipt.tlo` → `--kategoria-egipt-tlo`; tablice z indeksem (`--postac-ubranie-0`). Klucze z `$` pomijane.
+- **Podgląd stanów do zrzutów:** `public/podglad.html?widok=<nazwa>` ładuje widok gracza z `test/podglad/<nazwa>.json` (bez sieci, bez serwera) i rysuje go tym samym kodem co gra; zdarzenia z pliku odtwarza na żądanie. Każdy ekran z `ekrany.md` ma swój plik. `npm run zrzuty` (Playwright jako devDependency, poza `npm test`) robi zrzuty wszystkich plików we wszystkich rozmiarach z `implementacja.md` §1.
+- **Kolejność:** kroki 1–2 mogą ruszyć od razu; krok 3 i dalsze wymagają kroków 0a/0b (pola widoku z `widok-designu.test.js`, po bramce 1).
+
 ## 0. Zasady i serwer (bramka 1 zaliczona 30.12.2026 dla #14–#16; `widok-designu.test.js` czeka na bramkę 1)
 
 | PR | Co | Warunek |

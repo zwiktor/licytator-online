@@ -23,7 +23,7 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 |---|---|---|
 | Runda 1 · pierwsza oferta | „Brak ofert · zacznij”, przyciski z pierwszą kwotą | `licytacja.cena = null`, `najwyzsza = null` (pierwsza kwota = +10/+20/+50 od 0) |
 | Runda 1 | linia ceny, dymki, przebicia z ceną po przebiciu, timer, kafelki z Blokerem i wspólnikiem | `licytacja.{cena,najwyzsza,pozostaloMs,blokady}`, `gracze[].{gotowka,bloker,kolekcja}`; **brak**: `czasMs`, `buforMs` |
-| Bufor 1 s / Ktoś Cię uprzedził | po każdej zmianie ceny przyciski przygaszone 1 s z nowymi cenami; złoty napis tylko, gdy dotknięcie dotarło mimo to | błąd akcji; **brak**: koniec bufora w widoku |
+| Bufor 1 s / Ktoś Cię uprzedził | po każdej zmianie ceny przyciski przygaszone 1 s z nowymi cenami; złoty napis tylko, gdy dotknięcie dotarło mimo to | błąd akcji z `kod: uprzedzil`; **brak**: `licytacja.buforMs`, `kod` (do czasu: `ruch.msBuforCeny` od zdarzenia `oferta`) |
 | Za mało gotówki | przebicie ponad saldo nieaktywne „brak gotówki” | `gracze[ty].gotowka` vs `cena` |
 | Wybór celu Blokera | cele ze złotą przerywaną obwódką, przebicia wstrzymane, czas biegnie, „Anuluj” | tylko klient + `blokady` (kto już zablokowany) |
 | Blokada prowadzącego | zablokowany szary ze znakiem ⊘, jego dymek złoty, „{imie}: oferta zostaje w mocy”, timer 10 s | `blokady`, `najwyzsza` |

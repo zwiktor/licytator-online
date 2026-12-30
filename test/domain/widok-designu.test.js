@@ -18,7 +18,7 @@ cecha("Widok: dane do paneli efektów i timera", () => {
 });
 
 cecha("Odpowiedź błędu z kodem", () => {
-  doZrobienia("Zakładając dowolny błąd akcji, wtedy odpowiedź ma kod (np. uprzedzil, juzZablokowany, zablokowany, prowadzisz, brakGotowki, blokerUzyty, dogrywkaBezBlokad, brakStolu, stolPelny, trwaPartia, pseudonimZajety, pseudonimPusty) i dotychczasowy tekst");
+  doZrobienia("Zakładając dowolny błąd akcji, wtedy odpowiedź ma kod i dotychczasowe pole komunikat (np. uprzedzil, juzZablokowany, zablokowany, prowadzisz, brakGotowki, blokerUzyty, dogrywkaBezBlokad, brakStolu, stolPelny, trwaPartia, pseudonimZajety, pseudonimPusty, pseudonimZaDlugi)");
   doZrobienia("Zakładając pseudonim pusty albo dłuższy niż 20 znaków, wtedy kod pseudonimPusty / pseudonimZaDlugi i tekst „Wpisz pseudonim (1–20 znaków).”");
 });
 

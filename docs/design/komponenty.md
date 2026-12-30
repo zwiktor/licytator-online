@@ -19,7 +19,7 @@ Skróty (komputer): 1 = +10, 2 = +20, 5 = +50, B = Bloker (wybór celu), W = Wie
 
 ## Gracz
 
-- **Postać:** stały kolor ubrania (Bartek niebieski, Celina czerwony, Dawid zielony, Ania fioletowy); szara przy blokadzie, offline, poza dogrywką, czekaniu w lobby.
+- **Postać:** stały kolor ubrania wg miejsca (`tokeny.json → postac`, `implementacja.md` §2); szara przy blokadzie, offline, poza dogrywką, czekaniu w lobby.
 - **Plakietka:** imię · saldo; warianty: zwykła, zablokowana (`stan.blokada` 3 px + znak ⊘ – kłódka oznacza wyłącznie Blokera), cel Blokera (złota przerywana), wygrana (złota), offline (`wyszarzone`).
 - **Znacznik** pod plakietką (ciemna kapsuła 22 px): „blokada: [imię]”, „poza dogrywką”, „offline”.
 - **Kafelki** (26 px): najpierw **kafelek Blokera** (pełna czerwień z białą kłódką = gotowy; przygaszony do 45% = gotowy, ale gracz jest w tej licytacji zablokowany; szary z przekreśloną kłódką = użyty; złota obwódka = właśnie odnowiony). Kafelek „W” stoi zaraz po kafelku Blokera. Zablokowany gracz nigdy nie ma pełnej czerwieni: tylko obwódka plakietki, szara postać i znacznik, potem **„W”** przy wspólniku (przerywana obwódka), potem karty (symbol kategorii, liczba od 2). Zawijanie do 2 rzędów.
@@ -27,7 +27,7 @@ Skróty (komputer): 1 = +10, 2 = +20, 5 = +50, B = Bloker (wybór celu), W = Wie
 
 ## Strefa akcji
 
-**Bufor 1 s:** po każdej zmianie ceny (cudze przebicie) przebicia są przygaszone przez `ruch.msBuforCeny` i już pokazują nowe ceny; koniec bufora podaje widok serwera. Przygaszone są tylko przebicia – Bloker, Wiedza i panele działają. Dotknięcie przygaszonego przycisku nic nie wysyła. „Ktoś Cię uprzedził” pojawia się tylko, gdy dotknięcie i tak dotarło (wyścig z opóźnieniem sieci).
+**Bufor 1 s:** po każdej zmianie ceny (cudze przebicie) przebicia są przygaszone przez `ruch.msBuforCeny` i już pokazują nowe ceny; pozostały czas podaje widok (`licytacja.buforMs`, `implementacja.md` §5). Przygaszone są tylko przebicia – Bloker, Wiedza i panele działają. Dotknięcie przygaszonego przycisku nic nie wysyła. „Ktoś Cię uprzedził” pojawia się tylko, gdy dotknięcie i tak dotarło (wyścig z opóźnieniem sieci).
 
 Linia ceny 16 px nad przyciskami: „450 zł · prowadzi Bartek”, „… · prowadzisz”, „Brak ofert · zacznij”, „Remis 450 zł · dogrywka”, „Brak połączenia · łączę…”. Nad nią (14 px, złoty) komunikat chwilowy: „Ktoś Cię uprzedził”, „Bartek: oferta zostaje w mocy”, „Słowianie: Bloker znów gotowy”, „Ten gracz jest już zablokowany.”. Jeden naraz – nowy zastępuje poprzedni; nigdy nie zasłania plakietek.
 
