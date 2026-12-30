@@ -4,10 +4,11 @@
 // 3. Gracz widzi, z kim dzieli wspólną kartę wiedzy.
 // 4. Bufor 1 s: przebicie w ciągu 1 s od zmiany ceny jest odrzucane komunikatem „Ktoś Cię uprzedził”
 //    (gracz nie zapłaci więcej, niż widział na przycisku).
-// Wszystko jako doZrobienia: czeka na bramkę 1. Przy wdrożeniu trzeba zmienić scenariusze,
-// które opisują starą zasadę (lista w opisie PR).
+// Bramka 1 zaliczona 30.12.2026. Punkt 4 jest wdrożony, punkty 1–3 czekają jako doZrobienia.
+// Przy wdrożeniu trzeba zmienić scenariusze, które opisują starą zasadę (lista w opisie PR).
 
-import { cecha, doZrobienia } from "../support/scenariusz.js";
+import { cecha, scenariusz, doZrobienia, oczekuj } from "../support/scenariusz.js";
+import { zakladajac, G } from "../support/partia.js";
 
 cecha("Bloker: oferta zablokowanego prowadzącego zostaje w mocy", () => {
   doZrobienia(
@@ -49,16 +50,59 @@ cecha("Wiedza: wspólnik wspólnej karty", () => {
 });
 
 cecha("Licytacja: bufor 1 s po zmianie ceny", () => {
-  doZrobienia(
-    "Zakładając, że B przebił 0,6 s temu, gdy A przebija, wtedy A dostaje „Ktoś Cię uprzedził”, a cena się nie zmienia"
-  );
-  doZrobienia(
-    "Zakładając, że B przebił 1,2 s temu, gdy A przebija nad aktualną ceną, wtedy oferta A jest przyjęta"
-  );
-  doZrobienia(
-    "Zakładając bufor po przebiciu, wtedy widok podaje, do kiedy trwa bufor, żeby ekran mógł przygasić przyciski na 1 s"
-  );
-  doZrobienia(
-    "Zakładając blokadę prowadzącego (cena się nie zmienia), wtedy bufor nie startuje; nie startuje też przy nowej karcie ani starcie dogrywki"
-  );
+  const przebija = (nad) => ({ typ: "przebij", nad, podbicie: 50 });
+
+  scenariusz("Zakładając, że B przebił 0,6 s temu, gdy A przebija, wtedy A dostaje „Ktoś Cię uprzedził”, a cena się nie zmienia", () => {
+    const s = zakladajac().oferta("B", 200).mija(600).gdy("A", przebija(200));
+    oczekuj.equal(s.blad, "Ktoś Cię uprzedził");
+    oczekuj.equal(s.kod, "uprzedzil");
+    const l = s.widok("C").licytacja;
+    oczekuj.equal(l.cena, 200);
+    oczekuj.deepEqual(l.najwyzsza, { gracz: G.B, kwota: 200 });
+    oczekuj.equal(l.pozostaloMs, 9_400, "odrzucone przebicie nie odnawia timera");
+    oczekuj.equal(l.buforMs, 400, "ani bufora");
+  });
+
+  scenariusz("Zakładając, że B przebił 1,2 s temu, gdy A przebija nad aktualną ceną, wtedy oferta A jest przyjęta", () => {
+    const s = zakladajac().oferta("B", 200).mija(1_200).gdy("A", przebija(200));
+    oczekuj.equal(s.blad, null);
+    oczekuj.deepEqual(s.widok("C").licytacja.najwyzsza, { gracz: G.A, kwota: 250 });
+  });
+
+  scenariusz("Bufor trwa równo 1 s: po 999 ms przebicie odpada, po 1000 ms przechodzi", () => {
+    const s = zakladajac().oferta("B", 200).mija(999).gdy("A", przebija(200));
+    oczekuj.equal(s.kod, "uprzedzil");
+    oczekuj.equal(s.mija(1).gdy("A", przebija(200)).blad, null);
+  });
+
+  scenariusz("Bufor działa też w dogrywce po przebiciu i w rundzie 3", () => {
+    const d = zakladajac().doRundy2().oferta("A", 300).oferta("B", 300).ujawnij().mija(3_000);
+    oczekuj.equal(d.gdy("A", przebija(null)).blad, null);
+    oczekuj.equal(d.gdy("B", przebija(350)).kod, "uprzedzil");
+    oczekuj.equal(d.mija(1_000).gdy("B", przebija(350)).blad, null);
+    const r3 = zakladajac().doRundy3().gdy("A", przebija(null)).gdy("B", przebija(50));
+    oczekuj.equal(r3.kod, "uprzedzil");
+  });
+
+  scenariusz("Zakładając bufor po przebiciu, wtedy widok podaje, do kiedy trwa bufor, żeby ekran mógł przygasić przyciski na 1 s", () => {
+    const s = zakladajac().oferta("B", 200).mija(300);
+    oczekuj.equal(s.widok("A").licytacja.buforMs, 700);
+    oczekuj.equal(s.mija(700).widok("A").licytacja.buforMs, 0);
+  });
+
+  scenariusz("Zakładając blokadę prowadzącego (cena się nie zmienia), wtedy bufor nie startuje; nie startuje też przy nowej karcie ani starcie dogrywki", () => {
+    const s = zakladajac().oferta("B", 200).mija(2_000).blokuje("A", "B");
+    oczekuj.equal(s.widok("C").licytacja.buforMs, 0);
+    oczekuj.equal(s.gdy("C", przebija(200)).blad, null, "po blokadzie można przebić od razu");
+
+    s.mija(10_000 + 3_000);
+    oczekuj.equal(s.stan.indeks, 1, "nowa karta");
+    oczekuj.equal(s.widok("A").licytacja.buforMs, 0);
+    oczekuj.equal(s.gdy("A", przebija(null)).blad, null);
+
+    s.doRundy2().oferta("A", 300).oferta("D", 300).ujawnij().mija(3_000);
+    oczekuj.equal(s.stan.licytacja.rodzaj, "dogrywka");
+    oczekuj.equal(s.widok("A").licytacja.buforMs, 0);
+    oczekuj.equal(s.gdy("A", przebija(null)).blad, null);
+  });
 });

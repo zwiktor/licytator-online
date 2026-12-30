@@ -2,7 +2,7 @@
 // Czas (teraz, ms) i ziarno losowości przychodzą z zewnątrz.
 //
 //   rozdaj({ scenariusz, ziarno, teraz })        → stan
-//   akcjaPartii(stan, gracz, akcja, teraz)       → { stan, blad, zdarzenia }
+//   akcjaPartii(stan, gracz, akcja, teraz)       → { stan, blad, kod (przy błędzie), zdarzenia }
 //   uplyw(stan, teraz)                           → { stan, zdarzenia }   (timery)
 //   nastepnyTermin(stan)                         → ms | null             (kiedy wołać uplyw)
 //   widokPartii(stan, gracz, teraz)              → co widzi gracz
@@ -15,12 +15,12 @@
 
 import { generator, potasuj, rzutK6 } from "./losowosc.js";
 import { wynikPartii } from "./punktacja.js";
-import { KARTY, karta } from "./dane/karty.js";
+import { KARTY, karta, lotKarty } from "./dane/karty.js";
 import { SCENARIUSZE } from "./dane/scenariusze.js";
 import {
   GOTOWKA_STARTOWA, DOPLATA, MIN_OFERTA, MIN_PODBICIE, KROK_KWOTY, PRZEBICIA, DOMYSLNE_PRZEBICIE,
-  CZAS_PRZYGOTOWANIA_MS, CZAS_PRZERWY_MS, CZAS_LICYTACJI_MS, CZAS_OFERT_W_CIEMNO_MS, CZAS_WYNIKU_MS,
-  LICZBA_ODLOZONYCH, KART_W_RUNDZIE, PREMIA_INKOW, STRATA_ORIENTU,
+  CZAS_PRZYGOTOWANIA_MS, CZAS_PRZERWY_MS, CZAS_LICYTACJI_MS, CZAS_BUFORA_MS, CZAS_OFERT_W_CIEMNO_MS, CZAS_WYNIKU_MS,
+  LICZBA_ODLOZONYCH, KART_W_RUNDZIE, PREMIA_INKOW, STRATA_ORIENTU, EFEKTY_KATEGORII,
 } from "./dane/zasady.js";
 
 const LICZBA_GRACZY = 4;
@@ -69,7 +69,7 @@ export function rozdaj({ scenariusz, ziarno, teraz }) {
     licytacja: null,
     wynik: null, // ekran wyniku po licytacji
     wyszly: [],
-    historia: [], // rozliczone licytacje: { runda, indeks, karty, zwyciezca, cena }
+    historia: [], // rozliczone licytacje: { runda, indeks, karty, zwyciezca, cena, efekty }
     // Losowania w trakcie partii (dogrywka bez podbicia) – z ziarna, nigdy w widoku.
     ziarnoLosowan: [0, 1, 2, 3].map(() => Math.floor(losuj() * 4294967296) >>> 0),
   };
@@ -114,14 +114,21 @@ function cena(licytacja) {
   return licytacja.oferty.length ? licytacja.oferty[licytacja.oferty.length - 1].kwota : null;
 }
 
+// Ile zostało bufora po ostatniej zmianie ceny. Startuje tylko z ofertą: nie z blokadą,
+// nową kartą ani początkiem dogrywki.
+function buforMs(licytacja, teraz) {
+  return Math.max(0, (licytacja.koniecBufora ?? teraz) - teraz);
+}
+
 // Oferty w ciemno, które się liczą (bez zablokowanych).
 function wazneOfertyWCiemno(licytacja) {
   const wykluczeni = zablokowani(licytacja);
   return licytacja.oferty.filter((o) => !wykluczeni.has(o.gracz));
 }
 
-function blad(stan, komunikat) {
-  return { stan, blad: komunikat, zdarzenia: [] };
+// kod: dla ekranu (docs/design/implementacja.md §4), blad: komunikat po polsku.
+function blad(stan, kod, komunikat) {
+  return { stan, blad: komunikat, kod, zdarzenia: [] };
 }
 
 function trwa(stan, teraz) {
@@ -131,34 +138,35 @@ function trwa(stan, teraz) {
 // ---------- Akcje graczy ----------
 
 export function akcjaPartii(stan, gracz, akcja, teraz) {
-  if (!Number.isInteger(gracz) || gracz < 0 || gracz >= LICZBA_GRACZY) return blad(stan, "Nie siedzisz przy stole");
-  if (stan.koniecPartii) return blad(stan, "Partia się skończyła");
+  if (!Number.isInteger(gracz) || gracz < 0 || gracz >= LICZBA_GRACZY) return blad(stan, "nieSiedzisz", "Nie siedzisz przy stole");
+  if (stan.koniecPartii) return blad(stan, "poPartii", "Partia się skończyła");
   switch (akcja?.typ) {
     case "oferta": return oferta(stan, gracz, akcja.kwota, teraz);
     case "przebij": return przebij(stan, gracz, akcja.nad ?? null, akcja.podbicie ?? DOMYSLNE_PRZEBICIE, teraz);
     case "gotowy": return gotowy(stan, gracz, teraz);
     case "blokuj": return blokuj(stan, gracz, akcja.cel, teraz);
     case "pokaz-wiedze": return pokazWiedze(stan, gracz, akcja.karta, akcja.komu);
-    default: return blad(stan, "Nieznana akcja");
+    default: return blad(stan, "nieznanaAkcja", "Nieznana akcja");
   }
 }
 
+// → null albo [kod, komunikat]
 function sprawdzKwote(stan, gracz, kwota) {
-  if (!Number.isInteger(kwota) || kwota % KROK_KWOTY !== 0) return `Kwota musi być wielokrotnością ${KROK_KWOTY}`;
-  if (kwota < MIN_OFERTA) return `Najniższa oferta to ${MIN_OFERTA}`;
-  if (kwota > stan.gracze[gracz].gotowka) return "Nie masz tyle gotówki";
+  if (!Number.isInteger(kwota) || kwota % KROK_KWOTY !== 0) return ["zlaKwota", `Kwota musi być wielokrotnością ${KROK_KWOTY}`];
+  if (kwota < MIN_OFERTA) return ["zaMalaKwota", `Najniższa oferta to ${MIN_OFERTA}`];
+  if (kwota > stan.gracze[gracz].gotowka) return ["brakGotowki", "Nie masz tyle gotówki"];
   return null;
 }
 
 function oferta(stan, gracz, kwota, teraz) {
   const l = stan.licytacja;
-  if (!trwa(stan, teraz)) return blad(stan, "Teraz nie trwa licytacja");
-  if (zablokowani(l).has(gracz)) return blad(stan, "Jesteś zablokowany w tej licytacji");
+  if (!trwa(stan, teraz)) return blad(stan, "brakLicytacji", "Teraz nie trwa licytacja");
+  if (zablokowani(l).has(gracz)) return blad(stan, "zablokowany", "Jesteś zablokowany w tej licytacji");
   const zlaKwota = sprawdzKwote(stan, gracz, kwota);
-  if (zlaKwota) return blad(stan, zlaKwota);
+  if (zlaKwota) return blad(stan, ...zlaKwota);
 
   if (l.rodzaj === "ciemno") {
-    if (l.oferty.some((o) => o.gracz === gracz)) return blad(stan, "Oferta w ciemno jest już złożona");
+    if (l.oferty.some((o) => o.gracz === gracz)) return blad(stan, "ofertaZlozona", "Oferta w ciemno jest już złożona");
     const nowy = structuredClone(stan);
     nowy.licytacja.oferty.push({ gracz, kwota });
     kompletOfert(nowy, teraz);
@@ -166,63 +174,72 @@ function oferta(stan, gracz, kwota, teraz) {
     return { stan: nowy, blad: null, zdarzenia: [{ typ: "oferta-w-ciemno", gracz }] };
   }
 
-  if (l.rodzaj === "dogrywka" && !l.uczestnicy.includes(gracz)) return blad(stan, "W dogrywce licytują tylko remisujący");
+  if (l.rodzaj === "dogrywka" && !l.uczestnicy.includes(gracz)) return blad(stan, "pozaDogrywka", "W dogrywce licytują tylko remisujący");
   const ostatnia = l.oferty[l.oferty.length - 1];
-  if (ostatnia && ostatnia.gracz === gracz) return blad(stan, "Twoja oferta już prowadzi");
+  if (ostatnia && ostatnia.gracz === gracz) return blad(stan, "prowadzisz", "Twoja oferta już prowadzi");
   const pulap = cena(l) ?? (l.rodzaj === "dogrywka" ? l.prog : null);
-  if (pulap !== null && kwota < pulap + MIN_PODBICIE) return blad(stan, `Podbij co najmniej do ${pulap + MIN_PODBICIE}`);
+  if (pulap !== null && kwota < pulap + MIN_PODBICIE) return blad(stan, "zaMalaKwota", `Podbij co najmniej do ${pulap + MIN_PODBICIE}`);
 
   const nowy = structuredClone(stan);
   nowy.licytacja.oferty.push({ gracz, kwota });
   nowy.licytacja.koniec = teraz + CZAS_LICYTACJI_MS;
+  nowy.licytacja.koniecBufora = teraz + CZAS_BUFORA_MS;
   return { stan: nowy, blad: null, zdarzenia: [{ typ: "oferta", gracz, kwota }] };
 }
 
 // Przyciski przebicia +10 / +20 / +50: kwota = najwyższa oferta + przebicie (pierwsza oferta
 // to samo przebicie, w dogrywce kwota remisowa + przebicie). „nad” to najwyższa oferta, którą
 // widział gracz: gdy ktoś był szybszy, oferta jest odrzucana, żeby nikt nie przebił niechcący.
+// Z tego samego powodu przebicie odpada przez 1 s po każdej zmianie ceny (bufor, decyzja 30.12.2026).
 function przebij(stan, gracz, nad, podbicie, teraz) {
   const l = stan.licytacja;
-  if (!trwa(stan, teraz)) return blad(stan, "Teraz nie trwa licytacja");
-  if (l.rodzaj === "ciemno") return blad(stan, "W ofertach w ciemno wpisz kwotę");
-  if (!PRZEBICIA.includes(podbicie)) return blad(stan, `Przebicie może wynosić ${PRZEBICIA.join(", ")} zł`);
+  if (!trwa(stan, teraz)) return blad(stan, "brakLicytacji", "Teraz nie trwa licytacja");
+  if (l.rodzaj === "ciemno") return blad(stan, "ofertaWCiemno", "W ofertach w ciemno wpisz kwotę");
+  if (!PRZEBICIA.includes(podbicie)) return blad(stan, "zlePrzebicie", `Przebicie może wynosić ${PRZEBICIA.join(", ")} zł`);
   const aktualna = cena(l);
-  if (nad !== aktualna) return blad(stan, "Ktoś Cię uprzedził");
+  if (nad !== aktualna) return blad(stan, "uprzedzil", "Ktoś Cię uprzedził");
   const podstawa = aktualna !== null ? aktualna : l.rodzaj === "dogrywka" ? l.prog : 0;
-  return oferta(stan, gracz, podstawa + podbicie, teraz);
+  const wynik = oferta(stan, gracz, podstawa + podbicie, teraz);
+  // Bufor na końcu: zablokowany, prowadzący albo gracz bez gotówki dostaje swój właściwy powód.
+  if (!wynik.blad && buforMs(l, teraz) > 0) return blad(stan, "uprzedzil", "Ktoś Cię uprzedził");
+  return wynik;
 }
 
 // Przygotowanie: gracz zgłasza gotowość; gdy gotowi są wszyscy, gra rusza od razu.
 function gotowy(stan, gracz, teraz) {
-  if (!stan.przygotowanie) return blad(stan, "Przygotowanie już się skończyło");
-  if (stan.przygotowanie.gotowi.includes(gracz)) return blad(stan, "Już jesteś gotowy");
+  if (!stan.przygotowanie) return blad(stan, "poPrzygotowaniu", "Przygotowanie już się skończyło");
+  if (stan.przygotowanie.gotowi.includes(gracz)) return blad(stan, "juzGotowy", "Już jesteś gotowy");
   const nowy = structuredClone(stan);
   nowy.przygotowanie.gotowi = [...nowy.przygotowanie.gotowi, gracz].sort((a, b) => a - b);
   if (nowy.przygotowanie.gotowi.length === LICZBA_GRACZY) nowy.przygotowanie.koniec = teraz;
   return { stan: nowy, blad: null, zdarzenia: [{ typ: "gotowy", gracz }] };
 }
 
-// Runda 2: gdy ofertę złożyli wszyscy, którzy mogą (niezablokowani, z co najmniej MIN_OFERTA),
-// zbieranie kończy się od razu.
+// Runda 2: miejsca graczy, którzy mogą jeszcze złożyć ofertę
+// (niezablokowani, z co najmniej MIN_OFERTA, bez złożonej oferty).
+function czekamyNa(gracze, licytacja) {
+  const wykluczeni = zablokowani(licytacja);
+  const zlozyli = new Set(licytacja.oferty.map((o) => o.gracz));
+  return gracze.flatMap((g, i) => (!wykluczeni.has(i) && g.gotowka >= MIN_OFERTA && !zlozyli.has(i) ? [i] : []));
+}
+
+// Runda 2: gdy nie ma już na kogo czekać, zbieranie kończy się od razu.
 function kompletOfert(s, teraz) {
   const l = s.licytacja;
   if (l?.rodzaj !== "ciemno") return;
-  const wykluczeni = zablokowani(l);
-  const zlozyli = new Set(l.oferty.map((o) => o.gracz));
-  const czekamy = s.gracze.some((g, i) => !wykluczeni.has(i) && g.gotowka >= MIN_OFERTA && !zlozyli.has(i));
-  if (!czekamy) l.koniec = Math.min(l.koniec, teraz);
+  if (czekamyNa(s.gracze, l).length === 0) l.koniec = Math.min(l.koniec, teraz);
 }
 
 function blokuj(stan, gracz, cel, teraz) {
   const l = stan.licytacja;
-  if (!trwa(stan, teraz)) return blad(stan, "Blokować można tylko w trakcie licytacji");
-  if (l.rodzaj === "dogrywka") return blad(stan, "Po ogłoszeniu ofert nie można blokować");
-  if (stan.gracze[gracz].bloker !== "gotowy") return blad(stan, "Twój Bloker jest już użyty");
-  if (!Number.isInteger(cel) || cel < 0 || cel >= LICZBA_GRACZY) return blad(stan, "Nieznany gracz");
-  if (cel === gracz) return blad(stan, "Nie możesz zablokować siebie");
+  if (!trwa(stan, teraz)) return blad(stan, "brakLicytacji", "Blokować można tylko w trakcie licytacji");
+  if (l.rodzaj === "dogrywka") return blad(stan, "dogrywkaBezBlokad", "Po ogłoszeniu ofert nie można blokować");
+  if (stan.gracze[gracz].bloker !== "gotowy") return blad(stan, "blokerUzyty", "Twój Bloker jest już użyty");
+  if (!Number.isInteger(cel) || cel < 0 || cel >= LICZBA_GRACZY) return blad(stan, "nieznanyGracz", "Nieznany gracz");
+  if (cel === gracz) return blad(stan, "blokadaSiebie", "Nie możesz zablokować siebie");
   const wykluczeni = zablokowani(l);
-  if (wykluczeni.has(gracz)) return blad(stan, "Jesteś zablokowany w tej licytacji");
-  if (wykluczeni.has(cel)) return blad(stan, "Ten gracz jest już zablokowany przez innego gracza");
+  if (wykluczeni.has(gracz)) return blad(stan, "zablokowany", "Jesteś zablokowany w tej licytacji");
+  if (wykluczeni.has(cel)) return blad(stan, "juzZablokowany", "Ten gracz jest już zablokowany przez innego gracza");
 
   const nowy = structuredClone(stan);
   nowy.gracze[gracz].bloker = "uzyty";
@@ -234,10 +251,10 @@ function blokuj(stan, gracz, cel, teraz) {
 }
 
 function pokazWiedze(stan, gracz, nrKarty, komu) {
-  if (nrKarty !== 0 && nrKarty !== 1) return blad(stan, "Nieznana karta wiedzy");
-  if (!Array.isArray(komu)) return blad(stan, "Wybierz graczy");
+  if (nrKarty !== 0 && nrKarty !== 1) return blad(stan, "nieznanaKarta", "Nieznana karta wiedzy");
+  if (!Array.isArray(komu)) return blad(stan, "brakGraczy", "Wybierz graczy");
   const odbiorcy = [...new Set(komu)].filter((g) => Number.isInteger(g) && g >= 0 && g < LICZBA_GRACZY && g !== gracz);
-  if (odbiorcy.length === 0) return blad(stan, "Wybierz graczy");
+  if (odbiorcy.length === 0) return blad(stan, "brakGraczy", "Wybierz graczy");
 
   const nowy = structuredClone(stan);
   const w = nowy.gracze[gracz].wiedza[nrKarty];
@@ -359,7 +376,7 @@ function rozlicz(s, karty, wygrana, chwila, zdarzenia, dodatki) {
     }
     zdarzenia.push(...efekty);
   }
-  s.historia.push({ runda: s.runda, indeks: s.indeks, karty, zwyciezca: wygrana?.gracz ?? null, cena: wygrana?.kwota ?? null });
+  s.historia.push({ runda: s.runda, indeks: s.indeks, karty, zwyciezca: wygrana?.gracz ?? null, cena: wygrana?.kwota ?? null, efekty });
   s.wynik = {
     karty,
     zwyciezca: wygrana?.gracz ?? null,
@@ -453,28 +470,40 @@ function kartaWiedzy(stan, w) {
   return {
     rodzaj: w.rodzaj,
     kategoria: w.kategoria,
-    pozycje: wartosci.map((wartosc, i) => ({ nr: i + 1, wartosc })),
+    pozycje: wartosci.map((wartosc, i) => {
+      const { lot, nr, nazwa } = karta(lotKarty(w.kategoria, i + 1));
+      return { nr, lot, nazwa, wartosc };
+    }),
   };
 }
 
-function widokLicytacji(l, gracz, teraz) {
+function widokLicytacji(l, gracze, gracz, teraz) {
   const wspolne = {
     rodzaj: l.rodzaj,
     // Zakryta karta rundy 3: tylko znacznik, bez LOT, nazwy i kategorii.
     karty: l.karty.map((lot, i) => (i === l.zakryta ? { zakryta: true } : publicznaKarta(lot))),
     blokady: l.blokady.map((b) => ({ kto: b.kto, kogo: b.kogo })),
+    czasMs: l.rodzaj === "ciemno" ? CZAS_OFERT_W_CIEMNO_MS : CZAS_LICYTACJI_MS, // pełne odliczanie
     pozostaloMs: Math.max(0, l.koniec - teraz),
   };
   if (l.rodzaj === "ciemno") {
     // Przed ujawnieniem: kto złożył, bez kwot; własna kwota tylko dla siebie.
     const moja = l.oferty.find((o) => o.gracz === gracz);
-    return { ...wspolne, najwyzsza: null, zlozyli: l.oferty.map((o) => o.gracz), mojaOferta: moja ? moja.kwota : null };
+    return {
+      ...wspolne,
+      najwyzsza: null,
+      zlozyli: l.oferty.map((o) => o.gracz),
+      czekamyNa: czekamyNa(gracze, l),
+      mojaOferta: moja ? moja.kwota : null,
+    };
   }
   const n = najwyzsza(l);
+  const autorCeny = l.oferty[l.oferty.length - 1]?.gracz;
   return {
     ...wspolne,
     najwyzsza: n && { gracz: n.gracz, kwota: n.kwota },
     cena: cena(l), // może być wyższa niż najwyzsza, gdy prowadzący został zablokowany
+    buforMs: autorCeny === gracz ? 0 : buforMs(l, teraz), // tylko po cudzej ofercie
     ...(l.rodzaj === "dogrywka" ? { uczestnicy: l.uczestnicy, prog: l.prog } : {}),
   };
 }
@@ -493,7 +522,7 @@ export function widokPartii(stan, gracz, teraz) {
 
   const w = stan.wynik;
   return {
-    scenariusz: { nr: stan.scenariusz, nazwa: dane.nazwa, opis: dane.opis },
+    scenariusz: { nr: stan.scenariusz, nazwa: dane.nazwa, opis: dane.opis, efekty: EFEKTY_KATEGORII },
     runda: stan.runda,
     indeks: stan.indeks,
     ty: gracz,
@@ -521,7 +550,7 @@ export function widokPartii(stan, gracz, teraz) {
     })),
     mojaWiedza: ja ? ja.wiedza.map((x, nr) => ({ karta: nr, pokazanoKomu: x.pokazanoKomu, ...kartaWiedzy(stan, x) })) : [],
     pokazanaWiedza,
-    licytacja: stan.licytacja && widokLicytacji(stan.licytacja, gracz, teraz),
+    licytacja: stan.licytacja && widokLicytacji(stan.licytacja, stan.gracze, gracz, teraz),
     wynik: w && {
       karty: w.karty.map(publicznaKarta),
       zwyciezca: w.zwyciezca,

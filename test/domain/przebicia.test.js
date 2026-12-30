@@ -28,7 +28,7 @@ cecha("Licytacja jawna: trzy przebicia", () => {
   });
 
   scenariusz("Bez gotówki na +20 przebicie jest odrzucane, a +10 przechodzi", () => {
-    const s = zakladajac({ gotowka: { A: 215 } }).oferta("B", 200);
+    const s = zakladajac({ gotowka: { A: 215 } }).oferta("B", 200).mija(1_000);
     oczekuj.ok(s.gdy("A", { typ: "przebij", nad: 200, podbicie: 20 }).blad);
     oczekuj.equal(s.gdy("A", { typ: "przebij", nad: 200, podbicie: 10 }).blad, null);
   });
@@ -39,7 +39,7 @@ cecha("Licytacja jawna: trzy przebicia", () => {
   });
 
   scenariusz("Z dwóch równoczesnych przebić (+10 i +50) liczy się pierwsze przyjęte", () => {
-    const s = zakladajac().oferta("A", 200)
+    const s = zakladajac().oferta("A", 200).mija(1_000)
       .gdy("B", { typ: "przebij", nad: 200, podbicie: 10 })
       .gdy("C", { typ: "przebij", nad: 200, podbicie: 50 });
     oczekuj.equal(s.blad, "Ktoś Cię uprzedził");

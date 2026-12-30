@@ -4,7 +4,7 @@
 import { cecha, scenariusz, oczekuj } from "../support/scenariusz.js";
 import { rozdaj, akcjaPartii, uplyw, nastepnyTermin, widokPartii } from "../../src/domain/partia.js";
 import { generator } from "../../src/domain/losowosc.js";
-import { GOTOWKA_STARTOWA, DOPLATA } from "../../src/domain/dane/zasady.js";
+import { GOTOWKA_STARTOWA, DOPLATA, CZAS_BUFORA_MS } from "../../src/domain/dane/zasady.js";
 
 const PARTIE = 300;
 
@@ -16,8 +16,11 @@ function rozegrajPartie(ziarno) {
   const odrzucone = [];
   let premie = 0;
   let straty = 0;
+  let ostatniaOferta = null; // chwila ostatniej zmiany ceny w bieżącej licytacji
 
   const wyciekiKwot = [];
+  const bledyBezKodu = [];
+  const przebiciaWBuforze = [];
   const wyciekiZakrytej = [];
   while (!stan.koniecPartii && kroki++ < 20_000) {
     // Kilka losowych akcji botów, potem skok czasu.
@@ -34,6 +37,9 @@ function rozegrajPartie(ziarno) {
       else akcja = { typ: "pokaz-wiedze", karta: Math.floor(losuj() * 2), komu: [Math.floor(losuj() * 4)] };
       const wynik = akcjaPartii(stan, gracz, akcja, teraz);
       if (wynik.blad) odrzucone.push(wynik.blad);
+      if (wynik.blad && !wynik.kod) bledyBezKodu.push(wynik.blad);
+      if (akcja.typ === "przebij" && !wynik.blad && teraz - (ostatniaOferta ?? -Infinity) < CZAS_BUFORA_MS) przebiciaWBuforze.push(teraz);
+      if (wynik.zdarzenia.some((z) => z.typ === "oferta")) ostatniaOferta = teraz;
       if (stan.licytacja?.rodzaj === "ciemno" && wynik.zdarzenia.some((z) => "kwota" in z)) wyciekiKwot.push(wynik.zdarzenia);
       stan = wynik.stan;
     }
@@ -48,6 +54,7 @@ function rozegrajPartie(ziarno) {
       if (tekst.includes(`"lot":${lot},`) || tekst.includes(`"lot":${lot}}`)) wyciekiZakrytej.push({ lot, gdzie: "widok" });
     }
     const wynik = uplyw(stan, teraz);
+    if (wynik.stan !== stan) ostatniaOferta = null; // nowy etap: bufor nie przechodzi na następną kartę
     for (const z of wynik.zdarzenia) {
       if (z.typ === "odkryta" && z.runda === 3 && z.karty.includes(stan.rundy[3][z.indeks][1])) wyciekiZakrytej.push({ gdzie: "zdarzenie" });
     }
@@ -57,17 +64,19 @@ function rozegrajPartie(ziarno) {
     }
     stan = wynik.stan;
   }
-  return { stan, kroki, premie, straty, wyciekiKwot, wyciekiZakrytej };
+  return { stan, kroki, premie, straty, wyciekiKwot, wyciekiZakrytej, bledyBezKodu, przebiciaWBuforze };
 }
 
 cecha("Symulator pełnej partii", () => {
   scenariusz(`W ${PARTIE} losowych pełnych partiach żadna zasada nie zostaje złamana`, () => {
     for (let z = 0; z < PARTIE; z++) {
-      const { stan, kroki, premie, straty, wyciekiKwot, wyciekiZakrytej } = rozegrajPartie(z);
+      const { stan, kroki, premie, straty, wyciekiKwot, wyciekiZakrytej, bledyBezKodu, przebiciaWBuforze } = rozegrajPartie(z);
       const opis = `partia z ziarnem ${z}`;
 
       oczekuj.equal(stan.koniecPartii, true, `${opis}: partia się kończy (${kroki} kroków)`);
       oczekuj.deepEqual(wyciekiZakrytej, [], `${opis}: zakryta karta wyciekła przed końcem licytacji`);
+      oczekuj.deepEqual(bledyBezKodu, [], `${opis}: błąd bez kodu`);
+      oczekuj.deepEqual(przebiciaWBuforze, [], `${opis}: przyjęte przebicie w buforze 1 s`);
       // Wynik końcowy: suma = składniki, rzut 1–6, zwycięzcy mają najwyższy wynik.
       const w = stan.wynikKoncowy;
       oczekuj.ok(w.rzut >= 1 && w.rzut <= 6, `${opis}: rzut ${w.rzut}`);

@@ -20,7 +20,7 @@ const SKROTY_TESTOWE = new Set(["test-dalej", "test-runda", "test-koniec"]);
 const MAKS_KROKOW_TESTU = 500;
 
 // Podbijamy przy każdej zmianie kształtu zapisanego stanu.
-export const WERSJA_STANU = 6; // 3: runda 3 i koniec partii; 4: mecz; 5: gotowość i przerwy; 6: przebicia +10/+20/+50, kwoty co 10
+export const WERSJA_STANU = 7; // 3: runda 3 i koniec partii; 4: mecz; 5: gotowość i przerwy; 6: przebicia +10/+20/+50, kwoty co 10; 7: bufor 1 s, efekty w historii
 
 export function nowyStanStolu() {
   return { wersja: WERSJA_STANU, lobby: nowyStol(), partia: null, mecz: null };
@@ -122,21 +122,21 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
   const czas = uplywStolu(stan, teraz);
   let s = czas.stan;
   const zdarzenia = [...czas.zdarzenia];
-  const blad = (komunikat) => ({ stan: s, blad: komunikat, zdarzenia });
+  const blad = (kod, komunikat) => ({ stan: s, blad: komunikat, kod, zdarzenia });
 
-  if (String(token).startsWith("bot:")) return blad("Niepoprawny token");
+  if (String(token).startsWith("bot:")) return blad("zlyToken", "Niepoprawny token");
   if (akcja?.typ === "witaj") return { stan: s, blad: null, zdarzenia };
 
   if (akcja?.typ === "kolejna-partia" || akcja?.typ === "nowy-mecz") {
-    if (miejsceGracza(s.lobby, token) !== 0) return blad("Decyduje gospodarz (miejsce 1)");
-    if (!s.mecz || !s.partia?.koniecPartii) return blad("Partia jeszcze trwa");
+    if (miejsceGracza(s.lobby, token) !== 0) return blad("tylkoGospodarz", "Decyduje gospodarz (miejsce 1)");
+    if (!s.mecz || !s.partia?.koniecPartii) return blad("przedKoncemPartii", "Partia jeszcze trwa");
     if (akcja.typ === "nowy-mecz") {
-      if (!s.mecz.koniec) return blad("Mecz jeszcze trwa");
+      if (!s.mecz.koniec) return blad("meczTrwa", "Mecz jeszcze trwa");
       s = { ...s, lobby: { ...s.lobby, faza: "lobby" }, partia: null, mecz: null, boty: null };
       zdarzenia.push({ typ: "nowy-mecz" });
       return { stan: s, blad: null, zdarzenia };
     }
-    if (s.mecz.koniec) return blad("Mecz się skończył");
+    if (s.mecz.koniec) return blad("poMeczu", "Mecz się skończył");
     // Kolejny scenariusz: losowo spośród niezagranych, a gdy zagrano wszystkie – spośród wszystkich.
     const wszystkie = Object.keys(SCENARIUSZE);
     const niezagrane = wszystkie.filter((nr) => !s.mecz.zagrane.includes(nr));
@@ -155,10 +155,10 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
   }
 
   if (SKROTY_TESTOWE.has(akcja?.typ)) {
-    if (!s.lobby.testowy) return blad("To nie jest stół testowy");
-    if (miejsceGracza(s.lobby, token) !== 0) return blad("Decyduje gospodarz (miejsce 1)");
-    if (!s.partia) return blad("Partia jeszcze się nie zaczęła");
-    if (s.partia.koniecPartii) return blad("Partia się skończyła");
+    if (!s.lobby.testowy) return blad("nieTestowy", "To nie jest stół testowy");
+    if (miejsceGracza(s.lobby, token) !== 0) return blad("tylkoGospodarz", "Decyduje gospodarz (miejsce 1)");
+    if (!s.partia) return blad("przedPartia", "Partia jeszcze się nie zaczęła");
+    if (s.partia.koniecPartii) return blad("poPartii", "Partia się skończyła");
     if (akcja.typ === "test-dalej") {
       const w = krokTestowy(s, teraz, null);
       return { stan: w.stan, blad: null, zdarzenia: [...zdarzenia, ...w.zdarzenia] };
@@ -166,8 +166,8 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
     let gotowe;
     if (akcja.typ === "test-runda") {
       const cel = akcja.runda;
-      if (cel !== 2 && cel !== 3) return blad("Można przejść do rundy 2 albo 3");
-      if (s.partia.runda >= cel) return blad("Ta runda już trwa albo minęła");
+      if (cel !== 2 && cel !== 3) return blad("zlaRunda", "Można przejść do rundy 2 albo 3");
+      if (s.partia.runda >= cel) return blad("zlaRunda", "Ta runda już trwa albo minęła");
       gotowe = (st) => st.partia.runda >= cel || st.partia.koniecPartii;
     } else {
       gotowe = (st) => st.partia.koniecPartii;
@@ -183,7 +183,7 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
 
   if (AKCJE_LOBBY.has(akcja?.typ)) {
     const wynik = akcjaLobby(s.lobby, token, akcja);
-    if (wynik.blad) return blad(wynik.blad);
+    if (wynik.blad) return blad(wynik.kod, wynik.blad);
     s = { ...s, lobby: wynik.stan };
     zdarzenia.push(...wynik.zdarzenia);
     if (akcja.typ === "start") {
@@ -203,17 +203,17 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
     return { stan: s, blad: null, zdarzenia };
   }
 
-  if (!s.partia) return blad("Partia jeszcze się nie zaczęła");
+  if (!s.partia) return blad("przedPartia", "Partia jeszcze się nie zaczęła");
   const gracz = miejsceGracza(s.lobby, token);
-  if (gracz === -1) return blad("Nie siedzisz przy stole");
+  if (gracz === -1) return blad("nieSiedzisz", "Nie siedzisz przy stole");
 
   if (akcja?.typ === "ankieta" || akcja?.typ === "ankieta-pomin") {
-    if (!s.partia.koniecPartii) return blad("Ankieta będzie po partii");
-    if (s.partia.ankiety?.[gracz]) return blad("Ankieta już wysłana");
+    if (!s.partia.koniecPartii) return blad("przedKoncemPartii", "Ankieta będzie po partii");
+    if (s.partia.ankiety?.[gracz]) return blad("ankietaWyslana", "Ankieta już wysłana");
     let odpowiedzi = null;
     if (akcja.typ === "ankieta") {
       const spr = sprawdzOdpowiedzi(akcja.odpowiedzi);
-      if (spr.blad) return blad(spr.blad);
+      if (spr.blad) return blad("zlaAnkieta", spr.blad);
       odpowiedzi = spr.odpowiedzi;
     }
     const status = akcja.typ === "ankieta" ? "wyslana" : "pominieta";
@@ -226,7 +226,7 @@ export function akcjaStolu(stan, token, akcja, { teraz, ziarno, ziarnoBotow: zia
     return { stan: s, blad: null, zdarzenia };
   }
   const wynik = akcjaPartii(s.partia, gracz, akcja, teraz);
-  if (wynik.blad) return blad(wynik.blad);
+  if (wynik.blad) return blad(wynik.kod, wynik.blad);
   return { stan: { ...s, partia: wynik.stan }, blad: null, zdarzenia: [...zdarzenia, ...wynik.zdarzenia] };
 }
 
@@ -235,7 +235,13 @@ export function widokStolu(stan, token, online, teraz) {
   const m = stan.mecz;
   return {
     ...lobby,
-    partia: stan.partia ? { ...widokPartii(stan.partia, lobby.ty, teraz), ankieta: statusAnkiety(stan, lobby.ty) } : null,
+    partia: stan.partia
+      ? {
+        ...widokPartii(stan.partia, lobby.ty, teraz),
+        ankieta: statusAnkiety(stan, lobby.ty),
+        wypelniajaAnkiete: lobby.ty === 0 ? wypelniajaAnkiete(stan) : null, // tylko gospodarz
+      }
+      : null,
     mecz: m && {
       wygrane: m.wygrane,
       partie: m.partie.map((p) => ({ ...p, nazwa: SCENARIUSZE[p.scenariusz].nazwa })),
@@ -293,6 +299,12 @@ function statusAnkiety(stan, gracz) {
   const p = stan.partia;
   if (!p?.koniecPartii || gracz < 0 || stan.lobby.miejsca[gracz]?.bot) return null;
   return p.ankiety?.[gracz] ?? "do-wypelnienia";
+}
+
+// Miejsca innych ludzi z niewysłaną ankietą: gospodarz widzi je przed następną partią.
+function wypelniajaAnkiete(stan) {
+  if (!stan.partia?.koniecPartii) return null;
+  return [1, 2, 3].filter((gracz) => statusAnkiety(stan, gracz) === "do-wypelnienia");
 }
 
 // Kontekst partii dopisywany do ankiety (gracz go nie wpisuje).

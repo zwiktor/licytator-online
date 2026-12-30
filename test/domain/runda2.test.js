@@ -81,11 +81,11 @@ cecha("Runda 2: start rundy", () => {
 
 cecha("Runda 2: oferty w ciemno", () => {
   scenariusz("Oferta w ciemno jest ukryta przed innymi do ujawnienia", () => {
-    const s = runda2({ para: ["egipt 2", "orient 4"], gotowkaR2: { A: 1500 } }).oferta("A", 400);
+    const s = runda2({ para: ["egipt 2", "orient 4"], gotowkaR2: { A: 1500 } }).oferta("A", 430);
     oczekuj.equal(s.blad, null);
     const widokB = s.widok("B");
     oczekuj.deepEqual(widokB.licytacja.zlozyli, [G.A]);
-    oczekuj.ok(!JSON.stringify(widokB).includes("400"), "kwoty A nie ma w widoku B");
+    oczekuj.ok(!JSON.stringify(widokB).includes("430"), "kwoty A nie ma w widoku B");
   });
 
   scenariusz("Zdarzenie o złożonej ofercie w ciemno nie zdradza kwoty", () => {
@@ -298,12 +298,12 @@ cecha("Runda 2: Bloker", () => {
   });
 
   scenariusz("Oferta zablokowanego gracza się nie liczy i nie jest ujawniana", () => {
-    const s = runda2({ para: ["egipt 1", "egipt 2"] }).oferta("C", 600).oferta("B", 400).blokuje("A", "C").ujawnij();
+    const s = runda2({ para: ["egipt 1", "egipt 2"] }).oferta("C", 610).oferta("B", 400).blokuje("A", "C").ujawnij();
     const w = s.widok("D").wynik;
     oczekuj.equal(w.zwyciezca, G.B);
     oczekuj.equal(w.cena, 400);
     oczekuj.ok(!w.oferty.some((o) => o.gracz === G.C));
-    oczekuj.ok(!JSON.stringify(s.widok("D")).includes("600"));
+    oczekuj.ok(!JSON.stringify(s.widok("D")).includes("610"));
   });
 
   scenariusz("Zablokowany gracz nie składa oferty w tej parze", () => {

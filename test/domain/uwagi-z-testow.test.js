@@ -76,7 +76,7 @@ cecha("Licytacja jawna: przebicie bez podanej kwoty (starszy ekran) to +50", () 
   });
 
   scenariusz("Gdy ktoś przebił szybciej, druga oferta jest odrzucana z komunikatem", () => {
-    const s = zakladajac().oferta("A", 200).gdy("B", { typ: "przebij", nad: 200 }).gdy("C", { typ: "przebij", nad: 200 });
+    const s = zakladajac().oferta("A", 200).mija(1_000).gdy("B", { typ: "przebij", nad: 200 }).gdy("C", { typ: "przebij", nad: 200 });
     oczekuj.equal(s.blad, "Ktoś Cię uprzedził");
     oczekuj.deepEqual(s.widok("A").licytacja.najwyzsza, { gracz: G.B, kwota: 250 });
   });

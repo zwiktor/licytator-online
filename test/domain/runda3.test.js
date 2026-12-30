@@ -99,7 +99,7 @@ cecha("Runda 3: zakryta karta", () => {
     for (const litera of ["A", "B", "C", "D"]) {
       for (const w of s.widok(litera).mojaWiedza) {
         oczekuj.deepEqual(Object.keys(w).sort(), ["karta", "kategoria", "pokazanoKomu", "pozycje", "rodzaj"]);
-        for (const p of w.pozycje) oczekuj.deepEqual(Object.keys(p).sort(), ["nr", "wartosc"]);
+        for (const p of w.pozycje) oczekuj.deepEqual(Object.keys(p).sort(), ["lot", "nazwa", "nr", "wartosc"]);
       }
     }
   });

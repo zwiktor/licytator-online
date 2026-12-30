@@ -12,6 +12,7 @@ export const KWOTA_PUSTEJ_LICYTACJI_TESTOWEJ = 50; // stół testowy: skróty po
 export const CZAS_PRZYGOTOWANIA_MS = 60_000; // minuta po rozdaniu: karty wiedzy, plan
 export const CZAS_PRZERWY_MS = 6_000; // komunikat przed każdą rundą: koniec poprzedniej, dopłata, opis
 export const CZAS_LICYTACJI_MS = 10_000; // timer licytacji jawnej (także dogrywki)
+export const CZAS_BUFORA_MS = 1_000; // po zmianie ceny przebicia są odrzucane (decyzja 30.12.2026)
 export const CZAS_OFERT_W_CIEMNO_MS = 30_000; // runda 2: zawsze pełne 30 s
 export const CZAS_WYNIKU_MS = 3_000; // ekran wyniku licytacji, potem gra idzie dalej sama
 
@@ -26,6 +27,16 @@ export const STRATA_ORIENTU = [50, 100, 150, 200, 250];
 export const PREMIA_EGIPTU = [0, 200, 400, 800, 1600];
 export const STAWKA_POLINEZJI = [50, 100, 150, 200, 250]; // × liczba WSZYSTKICH kart w kolekcji
 export const MNOZNIK_UNIKATOW = [100, 200, 300, 400, 500]; // × wspólny rzut k6
+
+// Kwoty efektów do paneli na ekranie: pozycja i = i + 1 kart kategorii.
+export const EFEKTY_KATEGORII = {
+  egipt: PREMIA_EGIPTU,
+  inkowie: PREMIA_INKOW,
+  slowianie: [], // odnowienie Blokera, bez kwot
+  polinezja: STAWKA_POLINEZJI,
+  orient: STRATA_ORIENTU,
+  unikaty: MNOZNIK_UNIKATOW,
+};
 
 // Mecz: do 2 wygranych partii, najwyżej 5 partii.
 export const WYGRANE_DO_MECZU = 2;
