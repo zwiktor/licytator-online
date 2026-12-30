@@ -150,3 +150,5 @@ Te decyzje są nowsze niż mockup:
 - **Ankieta:** w pionie pasek ma tylko „Wypełnij ankietę” i „Pomiń”. Dotknięcie zaznaczonej odpowiedzi ją cofa. Szkic wraca po odświeżeniu na tę samą stronę.
 - **Telefon w poziomie:** „Wróć do wyniku” stoi u góry z prawej.
 - **Stary klient usunięty** (`gra.js`, `style.css`). Jedyny napis poza `teksty.json` to nazwa gry w `<title>`.
+- **Równa suma:** gdy o wygranej zdecydowała gotówka, pod tabelą stoi krótkie wyjaśnienie (`koniec.rownaSuma`).
+- **Akcja bez sieci** na ekranach poza stołem od razu pokazuje „Brak połączenia”.

@@ -23,6 +23,8 @@
 .kon-zakladki .miejsce-imie { display: block; }
 .kon-zakladki .przycisk { min-width: 0; max-width: 240px; }
 
+.kon-zakladki .przycisk-zakladka[aria-pressed="true"] { background: var(--kolor-chip); border-color: var(--kolor-obrys); box-shadow: 0 5px 0 -1px var(--kolor-akcent-wcisniety); }
+
 /* ---------- Tabele ---------- */
 .tabela { font-variant-numeric: tabular-nums; }
 .wiersz { display: grid; align-items: center; gap: 0 var(--odstep-s); padding: 7px 10px; border: 2px solid transparent; border-radius: 8px; }
@@ -38,7 +40,7 @@
 .kon-mecz { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--odstep-m); font-weight: 800; overflow-wrap: anywhere; }
 
 .tab-zakupy .wiersz { grid-template-columns: 56px minmax(0, 1fr) 100px 100px 100px; }
-.tab-zakupy .wiersz > :nth-child(n + 3) { text-align: right; }
+.tab-zakupy .wiersz > :nth-child(n + 3), .tab-zakupy .razem .k-cena { text-align: right; }
 .k-karta { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .k-znaki { display: inline-flex; flex: none; }
 .k-znaki .ikona { width: 16px; height: 16px; }

@@ -150,6 +150,7 @@ function bladStartu(kodBledu) {
 function wyslij(akcja) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ...akcja, token }));
   else if (ekran?.nazwa === "licytacja") ekran.api.bezPolaczenia(); // także w pierwszych 1,5 s, zanim pojawi się okno
+  else polaczenie(false); // akcja nie przepada po cichu
 }
 
 function rozlacz() {

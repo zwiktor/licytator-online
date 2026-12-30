@@ -59,6 +59,8 @@ export function opiszWynik(stan, t) {
       stan: [...prowadza.map(({ i, n }) => t("koniec.graczMecz", { imie: imie(stan, i), n })), ...(zera ? [t("koniec.pozostali", { n: 0 })] : [])].join(t("wspolne.sep")),
     }),
     kostka: t("koniec.kostka", { n: rzut }),
+    // Równa suma, a zwycięzca jeden: rozstrzygnęła gotówka.
+    gotowkaDecyduje: gracze.filter((g) => g.suma === gracze[zwyciezcy[0]].suma).length > zwyciezcy.length,
     koniecMeczu: Boolean(mecz?.koniec),
     gospodarz: ty === 0,
     nastepnaInfo: t("koniec.nastepnaInfo", { imie: imie(stan, 0) }),

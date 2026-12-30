@@ -320,7 +320,8 @@
     "pozostali": "pozostali {n}",
     "wynikMeczu": "Wynik meczu",
     "podswietlone": "Podświetlone: Twoje karty.",
-    "bezZakupow": "Bez zakupów w tej partii."
+    "bezZakupow": "Bez zakupów w tej partii.",
+    "rownaSuma": "Przy równej sumie wygrywa ten, kto ma więcej gotówki."
   },
   "ankieta": {
     "pasek": "Ankieta (1 min): Jak oceniasz tę partię?",

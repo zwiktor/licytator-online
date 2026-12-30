@@ -33,6 +33,15 @@ cecha("Koniec partii: tabela", () => {
     oczekuj.equal(remis.mecz, "Mecz do 2 wygranych: Ania 1 · Bartek 1 · pozostali 0");
   });
 
+  scenariusz("Równa suma i jeden zwycięzca: ekran mówi, że zdecydowała gotówka", () => {
+    const s = stan("koniec-gospodarz");
+    const w = s.partia.wynikKoncowy;
+    const gracze = w.gracze.map((g, i) => (i === 1 ? { ...g, suma: w.gracze[0].suma } : g));
+    oczekuj.equal(opiszWynik({ ...s, partia: { ...s.partia, wynikKoncowy: { ...w, gracze } } }, t).gotowkaDecyduje, true);
+    oczekuj.equal(opiszWynik(s, t).gotowkaDecyduje, false);
+    oczekuj.equal(opiszWynik(stan("koniec-remis"), t).gotowkaDecyduje, false);
+  });
+
   scenariusz("O potwierdzenie następnej partii pytamy tylko gospodarza i tylko, gdy ktoś jeszcze wypełnia ankietę", () => {
     oczekuj.equal(opiszWynik(stan("koniec-potwierdzenie"), t).potwierdzenie, "Bartek i Celina wypełniają ankietę.");
     oczekuj.equal(opiszWynik(stan("koniec-gospodarz"), t).potwierdzenie, null);

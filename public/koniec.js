@@ -5,7 +5,7 @@ import { graj } from "./dzwiek.js";
 import { el, ikona, przycisk } from "./elementy.js";
 import { kluczPartii, opiszBonusy, opiszKostke, opiszMecz, opiszWartosci, opiszWynik, opiszZakupy } from "./koniec-model.js";
 import { postac } from "./lobby.js";
-import { otworzOkno } from "./okno.js";
+import { otworzOkno, zamknijOkna } from "./okno.js";
 import { utworzEkranPelny } from "./uklad.js";
 
 const KOSTKA_MS = 3_000;
@@ -35,8 +35,9 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
   let ankieta = null;
   let narysowane = "";
   let pionowo = false;
-  let zamknijOkno = null;
+  let klucz = null; // której partii dotyczy ekran
   let zegar = null;
+  let oknoKostki = null;
 
   const idz = (nowy) => {
     widok = nowy;
@@ -56,8 +57,7 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
 
   const ikonaKategorii = (k) => {
     const b = przycisk("zakladka", znak(k.kategoria), { etykieta: k.nazwa, klik: () => { kategoria = k.kategoria; rysuj(); } });
-    b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", String(k.kategoria === kategoria));
+    b.setAttribute("aria-pressed", String(k.kategoria === kategoria));
     return b;
   };
 
@@ -79,6 +79,7 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
         przycisk("drugorzedny", t("koniec.kartyCeny"), { klik: () => { gracz = Math.max(stan.ty, 0); idz("zakupy"); } }),
         przycisk("drugorzedny", t("koniec.wartosci"), { klik: () => idz("wartosci") }),
         dalej),
+      o.gotowkaDecyduje ? el("div", "dopisek", t("koniec.rownaSuma")) : null,
       el("div", "kon-mecz", el("span", null, o.mecz), el("span", "dopisek", o.kostka)),
       status === "do-wypelnienia" ? ankieta.pasek() : status === "wyslana" ? el("div", "dopisek", t("ankieta.dzieki")) : null,
     ];
@@ -104,7 +105,7 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
     const nr = stan.partia.scenariusz.nr;
     return [
       tytul(t("koniec.wartosciTytul", { nr }), t("koniec.wartosci")),
-      rola("tablist", el("div", "kon-zakladki tylko-pion", ...kategorie.map(ikonaKategorii))),
+      el("div", "kon-zakladki tylko-pion", ...kategorie.map(ikonaKategorii)),
       el("div", "panel-jasny wartosci", ...kategorie.map((k) => el("section", k.kategoria === kategoria ? "" : "bez-pionu",
         el("h2", null, znak(k.kategoria), el("span", null, ...dwa(k.nazwa, t("koniec.wartosciKat", { kategoria: k.nazwa, nr })))),
         ...k.karty.map((x) => el("div", `wartosc${x.moja ? " moja" : ""}`, el("span", null, x.nazwa), el("span", null, x.kwota)))))),
@@ -145,18 +146,19 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
   const WIDOKI = { wynik: rysujWynik, zakupy: rysujZakupy, wartosci: rysujWartosci, ankieta: rysujAnkiete, mecz: rysujMecz };
 
   // Od czego zależy bieżący widok: gdy się nie zmieniło, nie podmieniamy przycisków pod palcem ani pisanego tekstu.
-  const zaleznosci = () => [widok, gracz, kategoria, stan.partia.ankieta, stan.partia.wypelniajaAnkiete, stan.mecz?.koniec, stan.ty, widok === "ankieta" && pionowo];
+  const zaleznosci = () => [widok, gracz, kategoria, stan.partia.ankieta, stan.mecz?.koniec, stan.ty, widok === "ankieta" ? ankieta.pola(pionowo) : stan.partia.wypelniajaAnkiete];
 
   function rysuj(zmianaWidoku = false) {
     const nowe = WIDOKI[widok]().filter(Boolean);
-    const nr = [...tresc.querySelectorAll("button")].indexOf(document.activeElement);
+    const przedtem = [...tresc.querySelectorAll("button")];
+    const nr = przedtem.indexOf(document.activeElement);
     tresc.className = `pelny-tresc kon-${widok}`;
     tresc.replaceChildren(...nowe);
     narysowane = JSON.stringify(zaleznosci());
-    if (zmianaWidoku) {
-      ekran.scrollTop = 0;
-      tresc.querySelector("h1").focus({ preventScroll: true });
-    } else if (nr >= 0) tresc.querySelectorAll("button")[nr]?.focus({ preventScroll: true });
+    if (zmianaWidoku) ekran.scrollTop = 0;
+    // Ten sam przycisk po przerysowaniu; gdy zniknął (np. „Pomiń”), czytnik zaczyna od tytułu.
+    const teraz = tresc.querySelectorAll("button");
+    if (zmianaWidoku || nr >= 0) (!zmianaWidoku && teraz.length === przedtem.length ? teraz[nr] : tresc.querySelector("h1")).focus({ preventScroll: true });
   }
 
   // ---------- Okna ----------
@@ -172,7 +174,6 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
         el("div", "okno-dol", przycisk("glowny", t("bonusy.wrocDoTabeli"), { klik: () => zamknij() })),
       ],
     });
-    zamknijOkno = zamknij;
   }
 
   function nastepna() {
@@ -188,7 +189,6 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
         el("div", "okno-dol", przycisk("drugorzedny", t("koniec.wroc"), { klik: () => zamknij() }), przycisk("glowny", t("koniec.zacznij"), { klik: () => { zamknij(); zacznij(); } })),
       ],
     });
-    zamknijOkno = zamknij;
   }
 
   // Jeden wspólny rzut: 3 s, potem tabela. Do tego czasu wyniku nie ma na ekranie ani dla czytnika.
@@ -199,9 +199,11 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
     const scianka = el("div", "kostka");
     const wynik = el("div", "kostka-wynik", el("div", "kostka-liczba", t("kostka.wynik", { n: o.rzut })), el("div", null, t("kostka.wspolny")), o.twoje ? el("div", "kostka-twoje", o.twoje) : null);
     const dalej = el("div", "przerwa-start");
+    dalej.setAttribute("aria-hidden", "true"); // czytnik nie powtarza odliczania co sekundę
     const okno = el("div", "nakladka", el("div", "nakladka-panel kostka-okno", el("h2", "przerwa-tytul", t("kostka.tytul")), scianka, wynik, dalej));
     okno.setAttribute("role", "status");
     ekran.append(okno);
+    oknoKostki = okno;
     let ostatnia = 0;
     const krok = () => {
       const minelo = performance.now() - start;
@@ -234,16 +236,30 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
     const teraz = ekran.dataset.uklad === "pion";
     if (teraz === pionowo) return;
     pionowo = teraz;
-    if (stan && !zegar && widok === "ankieta") rysuj();
+    // Strona z polami tekstowymi jest w obu układach ta sama, więc klawiatura ekranowa nie zabiera fokusu.
+    if (stan && !zegar && widok === "ankieta" && narysowane !== JSON.stringify(zaleznosci())) rysuj();
   };
   window.addEventListener("resize", dopasuj);
   dopasuj();
 
   return {
     pokaz(nowy) {
-      const pierwszy = !stan;
       stan = nowy;
-      const klucz = kluczPartii(stan, kod);
+      const nowyKlucz = kluczPartii(stan, kod);
+      const pierwszy = nowyKlucz !== klucz;
+      if (pierwszy) {
+        // Pierwszy raz albo powrót po przerwie, w której skończyła się następna partia: zaczynamy od nowa.
+        klucz = nowyKlucz;
+        zamknijOkna();
+        clearTimeout(zegar);
+        zegar = null;
+        oknoKostki?.remove();
+        tresc.replaceChildren();
+        widok = "wynik";
+        gracz = null;
+        narysowane = "";
+        ankieta = null;
+      }
       ankieta ??= utworzAnkiete({ t, klucz, wyslij, otworz: () => idz("ankieta"), odswiez: () => rysuj(true) });
       if (pierwszy && kostka && !pokazane.has(klucz)) {
         pokazane.add(klucz);
@@ -253,13 +269,14 @@ export function utworzKoniec(kontener, { t, kod, wyslij, wyjdz, kostka = true })
         });
       }
       if (zegar) return; // tabela pokaże najnowszy stan po rzucie
+      if (stan.partia.ankieta === "wyslana") ankieta.wyslana();
+      const zAnkiety = widok === "ankieta" && stan.partia.ankieta !== "do-wypelnienia";
       if (widok === "ankieta" && stan.partia.ankieta === "pominieta") widok = "wynik";
-      if (narysowane !== JSON.stringify(zaleznosci())) rysuj(widok === "ankieta" && stan.partia.ankieta === "wyslana");
+      if (narysowane !== JSON.stringify(zaleznosci())) rysuj(zAnkiety);
     },
     ekran,
     usun() {
       clearTimeout(zegar);
-      zamknijOkno?.();
       window.removeEventListener("resize", dopasuj);
       usun();
     },

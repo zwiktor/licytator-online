@@ -37,7 +37,6 @@ export function utworzAnkiete({ t, klucz, wyslij, otworz, odswiez }) {
   const pomin = () => wyslij({ typ: "ankieta-pomin", wersja: WERSJA, urzadzenie: urzadzenie() });
   const wyslijOdpowiedzi = () => {
     wyslij({ typ: "ankieta", wersja: WERSJA, odpowiedzi: doWyslania(szkic.odp), urzadzenie: urzadzenie() });
-    if (szkic.pytajDosw) pamiec("localStorage", KLUCZ_DOSW, "1");
   };
 
   // Przyciski odpowiedzi jednego pytania. poWyborze: w pasku pierwsza odpowiedź otwiera ankietę.
@@ -83,6 +82,11 @@ export function utworzAnkiete({ t, klucz, wyslij, otworz, odswiez }) {
   }
 
   return {
+    // Dopiero gdy serwer przyjął odpowiedzi: o doświadczenie pytamy raz na urządzenie.
+    wyslana() {
+      if (szkic.pytajDosw) pamiec("localStorage", KLUCZ_DOSW, "1");
+    },
+    pola: (pion) => strona(szkic, pion).pola,
     pasek() {
       return el("div", "panel-jasny ank-pasek",
         el("div", "bez-pionu", el("div", "ank-tresc", t("ankieta.pasek")),
