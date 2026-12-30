@@ -85,11 +85,9 @@ cecha("Panel kart gracza", () => {
     oczekuj.deepEqual(o.stopka, ["brak kart"]);
   });
 
-  scenariusz("Przy osobie, która zna Twoją wspólną kartę wiedzy, jest o tym dopisek", () => {
+  scenariusz("Karty gracza nie mówią, kto zna Twoją wspólną kartę wiedzy: to jest tylko w panelu Wiedza", () => {
     const s = zakladajac();
-    const { wspolnik } = s.widok("A").mojaWiedza[1];
-    const zDopiskiem = [1, 2, 3].filter((miejsce) => panel(s, { nazwa: "karty", miejsce }).stopka.some((x) => x.startsWith("Wspólna wiedza z Tobą")));
-    oczekuj.deepEqual(zDopiskiem, [wspolnik]);
+    for (const miejsce of [1, 2, 3]) oczekuj.deepEqual(panel(s, { nazwa: "karty", miejsce }).stopka, ["brak kart"]);
   });
 });
 

@@ -23,7 +23,7 @@
 .panel-tytul { flex: 1; min-width: 0; margin: 0; font: var(--typografia-tytulPanelu-waga) 1.25em / 1.15 var(--typografia-tytulPanelu-rodzina); overflow-wrap: anywhere; }
 .panel .panel-tytul:focus-visible { outline: none; }
 .panel-naglowek .przycisk[hidden] { display: none; }
-.panel-tresc { overflow-y: auto; min-height: 0; line-height: 1.35; }
+.panel-tresc { overflow-y: auto; min-height: 0; margin: 0 -8px; padding: 0 8px; line-height: 1.35; }
 .panel .przycisk { padding: 0 var(--odstep-s); }
 .panel :focus-visible { outline: var(--fokus-obrys) solid var(--fokus-kolorNaPanelu); outline-offset: -3px; }
 
@@ -67,6 +67,13 @@
 [data-uklad="poziom"] .panel-gra :is(.panel-wiersze, .panel-stopka) { display: none; }
 [data-uklad="poziom"] .panel-gra .panel-przelaczniki { flex-direction: column; gap: var(--odstep-s); }
 [data-uklad="poziom"] .przelacznik { gap: 6px; }
+
+@media (max-height: 359px) {
+  [data-uklad="poziom"] .panel-naglowek { min-height: 40px; }
+  [data-uklad="poziom"] .panel-naglowek .przycisk { margin-top: -2px; }
+  [data-uklad="poziom"] .panel-wstep { padding-bottom: 2px; }
+  [data-uklad="poziom"] .panel-wiersze { padding: 0; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .panel { animation: panel var(--ruch-msPanel) var(--ruch-krzywe-wejscie); }

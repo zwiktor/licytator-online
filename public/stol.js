@@ -109,6 +109,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
         const otwarty = nazwa === "gra" ? panel?.nazwa === "gra" || Boolean(panel?.zGry) : panel?.nazwa === nazwa && !panel.zGry;
         guzik.setAttribute("aria-expanded", String(otwarty));
       }
+      if (!komunikat.classList.contains("wazny")) ustawTekst(komunikat, tekstInfo());
     },
   });
 
@@ -174,12 +175,14 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       const nastepny = e.key === "ArrowRight" ? teraz + 1 : teraz < 0 ? 2 : teraz + 2;
       cele[nastepny % 3].focus({ preventScroll: true });
     }
-    else if (e.key.toUpperCase() === t("klawisze.wiedza")) otworzPanel({ nazwa: "wiedza" });
+    else if (e.key.toUpperCase() === t("klawisze.wiedza")) stan?.ty >= 0 && otworzPanel({ nazwa: "wiedza" });
     else if (e.key.toUpperCase() === t("klawisze.bloker")) wybieram ? zakonczWybor() : zacznijWybor();
   }
   document.addEventListener("keydown", klawisz);
 
-  const tekstInfo = () => (wybieram ? t("bloker.wybierz") : opis?.info ? (okno?.uklad === "poziom" ? opis.info.krotko : opis.info.tekst) : "");
+  // Otwarty panel może zasłonić dymek prowadzącego: wtedy cenę mówi komunikat (w pionie dymki są nad panelem).
+  const cenaPrzyPanelu = () => (ekran.dataset.panel && okno?.uklad !== "pion" ? opis?.cena ?? "" : "");
+  const tekstInfo = () => (wybieram ? t("bloker.wybierz") : opis?.info ? (okno?.uklad === "poziom" ? opis.info.krotko : opis.info.tekst) : cenaPrzyPanelu());
 
   function pokazKomunikat(tekst) {
     komunikat.textContent = tekst;
@@ -201,6 +204,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     ekran.classList.toggle("wynik-licytacji", Boolean(opis.wynik));
     tytul.textContent = opis.tytul;
     plakietkaTestu.hidden = !stan.testowy;
+    wiedza.hidden = stan.ty < 0; // osoba bez miejsca nic nie wie
     skroty.hidden = !(stan.testowy && stan.ty === 0);
     rysujStol(jest);
     rysujAkcje(jest("oferta"));
@@ -514,6 +518,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       panele.odswiez();
       const dzwiek = dzwiekZdarzen(zdarzenia, stan.ty);
       if (dzwiek) graj(dzwiek);
+      if (zdarzenia.some((z) => z.typ === "premia-inkow" && z.gracz === stan.ty)) setTimeout(graj, 500, "wgore");
       const blokada = zdarzenia.find((z) => z.typ === "blokada");
       const prowadzi = stan.partia.licytacja?.najwyzsza?.gracz;
       if (blokada && blokada.kogo === prowadzi) pokazKomunikat(t(okno?.uklad === "poziom" ? "bloker.ofertaWaznaKrotko" : "bloker.ofertaWMocy", { imie: stan.miejsca[blokada.kogo].pseudonim }));
@@ -533,6 +538,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
       ekran.classList.toggle("rozlaczony", !jest);
       // Pod oknem „Brak połączenia” nic nie da się wybrać, także z klawiatury.
       for (const strefa of Object.values(strefy)) strefa.inert = !jest;
+      panele.wstrzymaj(!jest);
       clearInterval(zegarRozlaczenia);
       if (jest) {
         rozlaczenie.remove();
@@ -541,7 +547,6 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
         graj("wlasne");
         return;
       }
-      panele.zamknij();
       zakonczWybor();
       cancelAnimationFrame(klatka);
       czas.classList.remove("ostatnie");

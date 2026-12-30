@@ -26,11 +26,11 @@ if (typeof document !== "undefined") {
   const obudz = () => {
     try {
       audio ??= new AudioContext();
-      if (audio.state === "suspended") audio.resume();
+      if (audio.state !== "running") audio.resume();
     } catch {}
   };
-  document.addEventListener("pointerdown", obudz);
-  document.addEventListener("keydown", obudz);
+  // Safari na iPhonie uznaje za dotknięcie dopiero koniec dotyku.
+  for (const zdarzenie of ["pointerdown", "touchend", "click", "keydown"]) document.addEventListener(zdarzenie, obudz, { passive: true });
 }
 
 export function graj(nazwa) {

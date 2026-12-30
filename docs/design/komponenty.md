@@ -112,6 +112,7 @@ Te decyzje są nowsze niż mockup:
 
 - **Telefon w poziomie:** nagłówek w jednym wierszu (koło, Wiedza, tytuł 16 px), bo panel stoi teraz między nim a Blokerem. Panel „Gra i ustawienia” ma tam tylko scenariusz, postęp, kategorie i przełączniki.
 - **Karty gracza** otwiera dotknięcie całego gracza (postać, plakietka, kafelki), także siebie („Twoje karty”).
+- **Cena przy otwartym panelu:** w 16:9 i w poziomie panel może zasłonić dymek prowadzącego, więc na ten czas w miejscu komunikatu stoi „450 zł · prowadzi Bartek”.
 - **„i”** stoi po prawej stronie karty we wszystkich układach.
 - **Dźwięki licytacji** powstały razem z przełącznikami (w planie był to krok 10), żeby przełączniki działały od razu.
 

@@ -24,6 +24,7 @@
   .przycisk-drugorzedny:hover { background: var(--kolor-przycisk-drugorzednyNajechany); }
 }
 .przycisk[aria-expanded="true"] { background: var(--kolor-akcent-wcisniety); color: var(--kolor-akcent-wcisnietyTekst); }
+.przycisk[hidden] { display: none; }
 .przycisk:disabled { background: var(--kolor-przycisk-nieaktywny); color: var(--kolor-przycisk-nieaktywnyTekst); cursor: default; }
 .przycisk:focus-visible { outline: var(--fokus-obrys) solid var(--fokus-kolorNaStole); outline-offset: var(--fokus-odsuniecie); }
 .przycisk:has(> .ikona:only-child) { padding: 0; }

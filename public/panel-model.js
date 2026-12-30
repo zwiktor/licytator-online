@@ -64,7 +64,6 @@ const OPISY = {
   karty({ partia: p, miejsca, ty }, t, { miejsce }) {
     const g = p.gracze[miejsce];
     const zakupy = p.historia.filter((h) => h.zwyciezca === miejsce);
-    const wspolna = p.mojaWiedza.find((w) => w.wspolnik === miejsce);
     return {
       tytul: miejsce === ty ? t("kartyGracza.twoje") : t("kartyGracza.tytul", { imie: miejsca[miejsce].pseudonim }),
       glowny: t("kartyGracza.saldo", { kwota: g.gotowka }),
@@ -74,10 +73,7 @@ const OPISY = {
         nazwa: b ? t("wspolne.para", { karta: a.nazwa, karta2: b.nazwa }) : a.nazwa,
         kwota: t("wspolne.kwota", { kwota: cena }),
       })),
-      stopka: [
-        zakupy.length ? t("kartyGracza.stopka") : t("wspolne.brakKart"),
-        ...(wspolna ? [t("kartyGracza.wspolna", { kategoria: nazwaKategorii(t, wspolna.kategoria) })] : []),
-      ],
+      stopka: [zakupy.length ? t("kartyGracza.stopka") : t("wspolne.brakKart")], // kto zna wspólną kartę, mówi tylko Wiedza
     };
   },
 

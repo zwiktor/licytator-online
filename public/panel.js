@@ -10,6 +10,7 @@ export function utworzPanele(ekran, { t, wyslij, stan, naZmiane = () => {} }) {
   let otwarty = null; // { nazwa, zakladka?, kategoria?, miejsce?, zGry? }
   let powrot = null; // przycisk, który go otworzył
   let narysowany = "";
+  let akcjaOd = -Infinity; // skrót testowy działa najwyżej raz na sekundę
   const naglowek = el("h2", "panel-tytul");
   naglowek.tabIndex = -1;
   const tresc = el("div", "panel-tresc");
@@ -23,6 +24,12 @@ export function utworzPanele(ekran, { t, wyslij, stan, naZmiane = () => {} }) {
     const ile = stan().partia.mojaWiedza.length;
     przelaczZakladke(((otwarty.zakladka ?? 0) + (e.key === "ArrowRight" ? 1 : ile - 1)) % ile);
   });
+
+  function wyslijRaz(akcja) {
+    if (performance.now() - akcjaOd < 1_000) return;
+    akcjaOd = performance.now();
+    wyslij(akcja);
+  }
 
   function przelaczZakladke(zakladka) {
     pokaz({ ...otwarty, zakladka });
@@ -51,7 +58,7 @@ export function utworzPanele(ekran, { t, wyslij, stan, naZmiane = () => {} }) {
       wstep || null,
       o.wiersze?.length ? el("div", "panel-wiersze", ...o.wiersze.map((w) => el("div", `panel-wiersz${w.wyrozniony ? " wyrozniony" : ""}`,
         el("span", "panel-nazwa", ...(w.ikony ?? []).map(znak), w.nazwa), el("span", "panel-kwota", w.kwota)))) : null,
-      o.akcje ? el("div", "panel-akcje", ...o.akcje.map(([napis, akcja, wylaczony]) => przycisk("glowny", napis, { wylaczony, klik: () => wyslij(akcja) }))) : null,
+      o.akcje ? el("div", "panel-akcje", ...o.akcje.map(([napis, akcja, wylaczony]) => przycisk("glowny", napis, { wylaczony, klik: () => wyslijRaz(akcja) }))) : null,
       ...(o.stopka ?? []).map((s) => el("div", "panel-dopisek panel-stopka", s)),
       o.kategorie ? el("div", "panel-kategorie", ...o.kategorie.map(({ kategoria, etykieta }) =>
         przycisk("zakladka", znak(kategoria), { etykieta, klik: () => pokaz({ nazwa: "efekt", kategoria, zGry: true }) }))) : null,
@@ -97,6 +104,7 @@ export function utworzPanele(ekran, { t, wyslij, stan, naZmiane = () => {} }) {
 
   return {
     zamknij,
+    wstrzymaj: (tak) => (panel.inert = tak), // brak połączenia: panel zostaje otwarty, ale nic nie robi
     odswiez,
     // Nowa karta na stole: panel „i” pokazuje jej efekt. Efekt otwarty z „Gra i ustawienia” zostaje.
     nowaKarta(kategoria) {
