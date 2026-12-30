@@ -1,0 +1,43 @@
+/* Ekran licytacji w designie v1 (docs/design/komponenty.md → Strefa akcji). Szkielet z kroku 2. */
+
+.tytul-rundy {
+  font: var(--typografia-tytul-waga) var(--typografia-tytul-px-telefon) / var(--typografia-czcionki-wysokoscLinii-tytul) var(--typografia-tytul-rodzina);
+  white-space: nowrap;
+}
+[data-uklad="16x9"] .tytul-rundy { font-size: var(--typografia-tytul-px-16x9); }
+
+.obrus { position: absolute; border-radius: 50%; background: var(--kolor-panel); }
+.miejsce-karty {
+  position: absolute;
+  background: var(--kolor-kartaPole);
+  border: 4px solid var(--kolor-akcent-zloto);
+  border-radius: var(--rozmiar-promien-karta);
+  filter: drop-shadow(var(--efekty-cienKarty-dx) var(--efekty-cienKarty-dy) var(--efekty-cienKarty-rozmycie) rgb(0 0 0 / var(--efekty-cienKarty-krycie)));
+}
+
+.linia-ceny { font-weight: 800; overflow-wrap: anywhere; }
+
+/* Telefon: pasek 8 px i sekundy obok; 16:9: pierścień. */
+.czas { display: flex; align-items: center; gap: var(--odstep-s); }
+.czas-pasek { flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(var(--kolor-akcent-akcja) 0 0) 0 / calc(var(--zostalo) * 100%) 100% no-repeat #2E2419; }
+.czas-sekundy { font-weight: 800; color: var(--kolor-akcent-zloto); white-space: nowrap; }
+[data-uklad="16x9"] .czas {
+  width: 90px;
+  height: 90px;
+  justify-content: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(var(--kolor-panel) 0 35px, transparent 36px),
+    conic-gradient(var(--kolor-akcent-akcja) calc(var(--zostalo) * 360deg), var(--kolor-akcent-zloto) 0);
+}
+[data-uklad="16x9"] .czas-pasek { display: none; }
+[data-uklad="16x9"] .czas-sekundy { font-size: 24px; color: var(--kolor-tekst-naPanelu); }
+
+.strefa-przebicia .przycisk { gap: 0.3em; padding: 0 4px; min-width: 0; }
+.przebicie-50 { font-size: 21px; font-weight: 900; }
+[data-uklad="poziom"] .strefa-przebicia .przycisk { font-size: 16px; }
+[data-uklad="pion"] .strefa-przebicia .przycisk { flex-direction: column; gap: 4px; min-height: 56px; }
+[data-uklad="pion"] .po-przebiciu { font-size: var(--typografia-etykieta-px); font-weight: 700; }
+[data-uklad="16x9"] .strefa-bloker .przycisk { width: 140px; }
+[data-uklad="poziom"] .strefa-bloker .przycisk { width: 100%; }
+[data-uklad="pion"] .strefa-bloker .przycisk { width: 130px; min-height: 48px; }

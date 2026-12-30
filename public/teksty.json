@@ -123,6 +123,7 @@
     "cena": "{cena} zł · prowadzi {imie}",
     "prowadzisz": "{cena} zł · prowadzisz",
     "brakOfert": "Brak ofert · zacznij",
+    "sekundy": "{s} s",
     "uprzedzil": "Ktoś Cię uprzedził",
     "sprzedane": "Sprzedane · {cena} zł",
     "dalej": "Dalej za {s} s",
