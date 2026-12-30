@@ -65,7 +65,7 @@ export function opiszStol(stan, t, { oferty = null } = {}) {
     gracze,
     karty: l?.karty ?? w?.karty ?? [],
     ...(l ? licytacja({ p, l, ty, t, imie, blokada, oferty })
-      : w ? { wynik: opiszWynik({ w, runda: p.runda, ty, t, imie }) }
+      : w ? { wynik: opiszWynik({ w, odkryta: p.runda === 3 ? w.karty[1] : null, ty, t, imie }) }
         : { przerwa: p.przerwa && opiszPrzerwe(p.przerwa, p.scenariusz.czasWCiemnoMs, t) }),
   };
 }
@@ -163,7 +163,8 @@ function licytacja({ p, l, ty, t, imie, blokada, oferty }) {
   };
 }
 
-function opiszWynik({ w, ty, t, imie }) {
+// odkryta: karta rundy 3, która do końca licytacji leżała zakryta
+function opiszWynik({ w, odkryta, ty, t, imie }) {
   const [karta, druga] = w.karty;
   const para = Boolean(druga);
   const nazwy = para ? t("wspolne.para", { karta: karta.nazwa, karta2: druga.nazwa }) : karta.nazwa;
@@ -174,7 +175,7 @@ function opiszWynik({ w, ty, t, imie }) {
   if (w.zwyciezca === null) {
     return {
       tytul: t("wynik.brakOfert"),
-      linie: [...(w.oferty ? [] : [t("wynik.nikt")]), para ? t("wynik.paraWychodzi") : t("wynik.kartaWychodzi", { karta: karta.nazwa })],
+      linie: [...(odkryta ? [t("wynik.odkryta", { karta: odkryta.nazwa })] : w.oferty ? [] : [t("wynik.nikt")]), para ? t("wynik.paraWychodzi") : t("wynik.kartaWychodzi", { karta: karta.nazwa })],
       sprzedane: null,
     };
   }
@@ -183,6 +184,12 @@ function opiszWynik({ w, ty, t, imie }) {
     if (e.typ === "strata-orientu") return t("licytacja.efektOrient", { kwota: e.kwota });
     return t(e.gracz === ty ? "bloker.odnowionyTwoj" : "bloker.odnowiony");
   });
+  // Runda 3: co było zakryte, potem cena z efektem pieniężnym w jednym wierszu, na końcu odnowiony Bloker.
+  const poOdkryciu = (klucz) => {
+    const bloker = efekty.filter((_, i) => w.efekty[i].typ === "odswiezenie-blokera");
+    const pieniadze = efekty.filter((_, i) => w.efekty[i].typ !== "odswiezenie-blokera");
+    return [t(klucz, { karta: odkryta.nazwa }), [zl(t, w.cena), ...pieniadze.slice(0, 1)].join(t("wspolne.sep")), ...pieniadze.slice(1), ...bloker];
+  };
   const efektKarty = t("wspolne.efekt", { kategoria: t(`kategoria.mianownik.${karta.kategoria}`), opis: t(`efekt.krotko.${karta.kategoria}`) });
   const moj = w.zwyciezca === ty;
   return {
@@ -190,9 +197,13 @@ function opiszWynik({ w, ty, t, imie }) {
       : moj ? t(para ? "wynik.wygrywaszPare" : "wynik.wygrywasz")
         : t(para ? "wynik.wygrywaPare" : "wynik.wygrywa", { imie: imie(w.zwyciezca) }),
     linie: [
-      w.losowanie ? t("wynik.remisBez", { cena: w.cena }) : t("wynik.zaKwote", { karta: nazwy, cena: w.cena }),
-      ...(efekty.length ? efekty : para ? [] : [efektKarty]),
+      ...(odkryta ? poOdkryciu("wynik.odkryta")
+        : [
+          w.losowanie ? t("wynik.remisBez", { cena: w.cena }) : t("wynik.zaKwote", { karta: nazwy, cena: w.cena }),
+          ...(efekty.length ? efekty : para ? [] : [efektKarty]),
+        ]),
     ],
+    ...(odkryta ? { linieKrotko: poOdkryciu("wynik.odkrytaKrotko") } : {}),
     sprzedane: t("licytacja.sprzedane", { cena: w.cena }),
   };
 }

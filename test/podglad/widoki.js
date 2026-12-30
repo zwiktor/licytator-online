@@ -42,6 +42,14 @@ const rundaDruga = ({ para = ["inkowie 4", "slowianie 1"], gotowka = { A: 1200, 
   return s;
 };
 const DLUGIE = ["Maksymilian Kowalski", "AleksandraWiśniewska", "Bardzodługiepseudoni", "Ktoś Bardzo Znajomy"];
+const rundaTrzecia = (para = ["slowianie 4", "orient 5"]) => {
+  const s = zakladajac({
+    bloker: { A: "uzyty", C: "uzyty" },
+    kolekcja: { A: ["egipt 5", "egipt 2", "unikaty 2", "orient 3"], B: ["egipt 3", "slowianie 3", "slowianie 1", "inkowie 3"], C: ["polinezja 2", "orient 2", "unikaty 1"], D: ["inkowie 2", "polinezja 1", "orient 1"] },
+  }).doRundy3().ustawPare(para);
+  for (const [litera, kwota] of Object.entries({ A: 1150, B: 650, C: 1240, D: 1420 })) s.gracz(litera).gotowka = kwota;
+  return s;
+};
 const oferty = (kwoty) => {
   const s = rundaDruga();
   for (const [litera, kwota] of Object.entries(kwoty)) s.oferta(litera, kwota);
@@ -57,7 +65,7 @@ const poRemisie = (kwoty, dalej = (s) => s) => {
 const przerwaPrzed = (runda) => {
   const s = zakladajac();
   if (runda === 1) return { ...s.widok("A"), licytacja: null, przerwa: { runda: 1, poprzednia: null, doplata: 0, pozostaloMs: 6_000 } };
-  while (!s.stan.przerwa) s.mija(1_000);
+  while (s.stan.przerwa?.runda !== runda) s.mija(1_000);
   return s.widok("A");
 };
 const PANEL = { gra: '[aria-label="Gra i ustawienia"]', efekt: ".przycisk-efekt", kategoria: ".panel-kategorie button:nth-child(4)", karty: ".cele .cel:nth-child(2)", twoje: ".cele .cel:nth-child(1)" };
@@ -139,5 +147,12 @@ export const WIDOKI = {
   "runda-2-dlugie-imiona": () => widok(rundaDruga().oferta("A", 10).mija(6_000), { imiona: DLUGIE }),
   "runda-2-dlugie-imiona-remis": () => widok(oferty({ A: 100, B: 450, C: 450, D: 450 }), { imiona: DLUGIE }),
   "runda-2-dlugie-imiona-widz": () => widok(oferty({ A: 100, B: 450, C: 450, D: 450 }).mija(3_000), { imiona: DLUGIE }),
+  "przerwa-3": () => ({ stan: { ...wiadomosc(zakladajac()), partia: przerwaPrzed(3) } }),
+  "runda-3-pierwsza-oferta": () => widok(rundaTrzecia()),
+  "runda-3-prowadzisz": () => widok(rundaTrzecia().oferta("D", 300).mija(1_000).oferta("A", 320).mija(4_000)),
+  "runda-3-innego": () => widok(rundaTrzecia().oferta("D", 300).mija(4_000)),
+  "runda-3-odkrycie": () => widok(rundaTrzecia().oferta("A", 320).mija(10_000)),
+  "runda-3-odkrycie-innego": () => widok(rundaTrzecia().oferta("C", 320).mija(10_000)),
+  "runda-3-bez-ofert": () => widok(rundaTrzecia(["unikaty 3", "unikaty 4"]).mija(10_000)),
   "runda-2-losowanie": () => { const s = oferty({ A: 100, B: 450, C: 300, D: 450 }); return widok(s.mija(3_000).mija(10_000)); },
 };

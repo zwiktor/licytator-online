@@ -23,7 +23,19 @@ export function zawin(nazwa, maks) {
   return linie;
 }
 
-export function rysujKarte({ kategoria, nazwa }, skala, t) {
+// Zakryta karta rundy 3: nic nie zdradza, serwer nie podaje nawet jej kategorii.
+function rysujRewers(skala, t) {
+  const svg = wezel("svg", { class: "karta-przedmiotu karta-rewers", viewBox: "-4 -4 386 536", width: 386 * skala, height: 536 * skala, role: "img", "aria-label": t("a11y.zakryta") });
+  svg.append(
+    wezel("rect", { width: 378, height: 528, rx: 18, fill: "var(--kolor-przycisk-plus50-tlo)", stroke: "var(--kolor-akcent-zloto)", "stroke-width": 8 }),
+    wezel("rect", { x: 28, y: 28, width: 322, height: 472, rx: 10, fill: "none", stroke: "var(--kolor-akcent-zloto)", "stroke-width": 3, "stroke-dasharray": "12 9" }),
+    wezel("text", { x: 189, y: 318, "text-anchor": "middle", class: "karta-nazwa karta-znak", "font-size": 150 }, "?"),
+  );
+  return svg;
+}
+
+export function rysujKarte({ kategoria, nazwa, zakryta }, skala, t) {
+  if (zakryta) return rysujRewers(skala, t);
   const kolor = (co) => `var(--kolor-kategoria-${kategoria}-${co})`;
   const kompakt = skala < KOMPAKT_PONIZEJ;
   const najdluzsze = Math.max(...nazwa.split(" ").map((s) => s.length));

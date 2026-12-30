@@ -135,6 +135,7 @@
 .karta-stolu { line-height: 0; filter: drop-shadow(var(--efekty-cienKarty-dx) var(--efekty-cienKarty-dy) var(--efekty-cienKarty-rozmycie) rgb(0 0 0 / var(--efekty-cienKarty-krycie))); transform-origin: 0 0; }
 .karta-stolu.wchodzi { transform-origin: 50% 50%; }
 .karta-przedmiotu text { fill: var(--kolor-tekst-naPanelu); }
+.karta-rewers .karta-znak { fill: var(--kolor-akcent-zloto); }
 .karta-nazwa { font-family: var(--typografia-nazwaKarty-rodzina); font-weight: var(--typografia-nazwaKarty-waga); }
 .karta-podpis { font-family: var(--typografia-tresc-rodzina); font-weight: 800; }
 

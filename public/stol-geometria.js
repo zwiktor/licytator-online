@@ -67,10 +67,12 @@ function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, par
       // Gracz z prawej mieści się między kartą a kolumną akcji.
       const szerPlakietki = Math.min(baza.plakietka * Math.min(k, Math.max(s, 0.9)), i === 3 && !para ? szer - prawyBrzegKarty - 8 : Infinity);
       const polowa = szerPlakietki / 2;
-      const x = Math.min(Math.max(X(g.x), polowa), szer - polowa);
+      // Przy parze w poziomie siadasz bliżej środka, żeby kafelki gracza z prawej nie zasłaniały Ci głowy.
+      const blizej = para && baza === BAZY.poziom && i === 0 ? 26 : 0;
+      const x = Math.min(Math.max(X(g.x - blizej), polowa), szer - polowa);
       // Napisy nie maleją ze stołem, więc przy dolnej krawędzi plakietka podjeżdża w górę razem z postacią.
-      // Pod graczem z lewej stoi w poziomie Bloker (44 px i odstęp).
-      const podSpodem = baza === BAZY.poziom && i === 2 ? 50 + (znacznik ? (para && poLicytacji ? 38 : 26) : 0) : 0;
+      // Pod graczem z lewej stoi w poziomie Bloker (44 px i odstęp), a po licytacji pary zaczyna się plakietka sąsiada.
+      const podSpodem = baza === BAZY.poziom && i === 2 ? (para && poLicytacji ? 72 : 50) + (znacznik ? 26 : 0) : 0;
       // Przy parze w poziomie karty sięgają niżej, więc gracz z prawej siada trochę niżej.
       const nizej = para && baza === BAZY.poziom && i === 3 ? 16 * s : 0;
       const plakietkaY = Math.min(Y(g.plakietka) + nizej, wys - (podSpodem + POD_PLAKIETKA + WYS_KAFELKOW + (rzedy[i] - 1) * RZAD_KAFELKOW) * k);
@@ -79,18 +81,18 @@ function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, par
         stopy: plakietkaY - (g.plakietka - g.y) * s,
         postac: g.postac * s,
         plakietka: { y: plakietkaY, szer: szerPlakietki },
-        kafelki: { x, y: plakietkaY + POD_PLAKIETKA * k, maks: maksKafelkow(baza, i) * k, znacznik: g.znacznik },
-        dymek: { x: X(g.dymek.x + (para && baza === BAZY.poziom && i === 1 ? 14 : 0)), y: Y(g.dymek.y) + (nizej || Math.min(0, plakietkaY - Y(g.plakietka))), od: g.dymek.od },
+        kafelki: { x, y: plakietkaY + POD_PLAKIETKA * k, maks: maksKafelkow(baza, i, para) * k, znacznik: g.znacznik },
+        dymek: { x: X(g.dymek.x - (blizej && 14) + (para && baza === BAZY.poziom && i === 1 && !poLicytacji ? 14 : 0)), y: Y(g.dymek.y) + (nizej || Math.min(0, plakietkaY - Y(g.plakietka))), od: g.dymek.od },
       };
     }),
   };
 }
 
 // Szerokość rzędu kafelków: gracze na dole mają więcej miejsca niż ich plakietka (stoi tam też znacznik).
-const maksKafelkow = (baza, i) => (baza === BAZY.poziom ? [224, 200, 172, 172][i] : i < 2 ? 320 : 190);
-export function maksRzedu(uklad, i, szer, k) {
+const maksKafelkow = (baza, i, para) => (baza === BAZY.poziom ? [para ? 190 : 224, 200, 172, 172][i] : i < 2 ? 320 : 190);
+export function maksRzedu(uklad, i, szer, k, para = false) {
   if (uklad === "pion") return i === 0 ? szer / k - 106 : Math.min(120, szer / k / 3 - 4);
-  return maksKafelkow(BAZY[uklad], i);
+  return maksKafelkow(BAZY[uklad], i, para);
 }
 
 // Niski telefon w pionie chowa kafelki przeciwników (widać je po dotknięciu gracza).
