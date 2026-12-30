@@ -48,6 +48,7 @@ const { default: worker, Table } = await import("../../src/server/worker.js");
 function obiektStolu() {
   const pamiec = new Map();
   const polaczenia = [];
+  const obiekt = { pamiec, polaczenia, alarm: null };
   const ctx = {
     id: "stol-testowy",
     getWebSockets: () => polaczenia,
@@ -55,11 +56,12 @@ function obiektStolu() {
     storage: {
       get: async (k) => pamiec.get(k),
       put: async (k, v) => { pamiec.set(k, structuredClone(v)); },
-      setAlarm: async () => {},
-      deleteAlarm: async () => {},
+      setAlarm: async (kiedy) => { obiekt.alarm = kiedy; },
+      deleteAlarm: async () => { obiekt.alarm = null; },
+      deleteAll: async () => { pamiec.clear(); obiekt.alarm = null; },
     },
   };
-  const obiekt = { pamiec, polaczenia, stol: new Table(ctx, {}) };
+  obiekt.stol = new Table(ctx, {});
   // Hibernacja: Cloudflare tworzy obiekt od nowa, zostają tylko pamięć trwała i gniazda.
   obiekt.uspij = () => { obiekt.stol = new Table(ctx, {}); };
   return obiekt;

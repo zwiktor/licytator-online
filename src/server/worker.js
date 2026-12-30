@@ -8,6 +8,10 @@ import { nowyStanStolu, wczytajStanStolu, akcjaStolu, uplywStolu, terminStolu, w
 import { zapiszAnkiete } from "./ankiety.js";
 
 const MAKS_POLACZEN = 16; // 4 graczy, kilka kart i urządzeń na zapas
+const DOBA_MS = 24 * 60 * 60 * 1_000;
+// Decyzja Wiktora z 30.12.2026: stół bez ruchu przez 30 dni znika. Zapis ruchu może być o dobę starszy niż ruch,
+// więc doliczamy dobę: stół znika między 30. a 31. dniem, nigdy wcześniej.
+const PORZUCONY_PO_MS = 31 * DOBA_MS;
 const PROBY_KODU = 20; // tyle razy losujemy kod, gdy trafiamy na zajęty
 const LITERY_KODU = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // bez I i O, żeby nie myliły się z 1 i 0
 
@@ -52,6 +56,7 @@ export class Table extends DurableObject {
     super(ctx, env);
     this.stan = null;
     this.kod = null; // kod stołu do komunikatów
+    this.ruch = null; // ostatni ruch gracza (z dokładnością do doby)
   }
 
   // Wołane przez /api/new. false: stół o tym kodzie już istnieje i zostaje nietknięty.
@@ -60,6 +65,7 @@ export class Table extends DurableObject {
     this.stan = nowyStanStolu();
     this.kod = kod;
     await Promise.all([this.ctx.storage.put("stol", this.stan), this.ctx.storage.put("kod", kod)]);
+    await this.odnotujRuch();
     return true;
   }
 
@@ -72,14 +78,50 @@ export class Table extends DurableObject {
     return this.stan;
   }
 
+  // Zapisujemy najwyżej raz na dobę, żeby nie dokładać zapisu do każdej oferty.
+  async odnotujRuch() {
+    const teraz = Date.now();
+    this.ruch ??= (await this.ctx.storage.get("ruch")) ?? null;
+    if (this.ruch !== null && teraz - this.ruch < DOBA_MS) return;
+    this.ruch = teraz;
+    await this.ctx.storage.put("ruch", teraz);
+    if (terminStolu(this.stan) === null) await this.ustawAlarm();
+  }
+
+  // Stół sprzed tej zmiany nie ma zapisanego ruchu: 30 dni liczy się od teraz.
+  async ostatniRuch() {
+    this.ruch ??= (await this.ctx.storage.get("ruch")) ?? null;
+    if (this.ruch === null) {
+      this.ruch = Date.now();
+      await this.ctx.storage.put("ruch", this.ruch);
+    }
+    return this.ruch;
+  }
+
+  // Jeden alarm na dwie sprawy: najbliższy termin w grze, a gdy go nie ma – sprzątanie porzuconego stołu.
+  async ustawAlarm() {
+    await this.ctx.storage.setAlarm(terminStolu(this.stan) ?? (await this.ostatniRuch()) + PORZUCONY_PO_MS);
+  }
+
+  // → true, gdy stół był porzucony i zniknął. Ankiety są w osobnej bazie i zostają.
+  async posprzatany() {
+    if (terminStolu(this.stan) !== null) return false;
+    if (Date.now() - (await this.ostatniRuch()) < PORZUCONY_PO_MS) return false;
+    for (const ws of this.ctx.getWebSockets()) {
+      this.wyslijBlad(ws, "brakStolu", "Stół był nieużywany przez 30 dni");
+      ws.close(4404, "Nie ma takiego stołu");
+    }
+    await this.ctx.storage.deleteAll(); // razem z alarmem; gdyby zawiodło, Cloudflare ponowi alarm
+    this.stan = this.kod = this.ruch = null;
+    return true;
+  }
+
   // Zapis stanu i ustawienie alarmu na najbliższy termin (koniec licytacji, koniec ekranu wyniku).
   async zapisz(nowy) {
     if (nowy === this.stan) return;
     this.stan = nowy;
     await this.ctx.storage.put("stol", nowy);
-    const termin = terminStolu(nowy);
-    if (termin === null) await this.ctx.storage.deleteAlarm();
-    else await this.ctx.storage.setAlarm(termin);
+    await this.ustawAlarm();
   }
 
   async fetch(request) {
@@ -123,7 +165,12 @@ export class Table extends DurableObject {
     if (!token) return this.wyslijBlad(ws, "brakTokenu", "Brak tokenu gracza");
     ws.serializeAttachment({ token });
 
+    if (!this.stan && !(await this.ctx.storage.get("stol"))) {
+      this.wyslijBlad(ws, "brakStolu", "Nie ma takiego stołu"); // zniknął, gdy karta była otwarta
+      return ws.close(4404, "Nie ma takiego stołu");
+    }
     const stan = await this.wczytaj();
+    await this.odnotujRuch();
     // 128 bitów: ziarna nie da się odgadnąć z odkrytych kart.
     const ziarno = Array.from(crypto.getRandomValues(new Uint32Array(4)));
     const ziarnoBotow = Array.from(crypto.getRandomValues(new Uint32Array(4)));
@@ -140,25 +187,23 @@ export class Table extends DurableObject {
 
   // Timer licytacji: Cloudflare budzi obiekt w chwili najbliższego terminu.
   async alarm() {
+    if (!this.stan && !(await this.ctx.storage.get("stol"))) return;
     const stan = await this.wczytaj();
+    if (await this.posprzatany()) return;
     const wynik = uplywStolu(stan, Date.now());
     await this.zapisz(wynik.stan);
-    if (wynik.stan === stan) {
-      // Alarm przyszedł za wcześnie: ustaw go ponownie.
-      const termin = terminStolu(stan);
-      if (termin !== null) await this.ctx.storage.setAlarm(termin);
-    }
+    if (wynik.stan === stan) await this.ustawAlarm(); // alarm przyszedł za wcześnie
     this.rozeslij(wynik.zdarzenia);
   }
 
   async webSocketClose() {
+    if (!this.stan && !(await this.ctx.storage.get("stol"))) return;
     await this.wczytaj();
     this.rozeslij();
   }
 
   async webSocketError() {
-    await this.wczytaj();
-    this.rozeslij();
+    await this.webSocketClose();
   }
 
   rozeslij(zdarzenia = []) {

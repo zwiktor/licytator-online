@@ -8,6 +8,7 @@ Stan na 30 grudnia 2026. Zasady wersji pudełkowej (instrukcja) uzupełnione o d
 - Tożsamość gracza to token w przeglądarce; po odświeżeniu gracz wraca na swoje miejsce. Gracz offline po prostu nie licytuje, gra nie czeka (`runda1.test.js`).
 - **Decyzje 30.12.2026 (bramka 1, `ekrany.test.js`):** stół istnieje dopiero po „Utwórz stół”; nieznany kod daje „Nie ma stołu o kodzie KOD” (`test/server/stol.test.js`). Komunikaty: „Pseudonim „X” jest już zajęty przy stole KOD”, „Stół KOD jest pełny”, „Na stole KOD trwa partia”. Pseudonim 1–20 znaków, zmiana tylko w lobby. Ustawienia (dźwięk, wibracje, rozmiar tekstu – „Duży” = 125%) tylko w przeglądarce.
 - Mecz trwa do 2 wygranych partii, najwyżej 5. Kolejną partię startuje gospodarz; scenariusz jest losowany spośród niezagranych (po zagraniu trzech – spośród wszystkich). Kilka osób z drugą wygraną w tej samej partii wygrywa mecz wspólnie. „Nowy mecz” wraca do lobby z tymi samymi graczami (`mecz.test.js`).
+- Stół bez ruchu gracza przez 30 dni znika razem z kodem (decyzja 30.12.2026, `sprzatanie.test.js`). Zapisane ankiety zostają.
 
 ## Przebieg partii
 
