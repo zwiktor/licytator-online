@@ -105,5 +105,5 @@ Decyzje Wiktora z 18.12.2026. Testy: `test/domain/tryb-testowy.test.js`.
 - Zastępuje jeden przycisk „Przebij” (+50 zł) i kwoty co 50 zł. Zmiana tylko w wersji online, wersja pudełkowa zostaje przy 50 zł.
 - Boty zostają przy ofertach 100–300 zł co 50.
 - Starszy ekran wysyłający „przebij” bez kwoty przebicia dostaje +50 zł.
-- Wersja zasad zapisywana w ankiecie: 6 (od bufora 1 s: 7).
+- Wersja zasad zapisywana w ankiecie: 6 (od bufora 1 s: 7, od oferty zablokowanego w mocy: 8).
 - Stół testowy: skróty pomijające licytację nadal przypisują kartę za 50 zł (decyzja Wiktora z 19.12.2026).

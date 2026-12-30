@@ -51,8 +51,8 @@ export function rozdaj({ scenariusz, ziarno, teraz }) {
     kolekcja: [],
     numerWiedzy: nr,
     wiedza: [
-      { rodzaj: "specjalnosc", kategoria: dane.wiedza[nr].specjalnosc, pokazanoKomu: [] },
-      { rodzaj: "wspolna", kategoria: dane.wiedza[nr].wspolna, pokazanoKomu: [] },
+      { rodzaj: "specjalnosc", kategoria: dane.wiedza[nr].specjalnosc },
+      { rodzaj: "wspolna", kategoria: dane.wiedza[nr].wspolna },
     ],
   }));
 
@@ -96,22 +96,17 @@ function zablokowani(licytacja) {
   return new Set(licytacja.blokady.map((b) => b.kogo));
 }
 
-// Najwyższa ważna oferta licytacji jawnej i dogrywki: oferty rosną,
-// więc to ostatnia oferta gracza niezablokowanego.
+// Najwyższa oferta licytacji jawnej i dogrywki: oferty rosną, więc to ostatnia.
+// Blokada jej nie cofa: zablokowany już nie licytuje, ale jego oferta zostaje w mocy
+// (decyzja 29.12.2026). W rundzie 2 jest inaczej, patrz wazneOfertyWCiemno.
 function najwyzsza(licytacja) {
   if (licytacja.rodzaj === "ciemno") return null;
-  const wykluczeni = zablokowani(licytacja);
-  for (let i = licytacja.oferty.length - 1; i >= 0; i--) {
-    const o = licytacja.oferty[i];
-    if (!wykluczeni.has(o.gracz)) return o;
-  }
-  return null;
+  return licytacja.oferty[licytacja.oferty.length - 1] ?? null;
 }
 
-// Cena licytacji jawnej i dogrywki: najwyższa złożona kwota, także zablokowanego gracza.
-// Blokada nie cofa licytacji – kolejna oferta musi przebić cenę (decyzja 2026-12-16).
+// Cena licytacji jawnej i dogrywki; kolejna oferta musi ją przebić.
 function cena(licytacja) {
-  return licytacja.oferty.length ? licytacja.oferty[licytacja.oferty.length - 1].kwota : null;
+  return najwyzsza(licytacja)?.kwota ?? null;
 }
 
 // Ile zostało bufora po ostatniej zmianie ceny. Startuje tylko z ofertą: nie z blokadą,
@@ -145,7 +140,6 @@ export function akcjaPartii(stan, gracz, akcja, teraz) {
     case "przebij": return przebij(stan, gracz, akcja.nad ?? null, akcja.podbicie ?? DOMYSLNE_PRZEBICIE, teraz);
     case "gotowy": return gotowy(stan, gracz, teraz);
     case "blokuj": return blokuj(stan, gracz, akcja.cel, teraz);
-    case "pokaz-wiedze": return pokazWiedze(stan, gracz, akcja.karta, akcja.komu);
     default: return blad(stan, "nieznanaAkcja", "Nieznana akcja");
   }
 }
@@ -248,18 +242,6 @@ function blokuj(stan, gracz, cel, teraz) {
   if (l.rodzaj === "jawna") nowy.licytacja.koniec = teraz + CZAS_LICYTACJI_MS;
   kompletOfert(nowy, teraz); // R2: blokada ostatniego, na którego czekamy, kończy zbieranie
   return { stan: nowy, blad: null, zdarzenia: [{ typ: "blokada", kto: gracz, kogo: cel }] };
-}
-
-function pokazWiedze(stan, gracz, nrKarty, komu) {
-  if (nrKarty !== 0 && nrKarty !== 1) return blad(stan, "nieznanaKarta", "Nieznana karta wiedzy");
-  if (!Array.isArray(komu)) return blad(stan, "brakGraczy", "Wybierz graczy");
-  const odbiorcy = [...new Set(komu)].filter((g) => Number.isInteger(g) && g >= 0 && g < LICZBA_GRACZY && g !== gracz);
-  if (odbiorcy.length === 0) return blad(stan, "brakGraczy", "Wybierz graczy");
-
-  const nowy = structuredClone(stan);
-  const w = nowy.gracze[gracz].wiedza[nrKarty];
-  w.pokazanoKomu = [...new Set([...w.pokazanoKomu, ...odbiorcy])].sort();
-  return { stan: nowy, blad: null, zdarzenia: [{ typ: "pokazano-wiedze", gracz, karta: nrKarty, komu: odbiorcy }] };
 }
 
 // ---------- Upływ czasu ----------
@@ -477,6 +459,11 @@ function kartaWiedzy(stan, w) {
   };
 }
 
+// Miejsce drugiego gracza z tą samą wspólną kartą wiedzy (scenariusz daje ją zawsze dwóm).
+function wspolnik(stan, gracz, kategoria) {
+  return stan.gracze.findIndex((g, i) => i !== gracz && g.wiedza.some((w) => w.rodzaj === "wspolna" && w.kategoria === kategoria));
+}
+
 function widokLicytacji(l, gracze, gracz, teraz) {
   const wspolne = {
     rodzaj: l.rodzaj,
@@ -498,12 +485,11 @@ function widokLicytacji(l, gracze, gracz, teraz) {
     };
   }
   const n = najwyzsza(l);
-  const autorCeny = l.oferty[l.oferty.length - 1]?.gracz;
   return {
     ...wspolne,
     najwyzsza: n && { gracz: n.gracz, kwota: n.kwota },
-    cena: cena(l), // może być wyższa niż najwyzsza, gdy prowadzący został zablokowany
-    buforMs: autorCeny === gracz ? 0 : buforMs(l, teraz), // tylko po cudzej ofercie
+    cena: cena(l),
+    buforMs: n?.gracz === gracz ? 0 : buforMs(l, teraz), // tylko po cudzej ofercie
     ...(l.rodzaj === "dogrywka" ? { uczestnicy: l.uczestnicy, prog: l.prog } : {}),
   };
 }
@@ -511,14 +497,6 @@ function widokLicytacji(l, gracze, gracz, teraz) {
 export function widokPartii(stan, gracz, teraz) {
   const dane = SCENARIUSZE[stan.scenariusz];
   const ja = stan.gracze[gracz];
-
-  const pokazanaWiedza = [];
-  stan.gracze.forEach((g, i) => {
-    if (i === gracz) return;
-    g.wiedza.forEach((w, nr) => {
-      if (w.pokazanoKomu.includes(gracz)) pokazanaWiedza.push({ od: i, karta: nr, ...kartaWiedzy(stan, w) });
-    });
-  });
 
   const w = stan.wynik;
   return {
@@ -548,8 +526,11 @@ export function widokPartii(stan, gracz, teraz) {
       bloker: g.bloker,
       kolekcja: g.kolekcja.map(publicznaKarta),
     })),
-    mojaWiedza: ja ? ja.wiedza.map((x, nr) => ({ karta: nr, pokazanoKomu: x.pokazanoKomu, ...kartaWiedzy(stan, x) })) : [],
-    pokazanaWiedza,
+    mojaWiedza: ja ? ja.wiedza.map((x, nr) => ({
+      karta: nr,
+      ...kartaWiedzy(stan, x),
+      ...(x.rodzaj === "wspolna" ? { wspolnik: wspolnik(stan, gracz, x.kategoria) } : {}),
+    })) : [],
     licytacja: stan.licytacja && widokLicytacji(stan.licytacja, stan.gracze, gracz, teraz),
     wynik: w && {
       karty: w.karty.map(publicznaKarta),

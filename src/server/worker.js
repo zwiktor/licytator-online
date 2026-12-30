@@ -138,8 +138,7 @@ export class Table extends DurableObject {
         .map((w) => w.deserializeAttachment()?.token)
     );
     const teraz = Date.now();
-    // Zdarzenia publiczne: bez pokazanych kart wiedzy (te widać tylko w widoku odbiorcy).
-    const publiczne = zdarzenia.filter((z) => z.typ !== "pokazano-wiedze" && !z.prywatne);
+    const publiczne = zdarzenia.filter((z) => !z.prywatne);
     for (const ws of polaczenia) {
       const token = ws.deserializeAttachment()?.token;
       if (!token) continue;

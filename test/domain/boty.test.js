@@ -126,6 +126,9 @@ cecha("Bot w licytacji jawnej", () => {
   scenariusz("Bot nie licytuje, gdy jego kwota nie przebija najwyższej oferty o 50", () => {
     let stan = czekaj(stolZBotami(3), 0, P).stan;
     stan = akcjaStolu(stan, "a", { typ: "oferta", kwota: 300 }, { teraz: P + 500 }).stan;
+    const poBotach = czekaj(stan, P + 500, P + 4_000);
+    oczekuj.ok(poBotach.stan.boty.plany.every((p) => p.zrobiony), "wszystkie boty już próbowały");
+    oczekuj.equal(poBotach.stan.partia.licytacja.koniecBufora, P + 1_500, "odrzucona oferta bota nie przedłuża bufora");
     const { stan: po } = czekaj(stan, P + 500, P + 10_500);
     oczekuj.equal(ofertyBotow(czekaj(stan, P + 500, P + 10_000).zdarzenia).length, 0);
     oczekuj.equal(po.partia.gracze[0].kolekcja.length, 1, "karta przypadła Ani");
@@ -147,8 +150,8 @@ cecha("Bot w licytacji jawnej", () => {
     oczekuj.ok(stan.partia.runda >= 2, "runda 1 się skończyła");
     const wygraneBotow = stan.partia.historia.filter((h) => h.runda === 1 && h.zwyciezca !== null && h.zwyciezca !== 0).length;
     oczekuj.ok(wygraneBotow >= 4, `boty wygrały ${wygraneBotow} kart`);
-    // Bot nie używa Blokera ani kart wiedzy.
-    oczekuj.ok(!zdarzenia.some((z) => z.typ === "blokada" || z.typ === "pokazano-wiedze"));
+    // Bot nie używa Blokera.
+    oczekuj.ok(!zdarzenia.some((z) => z.typ === "blokada"));
     for (const g of stan.partia.gracze.slice(1)) oczekuj.equal(g.bloker, "gotowy");
   });
 

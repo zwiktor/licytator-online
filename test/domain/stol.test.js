@@ -102,10 +102,10 @@ cecha("Stół: wersja 3 (runda 3)", () => {
   });
 });
 
-cecha("Stół: wersja 7 (bufor 1 s, efekty w historii)", () => {
-  scenariusz("Partia zapisana przez wersję 6 wraca do lobby, a gracze i boty zostają na miejscach", () => {
+cecha("Stół: wersja 8 (bufor 1 s, oferta zablokowanego w mocy)", () => {
+  scenariusz("Partia zapisana przez wersję 7 wraca do lobby, a gracze i boty zostają na miejscach", () => {
     const trwa = poStarcie(stolZGraczami());
-    const stan = wczytajStanStolu({ ...trwa, wersja: 6 });
+    const stan = wczytajStanStolu({ ...trwa, wersja: 7 });
     oczekuj.equal(stan.partia, null);
     oczekuj.equal(stan.lobby.faza, "lobby");
     oczekuj.deepEqual(stan.lobby.miejsca, trwa.lobby.miejsca);
