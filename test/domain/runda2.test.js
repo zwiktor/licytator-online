@@ -37,11 +37,10 @@ cecha("Przygotowanie do partii", () => {
     oczekuj.equal(widok.mojaWiedza.length, 2, "karty wiedzy widać od razu");
   });
 
-  scenariusz("W czasie przygotowania nie można licytować ani blokować, ale można pokazać kartę wiedzy", () => {
+  scenariusz("W czasie przygotowania nie można licytować ani blokować", () => {
     const stan = rozdaj({ scenariusz: "2", ziarno: 1, teraz: 0 });
     oczekuj.ok(akcjaPartii(stan, G.A, { typ: "oferta", kwota: 100 }, 1_000).blad);
     oczekuj.ok(akcjaPartii(stan, G.A, { typ: "blokuj", cel: G.B }, 1_000).blad);
-    oczekuj.equal(akcjaPartii(stan, G.A, { typ: "pokaz-wiedze", karta: 0, komu: [G.B] }, 1_000).blad, null);
   });
 
   scenariusz("Po 60 s i komunikacie rundy odkrywa się pierwsza karta rundy 1 z timerem 10 s", () => {
@@ -431,7 +430,7 @@ cecha("Widok gracza w rundzie 2", () => {
 
 function lotyWWidoku(widok) {
   const loty = new Set();
-  JSON.stringify({ ...widok, mojaWiedza: [], pokazanaWiedza: [] }, (klucz, v) => {
+  JSON.stringify({ ...widok, mojaWiedza: [] }, (klucz, v) => {
     if (klucz === "lot") loty.add(v);
     return v;
   });

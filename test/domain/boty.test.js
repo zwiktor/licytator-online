@@ -147,8 +147,8 @@ cecha("Bot w licytacji jawnej", () => {
     oczekuj.ok(stan.partia.runda >= 2, "runda 1 się skończyła");
     const wygraneBotow = stan.partia.historia.filter((h) => h.runda === 1 && h.zwyciezca !== null && h.zwyciezca !== 0).length;
     oczekuj.ok(wygraneBotow >= 4, `boty wygrały ${wygraneBotow} kart`);
-    // Bot nie używa Blokera ani kart wiedzy.
-    oczekuj.ok(!zdarzenia.some((z) => z.typ === "blokada" || z.typ === "pokazano-wiedze"));
+    // Bot nie używa Blokera.
+    oczekuj.ok(!zdarzenia.some((z) => z.typ === "blokada"));
     for (const g of stan.partia.gracze.slice(1)) oczekuj.equal(g.bloker, "gotowy");
   });
 

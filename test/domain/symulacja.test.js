@@ -21,6 +21,7 @@ function rozegrajPartie(ziarno) {
   const wyciekiKwot = [];
   const bledyBezKodu = [];
   const przebiciaWBuforze = [];
+  const zleRozliczone = [];
   const wyciekiZakrytej = [];
   while (!stan.koniecPartii && kroki++ < 20_000) {
     // Kilka losowych akcji botów, potem skok czasu.
@@ -47,13 +48,18 @@ function rozegrajPartie(ziarno) {
     teraz = losuj() < 0.5 ? termin : teraz + Math.floor(losuj() * 6_000);
     // Zakryta karta R3: nie może być w żadnym widoku ani zdarzeniu przed końcem licytacji.
     const l = stan.licytacja;
+    const ostatnia = l && l.rodzaj !== "ciemno" ? l.oferty.at(-1) : null;
+    const ileRozliczonych = stan.historia.length;
     if (l?.zakryta !== undefined) {
       const lot = l.karty[l.zakryta];
       const widok = widokPartii(stan, Math.floor(losuj() * 4), teraz);
-      const tekst = JSON.stringify({ ...widok, mojaWiedza: [], pokazanaWiedza: [] });
+      const tekst = JSON.stringify({ ...widok, mojaWiedza: [] });
       if (tekst.includes(`"lot":${lot},`) || tekst.includes(`"lot":${lot}}`)) wyciekiZakrytej.push({ lot, gdzie: "widok" });
     }
     const wynik = uplyw(stan, teraz);
+    // Licytacja jawna: kartę zawsze bierze najwyższa oferta za swoją kwotę, także zablokowanego gracza.
+    const wpis = wynik.stan.historia[ileRozliczonych];
+    if (ostatnia && wpis && (wpis.zwyciezca !== ostatnia.gracz || wpis.cena !== ostatnia.kwota)) zleRozliczone.push(wpis);
     if (wynik.stan !== stan) ostatniaOferta = null; // nowy etap: bufor nie przechodzi na następną kartę
     for (const z of wynik.zdarzenia) {
       if (z.typ === "odkryta" && z.runda === 3 && z.karty.includes(stan.rundy[3][z.indeks][1])) wyciekiZakrytej.push({ gdzie: "zdarzenie" });
@@ -64,19 +70,20 @@ function rozegrajPartie(ziarno) {
     }
     stan = wynik.stan;
   }
-  return { stan, kroki, premie, straty, wyciekiKwot, wyciekiZakrytej, bledyBezKodu, przebiciaWBuforze };
+  return { stan, kroki, premie, straty, wyciekiKwot, wyciekiZakrytej, bledyBezKodu, przebiciaWBuforze, zleRozliczone };
 }
 
 cecha("Symulator pełnej partii", () => {
   scenariusz(`W ${PARTIE} losowych pełnych partiach żadna zasada nie zostaje złamana`, () => {
     for (let z = 0; z < PARTIE; z++) {
-      const { stan, kroki, premie, straty, wyciekiKwot, wyciekiZakrytej, bledyBezKodu, przebiciaWBuforze } = rozegrajPartie(z);
+      const { stan, kroki, premie, straty, wyciekiKwot, wyciekiZakrytej, bledyBezKodu, przebiciaWBuforze, zleRozliczone } = rozegrajPartie(z);
       const opis = `partia z ziarnem ${z}`;
 
       oczekuj.equal(stan.koniecPartii, true, `${opis}: partia się kończy (${kroki} kroków)`);
       oczekuj.deepEqual(wyciekiZakrytej, [], `${opis}: zakryta karta wyciekła przed końcem licytacji`);
       oczekuj.deepEqual(bledyBezKodu, [], `${opis}: błąd bez kodu`);
       oczekuj.deepEqual(przebiciaWBuforze, [], `${opis}: przyjęte przebicie w buforze 1 s`);
+      oczekuj.deepEqual(zleRozliczone, [], `${opis}: licytacja jawna rozliczona inaczej niż najwyższą ofertą`);
       // Wynik końcowy: suma = składniki, rzut 1–6, zwycięzcy mają najwyższy wynik.
       const w = stan.wynikKoncowy;
       oczekuj.ok(w.rzut >= 1 && w.rzut <= 6, `${opis}: rzut ${w.rzut}`);

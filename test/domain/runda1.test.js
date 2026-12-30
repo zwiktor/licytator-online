@@ -290,22 +290,14 @@ cecha("Runda 1: Bloker", () => {
   });
 
   // Zakładając: oferty 100 (A), 150 (C), 250 (B), timer 3 s  Gdy: D blokuje B
-  // Wtedy: prowadzi 150 (C), cena zostaje 250 (zmiana 2026-12-16), timer od 10 s
-  scenariusz("Po blokadzie prowadzącego prowadzi najlepsza oferta pozostałych, a cena zostaje", () => {
+  // Wtedy: B nadal prowadzi z 250 i bez przebicia bierze kartę (zmiana 2026-12-29), timer od 10 s
+  scenariusz("Po blokadzie prowadzącego jego oferta zostaje w mocy", () => {
     const s = zakladajac({ karta: "egipt 1" }).oferta("A", 100).oferta("C", 150).oferta("B", 250).mija(7_000).blokuje("D", "B");
-    oczekuj.deepEqual(s.widok("A").licytacja.najwyzsza, { gracz: G.C, kwota: 150 });
+    oczekuj.deepEqual(s.widok("A").licytacja.najwyzsza, { gracz: G.B, kwota: 250 });
     oczekuj.equal(s.widok("A").licytacja.pozostaloMs, 10_000);
     s.mija(10_000);
-    oczekuj.equal(s.gracz("C").gotowka, 850);
-    oczekuj.equal(s.gracz("B").gotowka, 1000);
-  });
-
-  // Zakładając: jedyna oferta 100 (B)  Gdy: A blokuje B  Wtedy: nikt nie prowadzi, cena 100, bez przebicia karta wychodzi
-  scenariusz("Blokada jedynego licytującego zostawia licytację bez prowadzącego", () => {
-    const s = zakladajac().oferta("B", 100).blokuje("A", "B");
-    oczekuj.equal(s.widok("C").licytacja.najwyzsza, null);
-    s.mija(10_000);
-    oczekuj.equal(s.stan.wyszly.length, 1);
+    oczekuj.equal(s.gracz("B").gotowka, 750);
+    oczekuj.equal(s.gracz("C").gotowka, 1000);
   });
 
   // Zakładając: karta właśnie odkryta  Gdy: A blokuje C  Wtedy: przyjęta, C nie licytuje
@@ -447,27 +439,12 @@ cecha("Widok gracza w rundzie 1", () => {
     }
   });
 
-  // Zakładając: B nikomu nie pokazał kart wiedzy  Wtedy: A nie widzi ich kategorii ani wartości
-  scenariusz("Gracz nie widzi cudzych kart wiedzy, dopóki ich nie pokazano", () => {
+  // Wtedy: A nie widzi ich kategorii ani wartości
+  scenariusz("Gracz nie widzi cudzych kart wiedzy", () => {
     const s = zakladajac();
     const widok = s.widok("A");
-    oczekuj.deepEqual(widok.pokazanaWiedza, []);
+    oczekuj.ok(!("pokazanaWiedza" in widok));
     oczekuj.ok(!("wiedza" in widok.gracze[G.B]));
-  });
-
-  // Zakładając: B pokazuje specjalność graczom A i C  Wtedy: A i C ją widzą, D nie; wspólna B ukryta
-  scenariusz("Pokazana karta wiedzy trafia tylko do wybranych graczy", () => {
-    const s = zakladajac().gdy("B", { typ: "pokaz-wiedze", karta: 0, komu: [G.A, G.C] });
-    oczekuj.equal(s.blad, null);
-    const specB = s.gracz("B").wiedza[0].kategoria;
-    for (const litera of ["A", "C"]) {
-      const pokazane = s.widok(litera).pokazanaWiedza;
-      oczekuj.equal(pokazane.length, 1);
-      oczekuj.equal(pokazane[0].od, G.B);
-      oczekuj.equal(pokazane[0].kategoria, specB);
-      oczekuj.equal(pokazane[0].rodzaj, "specjalnosc");
-    }
-    oczekuj.deepEqual(s.widok("D").pokazanaWiedza, []);
   });
 
   // Zakładając: A 750, B 1000, C 350, D 900; B i D z użytymi Blokerami
@@ -491,7 +468,7 @@ cecha("Widok gracza w rundzie 1", () => {
 // Wszystkie numery LOT, które pojawiają się w widoku (pole „lot”).
 function lotyWWidoku(widok, { bezWiedzy = false } = {}) {
   const loty = new Set();
-  const kopia = bezWiedzy ? { ...widok, mojaWiedza: [], pokazanaWiedza: [] } : widok;
+  const kopia = bezWiedzy ? { ...widok, mojaWiedza: [] } : widok;
   JSON.stringify(kopia, (klucz, v) => {
     if (klucz === "lot") loty.add(v);
     return v;

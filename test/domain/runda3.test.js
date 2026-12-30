@@ -30,7 +30,7 @@ function lotyW(obiekt) {
   JSON.stringify(obiekt, (klucz, v) => { if (klucz === "lot") loty.add(v); return v; });
   return loty;
 }
-const bezWiedzy = (w) => ({ ...w, mojaWiedza: [], pokazanaWiedza: [] });
+const bezWiedzy = (w) => ({ ...w, mojaWiedza: [] });
 
 cecha("Runda 3: start rundy", () => {
   scenariusz("Runda 3 zaczyna się od pierwszej pary z rozdania: pierwsza karta odkryta, druga zakryta", () => {
@@ -98,7 +98,7 @@ cecha("Runda 3: zakryta karta", () => {
     const s = runda3({ para: ["inkowie 2", "orient 4"] });
     for (const litera of ["A", "B", "C", "D"]) {
       for (const w of s.widok(litera).mojaWiedza) {
-        oczekuj.deepEqual(Object.keys(w).sort(), ["karta", "kategoria", "pokazanoKomu", "pozycje", "rodzaj"]);
+        oczekuj.deepEqual(Object.keys(w).sort(), ["karta", "kategoria", "pozycje", "rodzaj", ...(w.rodzaj === "wspolna" ? ["wspolnik"] : [])]);
         for (const p of w.pozycje) oczekuj.deepEqual(Object.keys(p).sort(), ["lot", "nazwa", "nr", "wartosc"]);
       }
     }
@@ -183,10 +183,10 @@ cecha("Runda 3: Bloker", () => {
     oczekuj.ok(s.stan.licytacja, "trwa do t = 19 s");
   });
 
-  scenariusz("Oferty zablokowanego przestają się liczyć także w licytacji pary", () => {
+  scenariusz("Oferta zablokowanego prowadzącego zostaje w mocy także w licytacji pary", () => {
     const s = runda3({ para: ["orient 1", "egipt 2"] }).oferta("B", 300).oferta("A", 400).blokuje("C", "A").mija(10_000);
-    oczekuj.equal(s.gracz("B").kolekcja.length, 2);
-    oczekuj.equal(s.gracz("A").kolekcja.length, 0);
+    oczekuj.equal(s.gracz("A").kolekcja.length, 2);
+    oczekuj.equal(s.gracz("B").kolekcja.length, 0);
   });
 
   scenariusz("Bloker odświeżony we wcześniejszej rundzie można użyć w rundzie 3", () => {
@@ -347,13 +347,5 @@ cecha("Widok gracza w rundzie 3", () => {
     JSON.stringify(w, (klucz, v) => { if (klucz === "wartosc") wartosci++; return v; });
     oczekuj.equal(wartosci, 10);
     oczekuj.equal(w.tabelaWartosci, null);
-  });
-});
-
-cecha("Koniec partii: akcje", () => {
-  scenariusz("Po końcu partii nie można też pokazywać kart wiedzy", () => {
-    const s = runda3();
-    for (let i = 0; i < 4; i++) s.pominLicytacje();
-    oczekuj.ok(s.gdy("A", { typ: "pokaz-wiedze", karta: 0, komu: [G.B] }).blad);
   });
 });
