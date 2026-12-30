@@ -83,8 +83,8 @@ export function utworzPrzygotowanie(kontener, { t, kod, wyslij }) {
       const { partia: p, miejsca, ty } = stan;
       const { gotowi } = p.przygotowanie;
       scenariusz.textContent = t("przygotowanie.scenariusz", { nr: p.scenariusz.nr, nazwa: p.scenariusz.nazwa });
-      start.textContent = t("przygotowanie.start", { kwota: p.scenariusz.gotowkaStartowa });
-      info.textContent = t(ty < 0 ? "przygotowanie.ogladasz" : "przygotowanie.info");
+      start.textContent = ty < 0 ? t("przygotowanie.ogladasz") : t("przygotowanie.start", { kwota: p.scenariusz.gotowkaStartowa });
+      info.textContent = t("przygotowanie.info");
       const klucz = JSON.stringify([gotowi, miejsca]);
       if (klucz !== narysowani) {
         narysowani = klucz;

@@ -5,6 +5,12 @@ import { KATEGORIE, opiszPanel } from "./panel-model.js";
 import { przelacznik, rysujOpis } from "./panel.js";
 import { ustawienie, zapiszUstawienie } from "./ustawienia.js";
 
+const otwarte = new Set();
+// Zmiana ekranu (np. gospodarz rozpoczął partię): okna starego ekranu znikają razem z nasłuchem klawiszy.
+export function zamknijOkna() {
+  for (const zamknij of [...otwarte].reverse()) zamknij();
+}
+
 // Okno modalne: reszta ekranu jest nieczynna, Esc i × zamykają, fokus wraca tam, skąd przyszedł.
 export function otworzOkno(ekran, { t, tytul, tresc, klasa = "", przyZamknieciu = () => {} }) {
   const powrot = document.activeElement;
@@ -28,13 +34,14 @@ export function otworzOkno(ekran, { t, tytul, tresc, klasa = "", przyZamknieciu 
   document.addEventListener("keydown", klawisz, true);
 
   function zamknij() {
-    if (!nakladka.isConnected) return;
+    if (!otwarte.delete(zamknij)) return;
     document.removeEventListener("keydown", klawisz, true);
     nakladka.remove();
     for (const e of pod) e.inert = false;
     if (powrot?.isConnected) powrot.focus({ preventScroll: true });
     przyZamknieciu();
   }
+  otwarte.add(zamknij);
   return zamknij;
 }
 
@@ -111,16 +118,21 @@ export function utworzRozlaczenie(ekran, t) {
   const okno = el("div", "rozlaczenie", el("div", "rozlaczenie-okno", el("div", "rozlaczenie-tytul", t("polaczenie.tytul")), el("div", null, t("polaczenie.opis")), stan));
   okno.setAttribute("role", "alert");
   let zegar = null;
+  let pod = []; // pod oknem nic nie działa, także z klawiatury
   return {
     pokaz(odebrany) {
       clearInterval(zegar);
       const odswiez = () => (stan.textContent = t("polaczenie.stan", { s: Math.round((performance.now() - odebrany) / 1000) }));
       odswiez();
       zegar = setInterval(odswiez, 1_000);
+      if (!okno.isConnected) pod = [...ekran.children].filter((e) => !e.inert);
+      for (const e of pod) e.inert = true;
       ekran.append(okno);
     },
     ukryj() {
       clearInterval(zegar);
+      for (const e of pod) e.inert = false;
+      pod = [];
       okno.remove();
     },
   };

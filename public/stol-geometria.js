@@ -54,6 +54,8 @@ function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, par
   const Y = (y) => (wys - baza.wys * s) / 2 + y * s;
   const prawyBrzegKarty = X(baza.karty[0].x + 378 * baza.karty[0].skala);
   const wynik = para ? baza.wynikPary : baza.wynik;
+  // Poziom po licytacji pary: gdy masz dwa rzędy kafelków, stoisz wyżej, więc gracz z prawej i panel wyniku robią Ci miejsce.
+  const ustepuje = baza === BAZY.poziom && para && poLicytacji && rzedy[0] > 1;
   const mala = (o) => ({ x: X(o.x), y: Y(o.y), skala: o.skala * s });
 
   return {
@@ -61,7 +63,7 @@ function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, par
     obrus: { x: X(baza.obrus.x), y: Y(baza.obrus.y), rx: baza.obrus.rx * s, ry: baza.obrus.ry * s },
     karty: (para ? baza.para : baza.karty).map(mala),
     // Poziom: panel stoi dołem tuż nad plakietką gracza z prawej, bo jego wysokość zależy od tekstu.
-    wynik: { x: X(wynik.x), y: baza === BAZY.poziom ? Y(baza.gracze[3].plakietka) - 5 : Y(wynik.y), szer: wynik.szer * (s < 1 ? s : k), karty: wynik.karty.map(mala) },
+    wynik: { x: X(wynik.x - (ustepuje ? 28 : 0)), y: baza === BAZY.poziom ? Y(baza.gracze[3].plakietka) - 5 : Y(wynik.y), szer: wynik.szer * (s < 1 ? s : k), karty: wynik.karty.map(mala) },
     kafelkiPrzeciwnikow: true,
     gracze: baza.gracze.map((g, i) => {
       // Gracz z prawej mieści się między kartą a kolumną akcji.
@@ -74,7 +76,7 @@ function zBazy(baza, szer, wys, k, { rzedy = [1, 1, 1, 1], znacznik = false, par
       // Pod graczem z lewej stoi w poziomie Bloker (44 px i odstęp), a po licytacji pary zaczyna się plakietka sąsiada.
       const podSpodem = baza === BAZY.poziom && i === 2 ? (para && poLicytacji ? 72 : 50) + (znacznik ? 26 : 0) : 0;
       // Przy parze w poziomie karty sięgają niżej, więc gracz z prawej siada trochę niżej.
-      const nizej = para && baza === BAZY.poziom && i === 3 ? 16 * s : 0;
+      const nizej = para && baza === BAZY.poziom && i === 3 ? (ustepuje ? -22 : 16) * s : 0;
       const plakietkaY = Math.min(Y(g.plakietka) + nizej, wys - (podSpodem + POD_PLAKIETKA + WYS_KAFELKOW + (rzedy[i] - 1) * RZAD_KAFELKOW) * k);
       return {
         x,

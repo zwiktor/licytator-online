@@ -41,7 +41,11 @@ export function utworzLobby(kontener, { t, kod, wyslij, testDozwolony, opusc }) 
     if (testowy) {
       testowy.type = "checkbox";
       testowy.checked = o.testowy.wlaczony;
-      testowy.onchange = () => wyslij({ typ: "testowy", wlaczony: testowy.checked });
+      testowy.dataset.klucz = "testowy";
+      testowy.onchange = () => {
+        wyslij({ typ: "testowy", wlaczony: testowy.checked });
+        testowy.checked = o.testowy.wlaczony; // zmieni go dopiero odpowiedź serwera
+      };
     }
     const aktywny = document.activeElement?.dataset?.klucz;
     const zKluczem = (e, klucz) => { e.dataset.klucz = klucz; return e; };
@@ -71,11 +75,17 @@ export function utworzLobby(kontener, { t, kod, wyslij, testDozwolony, opusc }) 
 
   return {
     pokaz(nowy) {
+      const pierwszy = !stan;
       stan = nowy;
       const o = opiszLobby(stan, t, { kod, testDozwolony });
       const klucz = JSON.stringify(o);
       if (klucz !== narysowane) rysuj(o); // bez zmian nie podmieniamy przycisków pod palcem
       narysowane = klucz;
+      if (pierwszy) {
+        const tytul = naglowek.querySelector("h1");
+        tytul.tabIndex = -1;
+        tytul.focus({ preventScroll: true });
+      }
     },
     ekran,
     usun,
