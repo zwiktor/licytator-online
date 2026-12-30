@@ -24,6 +24,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   let stan = null;
   let poprzedni = null; // poprzedni stan: salda do odliczania
   let wybieram = false; // trwa wybór celu Blokera
+  let blokadaWyslana = 0; // do kiedy drugie dotknięcie celu nic nie wysyła; cudzy stan tego nie skraca
   let wcisniety = null; // ostatnio dotknięte przebicie
   let opis = null;
   let okno = null; // { uklad, szer, wys, k }
@@ -83,7 +84,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
 
   const scena = el("div", "scena"); // tu stół rysuje się od nowa
   const cele = [0, 1, 2].map((n) => {
-    const cel = el("button", "cel");
+    const cel = el("button", "cel", el("span", "cel-pole"), el("span", "cel-pole cel-postac"), el("span", "cel-pole"));
     cel.type = "button";
     cel.onclick = () => wskaz(opis.bloker.cele[n]);
     return cel;
@@ -125,15 +126,16 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     if (!wybieram) return;
     const mialFokus = warstwaCeli.contains(document.activeElement);
     wybieram = false;
+    blokadaWyslana = 0;
     koniecKomunikatu();
     rysujAkcje();
-    if (mialFokus) bloker.focus({ preventScroll: true });
+    if (mialFokus) (bloker.disabled ? wiedza : bloker).focus({ preventScroll: true });
   }
 
   function wskaz(cel) {
-    if (!cel || !wybieram || !polaczony || performance.now() < czekam) return;
+    if (!cel || !wybieram || !polaczony || performance.now() < blokadaWyslana) return;
     if (cel.zajety) return pokazKomunikat(t("bloker.juzKrotko")); // wybór trwa, Bloker niezużyty
-    czekam = performance.now() + MS_OCZEKIWANIA;
+    blokadaWyslana = performance.now() + MS_OCZEKIWANIA;
     wyslij({ typ: "blokuj", cel: cel.miejsce }); // wybór zamyka dopiero stan z serwera: ktoś mógł być szybszy
   }
 
@@ -143,14 +145,17 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
   }
 
   function klawisz(e) {
+    // Przytrzymany Enter na Blokerze nie może od razu zablokować pierwszego gracza.
+    if (e.repeat && e.key === "Enter" && (e.target === bloker || cele.includes(e.target))) e.preventDefault();
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !polaczony) return;
     const o = PRZEBICIA.find((x) => t(`klawisze.plus${x}`) === e.key);
     if (o) przebij(o);
     else if (e.key === "Escape") wybieram ? zakonczWybor() : panele.zamknij();
     else if (wybieram && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
       e.preventDefault();
-      const krok = e.key === "ArrowRight" ? 1 : 2;
-      cele[(Math.max(cele.indexOf(document.activeElement), 0) + krok) % 3].focus({ preventScroll: true });
+      const teraz = cele.indexOf(document.activeElement);
+      const nastepny = e.key === "ArrowRight" ? teraz + 1 : teraz < 0 ? 2 : teraz + 2;
+      cele[nastepny % 3].focus({ preventScroll: true });
     }
     else if (e.key.toUpperCase() === t("klawisze.wiedza")) otworzPanel("wiedza");
     else if (e.key.toUpperCase() === t("klawisze.bloker")) wybieram ? zakonczWybor() : zacznijWybor();
@@ -248,22 +253,26 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     }
   }
 
-  // Cel to plakietka (przycisk co najmniej 44 px) oraz postać nad nią i kafelki pod nią (::before i ::after w CSS):
-  // razem cały gracz, a przyciski sąsiadów na siebie nie nachodzą.
+  // Cel to trzy pola dotyku jednego przycisku: plakietka (co najmniej 44 px), kafelki dokładnie tam, gdzie są,
+  // i sylwetka postaci. Postacie leżą najniżej, więc przy styku dwóch graczy wygrywa kafelek albo plakietka.
   function ustawCele(g) {
-    const gora = strefy.stol.getBoundingClientRect().top;
+    const stol = strefy.stol.getBoundingClientRect();
     opis.gracze.slice(1).forEach(({ miejsce }, n) => {
       const { x, stopy, postac, plakietka } = g.gracze[n + 1];
-      const dol = Math.max(...[...scena.querySelectorAll(`[data-gracz="${miejsce}"]`)].map((e) => e.getBoundingClientRect().bottom - gora));
-      const szer = plakietka.szer - 3 * okno.k; // w pionie plakietki stoją gęściej niż 8 px
       const wysPlakietki = (okno.uklad === "pion" ? 48 : 30) * okno.k;
       const wys = Math.max(wysPlakietki, 44);
-      const top = plakietka.y - (wys - wysPlakietki) / 2;
-      umiesc(cele[n], { left: x - szer / 2, top, width: szer, height: wys });
-      cele[n].style.setProperty("--pod-wys", px(Math.max(0, dol - top - wys)));
-      cele[n].dataset.gracz = miejsce;
-      cele[n].style.setProperty("--postac-szer", px(148 * postac));
-      cele[n].style.setProperty("--postac-wys", px(top - stopy + 142 * postac));
+      const szer = plakietka.szer - 3 * okno.k; // w pionie plakietki stoją gęściej niż 8 px
+      const [left, top] = [x - szer / 2, plakietka.y - (wys - wysPlakietki) / 2];
+      const cel = cele[n];
+      cel.dataset.gracz = miejsce;
+      cel.style.setProperty("--ramka", px((wys - wysPlakietki) / 2));
+      umiesc(cel, { left, top, width: szer, height: wys });
+      const [, polePostaci, poleKafelkow] = cel.children;
+      const w = 148 * postac;
+      umiesc(polePostaci, { left: szer / 2 - w / 2, top: stopy - 142 * postac - top, width: w, height: 142 * postac });
+      const pod = scena.querySelector(`.pod-plakietka[data-gracz="${miejsce}"]`)?.getBoundingClientRect();
+      poleKafelkow.hidden = !pod;
+      if (pod) umiesc(poleKafelkow, { left: pod.left - stol.left - left, top: pod.top - stol.top - top, width: pod.width, height: pod.height });
     });
   }
 
@@ -272,6 +281,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     postac.setAttribute("class", `postac${szary ? " szara" : ""}${jest("blokada")?.kogo === miejsce ? " szarzeje" : ""}`);
     for (const co of ["ubranie", "skora", "wlosy"]) postac.style.setProperty(`--${co}`, `var(--postac-${co}-${miejsce})`);
     const w = 148 * g.postac;
+    postac.dataset.gracz = miejsce;
     return umiesc(postac, { left: (g.postacX ?? g.x) - w / 2, top: g.stopy - 142 * g.postac, width: w, height: 144 * g.postac });
   }
 
@@ -471,6 +481,7 @@ export function utworzEkranLicytacji(kontener, { wyslij, t }) {
     },
     blad(wiadomosc) {
       czekam = 0;
+      blokadaWyslana = 0;
       pokazKomunikat(tekstBledu(wiadomosc, t));
       if (wiadomosc.kod === "uprzedzil" && wcisniety) animuj(wcisniety, "odrzucony");
     },

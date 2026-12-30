@@ -49,6 +49,10 @@ export const WIDOKI = {
   }).oferta("B", 450).mija(2_000)),
   "runda-1-panel-wiedza": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { panel: "w" }),
   "runda-1-wybor-celu": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), {}, { panel: "b" }),
+  "runda-1-wybor-celu-duzo-kart": () => widok(siodmaKarta({
+    kolekcja: { B: ["egipt 3", "slowianie 3", "orient 1", "unikaty 1", "inkowie 3"], C: ["egipt 5", "slowianie 1", "orient 2", "unikaty 2"], D: ["egipt 2", "polinezja 3", "inkowie 2", "orient 3"] },
+  }).oferta("B", 450).mija(3_000), {}, { panel: "b" }),
+  "runda-1-wybor-celu-odmowa": () => widok(siodmaKarta(bezBlokera).oferta("B", 450).blokuje("D", "C").mija(3_000), {}, { panel: "b", blad: { kod: "juzZablokowany", komunikat: "" } }),
   "runda-1-wybor-celu-zajety": () => widok(siodmaKarta(bezBlokera).oferta("B", 450).blokuje("D", "C").mija(3_000), {}, { panel: "b" }),
   "runda-1-stol-testowy": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), { testowy: true }),
   "runda-1-obserwator": () => widok(siodmaKarta().oferta("B", 450).mija(3_000), { litera: null }),

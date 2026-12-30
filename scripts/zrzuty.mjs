@@ -109,15 +109,28 @@ function sprawdzEkran({ CEL_MIN, ODSTEP_MIN, MARGINES, obszar }) {
   }
   const pozaPanelem = (e) => !e.closest(".panel, .rozlaczenie");
   const przeszkody = [...przyciski, ...document.querySelectorAll(".karta-stolu svg, .panel-wyniku, .plakietka, .dymek, .kafelek, .status-gracza")].filter(pozaPanelem);
-  // Cel Blokera leży na swoim graczu; na nikogo innego nie może nachodzić.
+  // Cel Blokera leży na graczach; czy dotknięcie trafia we właściwego, sprawdza osobna kontrola niżej.
   const czyj = (e) => e.closest("[data-gracz]")?.dataset.gracz;
-  const swojCel = (a, b) => (a.matches(".cel") || b.matches(".cel")) && czyj(a) === czyj(b);
+  const swojCel = (a, b) => (a.matches(".cel") && czyj(b)) || (b.matches(".cel") && czyj(a));
   for (const e of new Set([...zTekstem, ...przeszkody].filter(pozaPanelem))) {
     const r = prostokat(e);
     for (const p of przeszkody) {
       if (p === e || p.contains(e) || e.contains(p) || swojCel(e, p)) continue;
       const q = prostokat(p);
       if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) problemy.push(`${opis(e)} nachodzi na ${opis(p)}`);
+    }
+  }
+  // Wybór celu Blokera: dotknięcie plakietki, każdego kafelka i postaci trafia w tego gracza. Pomyłki nie da się cofnąć.
+  if (document.querySelector(".wybor-celu")) {
+    const cele = new Set([...document.querySelectorAll(".cel")].map(czyj));
+    for (const e of document.querySelectorAll(".scena .plakietka, .scena .kafelek, .scena .status-gracza, .scena .postac")) {
+      if (!cele.has(czyj(e))) continue;
+      const r = prostokat(e);
+      const ulamki = e.matches(".postac") ? [[0.5, 0.2], [0.5, 0.5], [0.5, 0.85], [0.15, 0.9], [0.85, 0.9]] : [[0.5, 0.5], [0.08, 0.15], [0.92, 0.15], [0.08, 0.85], [0.92, 0.85]];
+      for (const [fx, fy] of ulamki) {
+        const w = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)?.closest(".cel");
+        if (!w || czyj(w) !== czyj(e)) { problemy.push(`dotknięcie „${e.getAttribute("aria-label") ?? e.textContent.trim() ?? ""}” (${e.classList[0]}) gracza ${czyj(e)} trafia w ${w ? `gracza ${czyj(w)}` : "nic"}`); break; }
+      }
     }
   }
   // Strefy tam, gdzie w mockupie: [ułamek szerokości, ułamek wysokości] środka strefy, od–do.

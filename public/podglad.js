@@ -14,9 +14,9 @@ if (odpowiedz?.ok) {
   const ekran = utworzEkranLicytacji(document.getElementById("ekran"), { t, wyslij: (akcja) => console.log("akcja", JSON.stringify(akcja)) });
   ekran.pokaz(stan);
   if (potem) ekran.pokaz(potem);
-  if (blad) ekran.blad(blad);
   if (rozlaczony) ekran.polaczenie(false);
   if (panel) document.dispatchEvent(new KeyboardEvent("keydown", { key: panel }));
+  if (blad) ekran.blad(blad); // po panelu: odmowa może przyjść w trakcie wyboru celu
   window.ekranLicytacji = ekran; // do testów w przeglądarce (scripts/zrzuty.mjs)
   document.body.dataset.gotowe = "tak";
 }

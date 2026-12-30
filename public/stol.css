@@ -209,11 +209,25 @@
 .strefa-bloker .przycisk:disabled .ikona { display: none; }
 
 /* ---------- Wybór celu Blokera: dotykasz gracza (plakietka z kafelkami i postać nad nią) ---------- */
-.cel { z-index: var(--warstwa-dymki); margin: 0; padding: 0; border: 0; border-radius: var(--rozmiar-promien-plakietka); background: none; cursor: pointer; touch-action: manipulation; }
-.cel::before { content: ""; position: absolute; left: calc(50% - var(--postac-szer) / 2); bottom: 100%; width: var(--postac-szer); height: var(--postac-wys); }
-.cel::after { content: ""; position: absolute; left: 15%; right: 15%; top: 100%; height: var(--pod-wys); }
+.cel { margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+/* Zapas do 44 px i postać leżą niżej niż dokładne pola plakietek i kafelków, także cudzych. */
+.cel::after { content: ""; position: absolute; inset: 0; z-index: var(--warstwa-dymki); }
+.cel-pole { position: absolute; inset: var(--ramka) 0; z-index: calc(var(--warstwa-dymki) + 1); }
+.cel-postac { inset: auto; z-index: var(--warstwa-dymki); clip-path: polygon(28% 0, 72% 0, 72% 58%, 100% 74%, 100% 100%, 0 100%, 0 74%, 28% 58%); }
+.cel-pole[hidden] { display: none; }
 .cel[aria-disabled="true"] { cursor: not-allowed; }
-.cel:focus-visible { outline: var(--fokus-obrys) solid var(--fokus-kolorNaStole); outline-offset: var(--fokus-odsuniecie); }
+/* Obwódka fokusu idzie po plakietce, a nie po większym polu dotyku. */
+.cel:focus-visible { outline: none; }
+.cel:focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: var(--ramka) 0;
+  z-index: var(--warstwa-dymki);
+  border-radius: var(--rozmiar-promien-plakietka);
+  outline: var(--fokus-obrys) solid var(--fokus-kolorNaStole);
+  outline-offset: 4px;
+  pointer-events: none;
+}
 .wybor-celu .plakietka-cel:not(.plakietka-zablokowany) { outline: 3px dashed var(--kolor-stan-celBlokera); outline-offset: -1px; }
 .wybor-celu .komunikat { color: var(--kolor-akcent-zloto); font-size: 16px; line-height: 20px; }
 .wybor-celu .strefa-bloker .ikona { display: none; }
