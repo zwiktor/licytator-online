@@ -20,7 +20,7 @@ Uzupełnienie `komponenty.md` i `ekrany.md` o to, czego mockup (sztywne plansze 
 
 **Bezpieczne obszary:** kontener ma `padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)` (plus 8 px). Współrzędne bezpieczne w tokenach dotyczą urządzenia wzorcowego i służą tylko testom mockupu.
 
-**PWA:** `manifest.webmanifest` z `display: standalone`, `orientation: any`, kolor tła `kolor.stol` – w kroku 2. Poza PWA układ musi działać z paskiem adresu.
+**Przeglądarka:** v1 działa tylko w przeglądarce, z paskiem adresu (decyzja 30.12.2026). Wersji do zainstalowania (PWA) nie robimy; aplikacje na Androida i iOS są planowane później – stąd `env(safe-area-inset-*)` i `100dvh` już teraz.
 
 **Zrzuty akceptacyjne** (każdy PR z ekranem): 360×640, 390×844, 412×915, 844×390, 1024×768, 1366×768, 1920×1080.
 
@@ -98,7 +98,7 @@ Serwer odpowiada `{typ:"blad", kod, komunikat}` (pole `komunikat` już istnieje,
 Panele są niemodalne (`role="dialog"`, `aria-modal="false"`); przy otwarciu fokus na tytuł, przy zamknięciu wraca na przycisk, który otworzył; Esc zamyka.
 **Połączenie:** stan „Brak połączenia” pokazuje się 1,5 s po `close` (krótkie zerwania niewidoczne); ponowienie co 1 s, potem co 3 s. Po powrocie komunikat `polaczenie.wrocilo` (2,5 s). Gdy stół nie istnieje → ekran startu z `blad.kod`. Lokalnie zostają: otwarty panel, szkic oferty w ciemno (dopóki trwa ta para), szkic ankiety (`sessionStorage`).
 **Ankieta:** odpowiedzi zbierane lokalnie (`sessionStorage`), wysyłane przy „Wyślij” lub „Pomiń ankietę”; odświeżenie strony zachowuje szkic do czasu następnej partii. Indeks odpowiedzi w `teksty.json → ankieta.odpowiedzi.*` = kod domeny w tej samej kolejności (`doswiadczenie`: `0`, `1-2`, `3-5`, `wiecej`; `niejasne`: 7 kodów domeny + ostatnia „Nic” = `nic`).
-**Ustawienia** (`localStorage`): `licytator.dzwiek` (domyślnie `true`), `licytator.wibracje` (`true`), `licytator.rozmiar` (`normalny` | `duzy`; „Duży” = `font-size` ×1,25 w panelach, ankiecie, lobby i ustawieniach; na stole i w strefie akcji bez zmian, żeby układ się mieścił), `licytator.pseudonim`.
+**Ustawienia** (`localStorage`): `licytator.dzwiek` (domyślnie `true`), `licytator.wibracje` (`true`), `licytator.rozmiar` (`normalny` | `duzy`; „Duży” = `font-size` ×1,25 w panelach, ankiecie, lobby i ustawieniach; na stole, na kartach i w strefie akcji bez zmian, żeby układ się mieścił; panele przewijają się w środku, przyciski i plakietki nie zmieniają rozmiaru; akceptacja: zrzuty każdego panelu i ankiety w trybie „Duży” w 360×640 i 844×390 bez uciętych słów i bez przewijania w poziomie), `licytator.pseudonim`.
 **Kwoty:** liczby bez separatora tysięcy („1370 zł”), spacja zwykła niełamliwa przed „zł”, minus to U+2212 („−50 zł”).
 **Start:** wstęp fabularny z obecnego klienta znika w v1 (jest w „Jak grać” → Cel).
 

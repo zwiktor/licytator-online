@@ -8,9 +8,9 @@ Każdy krok = jedna gałąź = jeden PR (zasady z `CLAUDE.md`: scenariusze → b
 - **Czcionki:** pakiety `@fontsource/fraunces` i `@fontsource/nunito-sans` (devDependencies); `npm run tokeny` kopiuje potrzebne woff2 (latin, latin-ext, wagi z `tokeny.json`) do `public/fonts`.
 - **Zmienne CSS:** ścieżka w `tokeny.json` złączona myślnikami: `kolor.stol` → `--kolor-stol`, `kategoria.egipt.tlo` → `--kategoria-egipt-tlo`; tablice z indeksem (`--postac-ubranie-0`). Klucze z `$` pomijane.
 - **Podgląd stanów do zrzutów:** `public/podglad.html?widok=<nazwa>` ładuje widok gracza z `test/podglad/<nazwa>.json` (bez sieci, bez serwera) i rysuje go tym samym kodem co gra; zdarzenia z pliku odtwarza na żądanie. Każdy ekran z `ekrany.md` ma swój plik. `npm run zrzuty` (Playwright jako devDependency, poza `npm test`) robi zrzuty wszystkich plików we wszystkich rozmiarach z `implementacja.md` §1.
-- **Kolejność:** kroki 1–2 mogą ruszyć od razu; krok 3 i dalsze wymagają kroków 0a/0b (pola widoku z `widok-designu.test.js`, po bramce 1).
+- **Kolejność:** kroki 1–2 mogą ruszyć od razu; krok 3 i dalsze wymagają kroków 0a/0b (pola widoku z `widok-designu.test.js`, bramka 1 zaliczona 30.12.2026). Każdy krok z panelem robi też zrzuty w trybie „Duży”.
 
-## 0. Zasady i serwer (bramka 1 zaliczona 30.12.2026 dla #14–#16; `widok-designu.test.js` czeka na bramkę 1)
+## 0. Zasady i serwer (bramka 1 zaliczona 30.12.2026 dla #14–#16; `widok-designu.test.js` zatwierdzone 30.12.2026)
 
 | PR | Co | Warunek |
 |---|---|---|
@@ -27,7 +27,7 @@ Krok 0a i 0b: zamienić `doZrobienia` na testy i kod (strażnik zasad + symulato
 
 ## 2. Układy i bezpieczne obszary
 
-Trzy układy według `implementacja.md` §1 (progi, strefy, stół skalowany jako blok), `env(safe-area-inset-*)`, `manifest.webmanifest`.
+Trzy układy według `implementacja.md` §1 (progi, strefy, stół skalowany jako blok), `env(safe-area-inset-*)`; bez PWA (v1 tylko w przeglądarce).
 **Akceptacja:** `npm run zrzuty` (Playwright jako devDependency, poza `npm test`) robi zrzuty 360×640, 390×844, 412×915, 844×390, 1024×768, 1366×768, 1920×1080; brak treści poza bezpiecznym obszarem, cele ≥ 44 px.
 
 ## 3. Stół i licytacja jawna
