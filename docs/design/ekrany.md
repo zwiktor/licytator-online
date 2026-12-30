@@ -1,6 +1,6 @@
 # Ekrany i stany – co widać i skąd dane
 
-Każdy ekran istnieje w trzech układach: **16:9** (komputer, tablet), **poziom** (telefon 844×390) i **pion** (telefon 390×844). Nazwy jak w mockupie (iteracja 7). Pola w kolumnie „Dane” to pola widoku serwera (`widokStolu` → `partia` = `widokPartii`, `mecz`, lobby). „Brak” = trzeba dodać w serwerze (scenariusze w PR #15 i #16).
+Każdy ekran istnieje w trzech układach: **16:9** (komputer, tablet), **poziom** (telefon 844×390) i **pion** (telefon 390×844). Nazwy jak w mockupie (iteracja 7). Pola w kolumnie „Dane” to pola widoku serwera (`widokStolu` → `partia` = `widokPartii`, `mecz`, lobby). „Brak” = trzeba dodać w serwerze; scenariusze są już w `test/domain/ekrany.test.js` i `zasady-zmiany.test.js` jako `doZrobienia`.
 
 Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z widoku.
 
@@ -9,13 +9,13 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 | Ekran | Co widać | Dane |
 |---|---|---|
 | Start | pseudonim, „Utwórz stół”, kod + „Dołącz”, „Ustawienia” | lokalne; `POST /api/new` |
-| Start · błąd kodu / pseudonimu | czerwona obwódka pola, komunikat z „!” pod polem | błąd z serwera; **brak**: „Nie ma stołu o kodzie” (PR #15) |
-| Start · stół pełny / trwa partia / brak połączenia | kremowa informacja z czerwonym paskiem i wyjściem | błąd z serwera; **brak**: osobny „Stół jest pełny” (PR #15) |
+| Start · błąd kodu / pseudonimu | czerwona obwódka pola, komunikat z „!” pod polem | błąd z serwera; **brak**: „Nie ma stołu o kodzie” |
+| Start · stół pełny / trwa partia / brak połączenia | kremowa informacja z czerwonym paskiem i wyjściem | błąd z serwera; **brak**: osobny „Stół jest pełny” |
 | Ustawienia | pseudonim, Dźwięk, Wibracje, rozmiar tekstu, język | `localStorage` (bez serwera) |
 | Lobby gospodarza | 4 miejsca, boty, scenariusz 1–3 / losowy, „Stół testowy” tylko z `?test=1`, „Rozpocznij” nieaktywny bez 4 graczy | `miejsca`, `ty`, `gospodarz`, `scenariusz` |
 | Lobby gracza | miejsca, scenariusz, „Jesteś przy stole…” | jw. |
 | Jak grać | 5 bloków zasad, ikony kategorii → okno efektu | statyczne |
-| Przygotowanie | **panel „Twoja wiedza” otwarty**, scenariusz, 1000 zł i Bloker, postacie GOTOWE/czeka, kategorie, „Gotowe” z cofnięciem, 60 s | `przygotowanie.pozostaloMs`, `przygotowanie.gotowi`, `mojaWiedza`, `scenariusz`; **brak**: wspólnik (PR #16) |
+| Przygotowanie | **panel „Twoja wiedza” otwarty**, scenariusz, 1000 zł i Bloker, postacie GOTOWE/czeka, kategorie, „Gotowe” z cofnięciem, 60 s | `przygotowanie.pozostaloMs`, `przygotowanie.gotowi`, `mojaWiedza`, `scenariusz`; **brak**: wspólnik |
 
 ## Licytacja
 
@@ -23,10 +23,10 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 |---|---|---|
 | Runda 1 · pierwsza oferta | „Brak ofert · zacznij”, przyciski z pierwszą kwotą | `licytacja.cena = 0`, `najwyzsza = null` |
 | Runda 1 | linia ceny, dymki, przebicia z ceną po przebiciu, timer, kafelki z Blokerem i wspólnikiem | `licytacja.{cena,najwyzsza,pozostaloMs,blokady}`, `gracze[].{gotowka,bloker,kolekcja}` |
-| Bufor 1 s / Ktoś Cię uprzedził | po każdej zmianie ceny przyciski przygaszone 1 s z nowymi cenami; złoty napis tylko, gdy dotknięcie dotarło mimo to | błąd akcji; **brak**: koniec bufora w widoku (PR #16) |
+| Bufor 1 s / Ktoś Cię uprzedził | po każdej zmianie ceny przyciski przygaszone 1 s z nowymi cenami; złoty napis tylko, gdy dotknięcie dotarło mimo to | błąd akcji; **brak**: koniec bufora w widoku |
 | Za mało gotówki | przebicie ponad saldo nieaktywne „brak gotówki” | `gracze[ty].gotowka` vs `cena` |
 | Wybór celu Blokera | cele ze złotą przerywaną obwódką, przebicia wstrzymane, czas biegnie, „Anuluj” | tylko klient + `blokady` (kto już zablokowany) |
-| Blokada prowadzącego | zablokowany szary ze znakiem ⊘, jego dymek złoty, „{imie}: oferta zostaje w mocy”, timer 10 s | `blokady`, `najwyzsza`; **zasada w PR #16** |
+| Blokada prowadzącego | zablokowany szary ze znakiem ⊘, jego dymek złoty, „{imie}: oferta zostaje w mocy”, timer 10 s | `blokady`, `najwyzsza` |
 | Cel już zablokowany | komunikat „Ten gracz jest już zablokowany…”, Bloker niezużyty, wybór trwa | błąd akcji `blokuj` |
 | Blokada na Tobie | Twoja plakietka ze znakiem ⊘, Bloker „Zablokowano”, „Blokada na Tobie: X. Nie licytujesz tej karty.” | `blokady` |
 | Inny gracz offline | szara plakietka, znacznik „offline” | `miejsca[].online` |
@@ -63,11 +63,11 @@ Klient niczego nie liczy z reguł: przyciski, kwoty i komunikaty wynikają z wid
 
 ## Do dodania w serwerze (podsumowanie)
 
-1. Wspólnik wspólnej karty wiedzy w `mojaWiedza` (PR #16).
-2. Koniec bufora 1 s w `licytacja` (PR #16).
-3. Komunikaty błędów dołączania (PR #15).
-4. Usunięcie `pokazanaWiedza` i akcji `pokaz-wiedze` (PR #16).
+1. Wspólnik wspólnej karty wiedzy w `mojaWiedza`.
+2. Koniec bufora 1 s w `licytacja`.
+3. Komunikaty błędów dołączania.
+4. Usunięcie `pokazanaWiedza` i akcji `pokaz-wiedze`.
 5. Pole `efekty` we wpisie `historia` (dziś: runda, indeks, karty, zwycięzca, cena) – dla „Szczegółów bonusów · w grze”.
-6. Przebicia +10/+20/+50 i kwoty co 10 (PR #14) – wszystkie kwoty w mockupie zakładają ten PR.
+6. Przebicia +10/+20/+50 i kwoty co 10 – już w kodzie (PR #14).
 7. Pseudonim: domena zwraca „Wpisz pseudonim” dla pustego i ma `MAKS_PSEUDONIM = 20`; design używa jednego tekstu „Wpisz pseudonim (1–20 znaków).” – ujednolicić komunikat w domenie.
 8. Status ankiet pozostałych graczy (tylko „wypełnia / gotowe”) dla potwierdzenia następnej partii.

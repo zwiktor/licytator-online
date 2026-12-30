@@ -10,14 +10,14 @@ Stan na 30.12.2026. Ten folder to wszystko, czego potrzeba, żeby przebudować k
 | Ruch, dźwięk, panele, skróty klawiszowe | prototyp animacji: https://claude.ai/artifact/17Bw5qGmtXKZR3xDTcALVg – **wzór ruchu i zachowania, nie wyglądu**: karty, ikony i układ bierz z mockupu |
 | Wygląd elementów w każdym stanie | stany interfejsu: https://claude.ai/artifact/LogwwR2LnNSxY13MNFxEh4 |
 | Zasady i uzasadnienia (paleta, typografia, komponenty) | projekt Claude: `claude/licytator-design-system.md` |
-| Zasady gry | `docs/zasady-online.md` **po scaleniu PR #14 (przebicia +10/+20/+50) i PR #16 (Bloker, wiedza, bufor 1 s)** – wygrywa nad designem. Do czasu scalenia obowiązują opisy z tych PR-ów |
+| Zasady gry | `docs/zasady-online.md` (przebicia +10/+20/+50, Bloker, wiedza, bufor 1 s, ankieta w wersji 2 – scalone 30.12.2026) – wygrywa nad designem |
 
 Gdy mockup i ten folder się różnią, wygrywa ten folder (jest nowszy z definicji: zmiana designu = zmiana tutaj).
 
 ## Decyzje Wiktora (zamknięte)
 
 - 29.12: kierunek V2 „Ciepły stół”, paleta kategorii A, gra bez wspólnego ekranu, „Zmniejsz ruch” tylko z ustawień systemu.
-- 30.12: kolorystyka zatwierdzona; **Bloker w czerwieni**: gotowy = pełna czerwień #C62828 z białą kłódką (`tokeny.json → kolor.bloker`, zob. `$uwaga`); zablokowany gracz = obwódka #FF6B6B i znak ⊘; **karty bez ilustracji** – tylko szablon (`karta.md`); bufor 1 s po zmianie ceny („Ktoś Cię uprzedził”).
+- 30.12: bramka 1 dla PR #14, #15, #16 (scalone); ankieta w wersji 2; kolorystyka zatwierdzona; **Bloker w czerwieni**: gotowy = pełna czerwień #C62828 z białą kłódką (`tokeny.json → kolor.bloker`, zob. `$uwaga`); zablokowany gracz = obwódka #FF6B6B i znak ⊘; **karty bez ilustracji** – tylko szablon (`karta.md`); bufor 1 s po zmianie ceny („Ktoś Cię uprzedził”).
 
 ## Pliki
 

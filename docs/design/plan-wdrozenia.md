@@ -2,13 +2,15 @@
 
 Każdy krok = jedna gałąź = jeden PR (zasady z `CLAUDE.md`: scenariusze → bramka 1 → TDD → PR → bramka 2 → partia na telefonach). Kroki domeny przed ekranami, które ich potrzebują.
 
-## 0. Zasady i serwer (już w PR-ach, czekają na bramkę 1)
+## 0. Zasady i serwer (bramka 1 zaliczona 30.12.2026)
 
 | PR | Co | Warunek |
 |---|---|---|
-| #14 | przebicia +10/+20/+50 | scalić przed krokiem 3 |
-| #16 | oferta zablokowanego prowadzącego, bez pokazywania wiedzy, wspólnik, bufor 1 s | scenariusze zatwierdzone |
-| #15 | komunikaty błędów dołączania, dane dla ekranów | scenariusze zatwierdzone |
+| #14 | przebicia +10/+20/+50 | scalony, w kodzie |
+| #16 | oferta zablokowanego prowadzącego, bez pokazywania wiedzy, wspólnik, bufor 1 s | scenariusze scalone – TDD w domenie (krok 0a) |
+| #15 | komunikaty błędów dołączania, dane dla ekranów, ankieta w wersji 2 | scenariusze scalone – TDD w serwerze (krok 0b) |
+
+Krok 0a i 0b: zamienić `doZrobienia` na testy i kod (strażnik zasad + symulator przy 0a, recenzent serwera przy 0b). Dopiero potem ekrany, które z nich korzystają.
 
 ## 1. Fundament klienta
 
