@@ -55,6 +55,7 @@ Nigdy nie pushujemy prosto na `main`. Jedna zmiana = jedna gałąź = jeden PR, 
 ```bash
 npm test        # wszystkie scenariusze (node:test, bez dodatkowych pakietów)
 npm run tokeny  # po zmianie docs/design: generuje tokeny.css, teksty.json, ikony.svg i fonts/
+npm run zrzuty  # zrzuty ekranów designu v1 i kryteria układu (wymaga przeglądarki Playwright)
 npm run dev     # lokalny serwer (wymaga npm install)
 npm run deploy  # ręczne wdrożenie; zwykle robi to CI po scaleniu do main
 ```

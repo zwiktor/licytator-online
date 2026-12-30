@@ -1,0 +1,29 @@
+/* Przyciski i ikony designu v1 (docs/design/komponenty.md → Przyciski). */
+
+.przycisk {
+  min-width: var(--rozmiar-celDotykuMin);
+  min-height: var(--rozmiar-celDotykuMin);
+  margin: 0;
+  padding: 0 var(--odstep-m);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--odstep-s);
+  border: var(--rozmiar-obrys-przycisk) solid var(--kolor-obrys);
+  border-radius: var(--rozmiar-promien-przycisk);
+  font: var(--typografia-przycisk-waga) var(--typografia-przycisk-px) / var(--typografia-czcionki-wysokoscLinii-przycisk) var(--typografia-przycisk-rodzina);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.przycisk-glowny { background: var(--kolor-akcent-akcja); color: var(--kolor-tekst-naPanelu); }
+.przycisk-drugorzedny { background: var(--kolor-przycisk-drugorzedny); color: var(--kolor-tekst-naPanelu); }
+.przycisk-bloker { background: var(--kolor-bloker-tlo); color: var(--kolor-bloker-tekst); }
+@media (hover: hover) {
+  .przycisk-glowny:hover { background: var(--kolor-akcent-akcjaNajechana); }
+  .przycisk-drugorzedny:hover { background: var(--kolor-przycisk-drugorzednyNajechany); }
+}
+.przycisk:disabled { background: var(--kolor-przycisk-nieaktywny); color: var(--kolor-przycisk-nieaktywnyTekst); cursor: default; }
+.przycisk:focus-visible { outline: var(--fokus-obrys) solid var(--fokus-kolorNaStole); outline-offset: var(--fokus-odsuniecie); }
+.przycisk:has(> .ikona:only-child) { padding: 0; }
+.ikona { width: 24px; height: 24px; flex: none; }

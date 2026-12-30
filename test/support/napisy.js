@@ -36,5 +36,5 @@ export function napisyNaSztywno(kod, teksty) {
 
 // To samo dla HTML: teksty między znacznikami.
 export function napisyWHtml(html) {
-  return [...html.replace(/<!--[\s\S]*?-->/g, "").matchAll(/>([^<>]*\p{L}{2,}[^<>]*)</gu)].map((m) => m[1].trim());
+  return [...html.replace(/<!--[\s\S]*?-->|<(style|script)[\s\S]*?<\/\1>/g, "").matchAll(/>([^<>]*\p{L}{2,}[^<>]*)</gu)].map((m) => m[1].trim());
 }

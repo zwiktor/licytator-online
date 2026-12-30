@@ -52,6 +52,8 @@ Każda zmiana przechodzi cykl z `CLAUDE.md`: scenariusze → zatwierdzenie przez
 
 `public/tokeny.css`, `public/teksty.json`, `public/ikony.svg` i `public/fonts/` są generowane z `docs/design/`. Po zmianie designu: `npm install`, `npm run tokeny` i dodaj zmienione pliki. `npm test` przypomni, gdy będą nieaktualne.
 
+`npm run zrzuty` robi zrzuty nowych ekranów we wszystkich rozmiarach (folder `zrzuty/`) i sprawdza bezpieczne obszary, cele dotyku 44 px, odstępy i nakładanie się elementów. Pierwszy raz: `npm install` i `npx playwright install chromium`. `npm run zrzuty -- --serwer` uruchamia sam podgląd: http://localhost:4173/podglad.html?widok=runda-1.
+
 ## Uruchomienie lokalnie
 
 Potrzebny Node.js 22 lub nowszy.
