@@ -11,7 +11,7 @@ Stan na 30 grudnia 2026. Zasady wersji pudełkowej (instrukcja) uzupełnione o d
 ## Przebieg partii
 
 1. **Rozdanie.** Talia 30 kart: 6 odłożonych, 8 na rundę 1, 4 pary na rundę 2, 4 pary na rundę 3 (kolejność z tasowania). Każdy dostaje 1000 zł, gotowego Blokera i 2 karty wiedzy jednego gracza ze scenariusza; przydział do miejsc jest losowy (`runda1.test.js`).
-2. **Przygotowanie.** Minuta na karty wiedzy. Przycisk „Gotowy”; gdy gotowi są wszyscy, gra rusza od razu. Boty są gotowe od razu. W tym czasie nie można licytować ani blokować. Pokazywanie kart wiedzy innym graczom jest na razie wyłączone (decyzja 29.12.2026, `zasady-zmiany.test.js`).
+2. **Przygotowanie.** Minuta na karty wiedzy. Przycisk „Gotowe”; gdy gotowi są wszyscy, gra rusza od razu. Boty są gotowe od razu. W tym czasie nie można licytować ani blokować. Pokazywanie kart wiedzy innym graczom jest na razie wyłączone (decyzja 29.12.2026, `zasady-zmiany.test.js`).
 3. **Komunikat przed rundą (6 s).** Koniec poprzedniej rundy, dopłata 500 zł (przed rundami 2 i 3), opis następnej rundy. Po rundzie 3 od razu podsumowanie (`uwagi-z-testow.test.js`).
 4. **Runda 1.** 8 kart po kolei, licytacja jawna (`runda1.test.js`).
 5. **Runda 2.** 4 pary, oferty w ciemno, przy remisie dogrywka (`runda2.test.js`).
